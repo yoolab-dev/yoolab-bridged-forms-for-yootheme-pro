@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Adapter;
 
+use Bfforms\Embed\EmbedHints;
 use Bfforms\Schema\FormSchema;
 use Bfforms\Submit\RenderExtras;
 use Bfforms\Submit\SubmitResult;
@@ -40,6 +41,9 @@ interface AdapterInterface
      * @throws FormNotFound when the plugin has no such form
      */
     public function embedMarkup(string $formId): string;
+
+    /** Where the plugin's own front-end prints responses and errors, for embed mode styling. */
+    public function embedHints(): EmbedHints;
 
     /**
      * Hidden inputs and captcha widget the plugin needs inside the bridge's form.

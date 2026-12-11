@@ -1,0 +1,74 @@
+/*
+ * Embed mode with the UIkit look: the form plugin keeps its own markup and script; this only
+ * adds the theme's classes to what the plugin creates at runtime and mirrors its response
+ * message into a uk-alert. Plugin text is copied as text, never as HTML.
+ *
+ * The visible mirror is aria-hidden: the plugin's own live region keeps announcing.
+ * Emits the same events as bridge mode: bfforms:sent / bfforms:failed (bubbling).
+ */
+
+const TIP_CLASSES = ['uk-text-danger', 'uk-text-small', 'uk-display-block', 'uk-margin-small-top'];
+
+function bind(root) {
+    let hints;
+    try {
+        hints = JSON.parse(root.dataset.bfformsEmbed);
+    } catch {
+        return;
+    }
+    const status = root.querySelector(':scope > .el-status');
+    const cls = (name) => (name ? `.${CSS.escape(name)}` : null);
+    const key = root.dataset.bfformsKey;
+
+    const styleTips = () => {
+        if (!hints.tip) return;
+        for (const tip of root.querySelectorAll(cls(hints.tip))) tip.classList.add(...TIP_CLASSES);
+    };
+
+    // Only rebuild the mirror when the message or state actually changed.
+    let shown = null;
+    const mirror = () => {
+        const source = hints.response && root.querySelector(cls(hints.response));
+        if (!source || !status) return;
+        source.setAttribute('data-bfforms-response-hidden', '');
+        const text = source.textContent.trim();
+        const form = source.closest('form');
+        const ok = hints.ok.some((state) => form?.classList.contains(state));
+        const fail = hints.fail.some((state) => form?.classList.contains(state));
+        const next = text && (ok || fail) ? `${ok ? 'ok' : 'fail'}|${text}` : '';
+        if (next === shown) return;
+        shown = next;
+        if (!next) {
+            status.hidden = true;
+            return;
+        }
+        const alert = document.createElement('div');
+        alert.className = `uk-alert ${ok ? 'uk-alert-success' : 'uk-alert-danger'}`;
+        alert.textContent = text;
+        status.replaceChildren(alert);
+        status.hidden = false;
+    };
+
+    // Our own writes are mutations too (classList.add rewrites the attribute even when nothing
+    // changes), so the observer is paused while we apply them; otherwise it loops forever.
+    const options = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] };
+    const observer = new MutationObserver(() => update());
+    const update = () => {
+        observer.disconnect();
+        try {
+            styleTips();
+            mirror();
+        } finally {
+            observer.observe(root, options);
+        }
+    };
+    update();
+
+    const emit = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key, ...detail } }));
+    if (hints.sentEvent) root.addEventListener(hints.sentEvent, () => emit('bfforms:sent', {}));
+    for (const name of hints.failEvents ?? []) {
+        root.addEventListener(name, () => emit('bfforms:failed', { status: name }));
+    }
+}
+
+for (const root of document.querySelectorAll('[data-bfforms-embed]')) bind(root);

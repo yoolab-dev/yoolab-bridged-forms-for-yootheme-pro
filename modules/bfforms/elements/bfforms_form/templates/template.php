@@ -7,6 +7,7 @@
  * @var \YOOtheme\Builder $builder
  * @var \YOOtheme\View $this
  * @var string $embed  plugin markup, set by the element transform in embed mode
+ * @var ?\Bfforms\Embed\EmbedHints $hints set when embed mode is styled with UIkit
  * @var array{token: string, stamp: string, hidden: array<string, string>, captcha: ?\Bfforms\Submit\Captcha} $bridge
  * @var string $action submit route URL
  */
@@ -40,7 +41,14 @@ $button = $this->el('button', [
 
 <?php if ($props['mode'] === 'embed') : ?>
 
+    <?php if (!empty($hints)) : ?>
+    <div data-bfforms-embed="<?= $this->e(json_encode($hints->toArray(), JSON_UNESCAPED_SLASHES)) ?>" data-bfforms-key="<?= $this->e((string) ($form['key'] ?? '')) ?>">
+        <?= $embed ?>
+        <div class="el-status uk-margin-top" aria-hidden="true" hidden></div>
+    </div>
+    <?php else : ?>
     <?= $embed ?? '' ?>
+    <?php endif ?>
 
 <?php else : ?>
 

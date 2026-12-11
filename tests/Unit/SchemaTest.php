@@ -52,6 +52,11 @@ function fakeAdapter(string $id, bool $available = true): AdapterInterface
             return '';
         }
 
+        public function embedHints(): \Bfforms\Embed\EmbedHints
+        {
+            return new \Bfforms\Embed\EmbedHints();
+        }
+
         public function renderExtras(string $formId): \Bfforms\Submit\RenderExtras
         {
             return new \Bfforms\Submit\RenderExtras();

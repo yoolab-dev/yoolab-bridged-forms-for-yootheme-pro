@@ -45,16 +45,26 @@ final class FormCatalog
      * Plugin markup for embed mode; empty when the binding is incomplete or stale, so a
      * deleted form or a deactivated plugin removes the form instead of breaking the page.
      */
-    public function embed(string $provider, string $formId): string
+    /**
+     * @param array{size?: string, style?: string, button?: string}|null $style UIkit modifiers; null keeps the plugin's markup as is
+     * @return array{html: string, hints: \Bfforms\Embed\EmbedHints}|null
+     */
+    public function embed(string $provider, string $formId, ?array $style = null): ?array
     {
         if ($provider === '' || $formId === '') {
-            return '';
+            return null;
         }
 
         try {
-            return $this->registry->get($provider)->embedMarkup($formId);
+            $adapter = $this->registry->get($provider);
+            $html = $adapter->embedMarkup($formId);
         } catch (\Bfforms\Adapter\UnknownProvider|\Bfforms\Adapter\FormNotFound) {
-            return '';
+            return null;
         }
+
+        return [
+            'html' => $style === null ? $html : \Bfforms\Embed\EmbedStyler::style($html, $style),
+            'hints' => $adapter->embedHints(),
+        ];
     }
 }

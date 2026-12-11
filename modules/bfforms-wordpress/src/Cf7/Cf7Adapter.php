@@ -9,6 +9,7 @@ use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\FormRef;
 use Bfforms\Schema\Choice;
 use Bfforms\Schema\Field;
+use Bfforms\Embed\EmbedHints;
 use Bfforms\Schema\FormSchema;
 use Bfforms\Submit\Captcha;
 use Bfforms\Submit\RenderExtras;
@@ -82,6 +83,19 @@ final class Cf7Adapter implements AdapterInterface
     public function embedMarkup(string $formId): string
     {
         return $this->source->html($formId) ?? throw FormNotFound::for($this->id(), $formId);
+    }
+
+    /** Read from CF7 6.2.6 includes/js/index.js: form state classes and the events it dispatches (bubbling). */
+    public function embedHints(): EmbedHints
+    {
+        return new EmbedHints(
+            response: 'wpcf7-response-output',
+            tip: 'wpcf7-not-valid-tip',
+            okStates: ['sent'],
+            failStates: ['invalid', 'unaccepted', 'failed', 'aborted', 'spam', 'payment-required'],
+            sentEvent: 'wpcf7mailsent',
+            failEvents: ['wpcf7invalid', 'wpcf7unaccepted', 'wpcf7spam', 'wpcf7aborted', 'wpcf7mailfailed'],
+        );
     }
 
     public function renderExtras(string $formId): RenderExtras

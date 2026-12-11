@@ -33,8 +33,13 @@ it('rejects an unknown provider', function () {
 })->throws(UnknownProvider::class);
 
 it('renders nothing in embed mode when the binding is empty or stale', function () {
-    expect(catalog()->embed('', ''))->toBe('')
-        ->and(catalog()->embed('cf7', '404'))->toBe('')
-        ->and(catalog()->embed('nope', '7'))->toBe('')
-        ->and(catalog()->embed('cf7', '7'))->toContain('wpcf7-form');
+    expect(catalog()->embed('', ''))->toBeNull()
+        ->and(catalog()->embed('cf7', '404'))->toBeNull()
+        ->and(catalog()->embed('nope', '7'))->toBeNull()
+        ->and(catalog()->embed('cf7', '7')['html'])->toContain('wpcf7-form');
+});
+
+it('styles embed markup only when asked and always returns the plugin hints', function () {
+    expect(catalog()->embed('cf7', '7')['html'])->toBe('<form class="wpcf7-form" data-id="7"></form>')
+        ->and(catalog()->embed('cf7', '7', [])['hints']->response)->toBe('wpcf7-response-output');
 });

@@ -14,9 +14,9 @@ Spec: [`../docs/specs/form-element.md`](../docs/specs/form-element.md).
 | "Bridged Form" element, form picker, **Sync fields** (keeps width/label edits per field) | Static export (F3): the exporter Worker does not forward bridge forms yet |
 | Submission through Contact Form 7's own pipeline: its validation messages per field, its confirmation, its mail | reCAPTCHA pass-through (builder warns; use Embed mode or CF7 Turnstile) |
 | Our layer: signed binding, honeypot, 3 s minimum fill time, rate limit (10 / 10 min per IP+form, IP hashed) | Turnstile pass-through is unit-tested only: no end-to-end run against Cloudflare |
-| CF7 checks keep running (spam filters, nonce for logged-in users when enabled); nothing is bypassed | UIkit styling of Embed mode |
+| CF7 checks keep running (spam filters, nonce for logged-in users when enabled); nothing is bypassed | Embed styling: file inputs stay native; only CF7 has embed hints |
 | No-JS fallback: 303 back to the page with `?bf_status=` (same-origin only) | File uploads, quiz, CF7 captcha tags → unsupported, use Embed mode |
-| Embed mode (plugin's own markup) | Joomla: package builds, never loaded in a Joomla site; no adapter |
+| Embed mode: the plugin's own markup and script, with the theme's UIkit classes (inputs, button, tips) and its message mirrored into a `uk-alert`; option *Embed style → Plugin* keeps the plugin's look | Joomla: package builds, never loaded in a Joomla site; no adapter |
 
 Tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + CF7 6.2.6.
 

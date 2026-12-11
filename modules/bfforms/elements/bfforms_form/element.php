@@ -26,6 +26,7 @@ return [
             'title' => '',
         ],
         'mode' => 'bridge',
+        'embed_style' => 'uikit',
         'gap' => '',
         'row_gap' => '',
         'form_size' => '',
@@ -45,10 +46,34 @@ return [
             $form = (array) ($node->props['form'] ?? []);
 
             if (($node->props['mode'] ?? 'bridge') === 'embed') {
-                $node->embed = \YOOtheme\app(\Bfforms\Catalog\FormCatalog::class)
-                    ->embed((string) ($form['provider'] ?? ''), (string) ($form['id'] ?? ''));
+                $styled = ($node->props['embed_style'] ?? 'uikit') === 'uikit';
+                $embed = \YOOtheme\app(\Bfforms\Catalog\FormCatalog::class)->embed(
+                    (string) ($form['provider'] ?? ''),
+                    (string) ($form['id'] ?? ''),
+                    $styled ? [
+                        'size' => (string) ($node->props['form_size'] ?? ''),
+                        'style' => (string) ($node->props['form_style'] ?? ''),
+                        'button' => (string) ($node->props['button_style'] ?? 'primary'),
+                    ] : null,
+                );
+                if ($embed === null) {
+                    return false;
+                }
+                $node->embed = $embed['html'];
+                $node->hints = $styled ? $embed['hints'] : null;
 
-                return $node->embed !== '';
+                if ($styled) {
+                    $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
+                    $metadata->set('script:bfforms-embed', [
+                        'src' => \YOOtheme\Path::get('../../assets/js/bfforms-embed.js', __DIR__),
+                        'type' => 'module',
+                    ]);
+                    // The plugin's response box is mirrored into our uk-alert (bfforms-embed.js);
+                    // its own visible copy is hidden. Its screen-reader live region is kept.
+                    $metadata->set('style:bfforms-embed', '[data-bfforms-embed] [data-bfforms-response-hidden]{display:none!important}[data-bfforms-embed] label.uk-form-label br{display:none}');
+                }
+
+                return true;
             }
 
             // Nothing to render until a form is bound and synced, or once it is gone.
@@ -95,6 +120,16 @@ return [
                 'Bridge' => 'bridge',
                 'Embed' => 'embed',
             ],
+        ],
+        'embed_style' => [
+            'label' => 'Embed style',
+            'description' => 'UIkit adds the theme\'s own input, button, label and alert classes to the plugin\'s markup. Plugin keeps its own CSS only.',
+            'type' => 'select',
+            'options' => [
+                'UIkit (theme)' => 'uikit',
+                'Plugin' => 'plugin',
+            ],
+            'show' => "mode == 'embed'",
         ],
         'message_success' => [
             'label' => 'Success message',
@@ -212,7 +247,7 @@ return [
             'fields' => [
                 [
                     'title' => 'Content',
-                    'fields' => ['form', 'content', 'mode', 'message_success'],
+                    'fields' => ['form', 'content', 'mode', 'embed_style', 'message_success'],
                 ],
                 [
                     'title' => 'Settings',
