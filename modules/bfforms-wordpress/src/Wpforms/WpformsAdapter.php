@@ -43,6 +43,7 @@ final class WpformsAdapter implements AdapterInterface
         'hidden' => 'hidden',
         'date-time' => 'date',
         'name' => 'name',
+        'file-upload' => 'file',
     ];
 
     /** Fields with no input (layout or display only). */
@@ -50,8 +51,7 @@ final class WpformsAdapter implements AdapterInterface
 
     /** Why a type cannot be bridged; anything else not mapped gets a generic reason. */
     private const UNSUPPORTED_REASONS = [
-        'file-upload' => 'File uploads arrive in a later version.',
-        'camera' => 'File uploads arrive in a later version.',
+        'camera' => 'Camera fields are rendered by WPForms; use embed mode.',
         'pagebreak' => 'Multi-page forms arrive in a later version.',
         'address' => 'Address fields (country and state lists) arrive in a later version.',
         'captcha' => 'The WPForms custom captcha is rendered by WPForms; use embed mode.',
@@ -140,10 +140,17 @@ final class WpformsAdapter implements AdapterInterface
         return new FormSchema($this->id(), $formId, $form['title'], array_values($fields));
     }
 
-    public function submit(string $formId, array $values, array $tokens): SubmitResult
+    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
     {
         $form = $this->form($formId);
-        $result = $this->source->submit($formId, self::entryFields($form['fields'], $values), $tokens)
+        // A classic upload field reads $_FILES['wpforms_<form id>_<field id>'].
+        $uploads = [];
+        foreach ($files as $id => $list) {
+            if ($list !== []) {
+                $uploads[sprintf('wpforms_%d_%s', (int) $formId, $id)] = $list[0]->toPhp();
+            }
+        }
+        $result = $this->source->submit($formId, self::entryFields($form['fields'], $values), $tokens, $uploads)
             ?? throw FormNotFound::for($this->id(), $formId);
 
         $errors = $result['errors'];
@@ -217,6 +224,9 @@ final class WpformsAdapter implements AdapterInterface
         if ($type === 'date-time' && (self::str($wf, 'format') !== 'date' || !in_array(self::str($wf, 'date_type'), ['', 'datepicker'], true))) {
             return $unsupported('Only date pickers (date only) are supported; time and drop-downs arrive later.');
         }
+        if ($type === 'file-upload' && self::str($wf, 'style') === 'modern') {
+            return $unsupported('The "modern" upload style sends files through WPForms\' own asynchronous uploader; switch the field to "classic" or use embed mode.');
+        }
         if ($type === 'name' && self::str($wf, 'format') !== 'simple' && !isset(self::NAME_PARTS[self::str($wf, 'format')])) {
             return $unsupported('This Name format is not supported.');
         }
@@ -241,6 +251,21 @@ final class WpformsAdapter implements AdapterInterface
             )],
             'gdpr-checkbox' => [new Field(id: $id, type: 'consent', label: self::choices($wf)[0]->label ?? $label, required: $required)],
             'hidden' => [new Field(id: $id, type: 'hidden', label: $label, default: $default)],
+            'file-upload' => [new Field(
+                id: $id,
+                type: 'file',
+                label: $label,
+                required: $required,
+                // "pdf, PNG" → [".pdf", ".png"]; empty = any type WordPress itself allows.
+                accept: array_values(array_unique(array_map(
+                    static fn(string $e): string => '.' . ltrim(strtolower(trim($e)), '.'),
+                    array_filter(explode(',', self::str($wf, 'extensions')), static fn(string $e): bool => trim($e) !== ''),
+                ))),
+                // WPForms stores the limit in MB ("2", "2MB"); empty means WordPress' own limit.
+                maxBytes: (float) preg_replace('/[^0-9.]/', '', self::str($wf, 'max_size')) > 0
+                    ? (int) round((float) preg_replace('/[^0-9.]/', '', self::str($wf, 'max_size')) * 1024 * 1024)
+                    : null,
+            )],
             'number-slider' => [new Field(
                 id: $id,
                 type: 'number',
@@ -310,6 +335,10 @@ final class WpformsAdapter implements AdapterInterface
 
                 return is_array($v) ? ($v[0] ?? '') : $v;
             };
+            if ($type === 'file-upload') {
+                // Files go through $_FILES, not the entry.
+                continue;
+            }
             $out[$id] = match ($type) {
                 'name' => isset(self::NAME_PARTS[self::str($wf, 'format')])
                     ? array_map(static fn(string $part): string => $one($id . '.' . $part), array_combine(array_keys(self::NAME_PARTS[self::str($wf, 'format')]), array_keys(self::NAME_PARTS[self::str($wf, 'format')])))

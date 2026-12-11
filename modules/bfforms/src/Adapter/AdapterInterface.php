@@ -8,6 +8,7 @@ use Bfforms\Embed\EmbedHints;
 use Bfforms\Schema\FormSchema;
 use Bfforms\Submit\RenderExtras;
 use Bfforms\Submit\SubmitResult;
+use Bfforms\Submit\UploadedFile;
 
 /**
  * The only code allowed to touch a form plugin's internals (spec §6). A plugin update can
@@ -66,8 +67,9 @@ interface AdapterInterface
      *
      * @param array<string, string|list<string>> $values field id => value, schema fields only
      * @param array<string, string> $tokens subset of tokenFields() present in the request
+     * @param array<string, list<UploadedFile>> $files files for the schema's file fields, by id
      *
      * @throws FormNotFound when the plugin has no such form
      */
-    public function submit(string $formId, array $values, array $tokens): SubmitResult;
+    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult;
 }

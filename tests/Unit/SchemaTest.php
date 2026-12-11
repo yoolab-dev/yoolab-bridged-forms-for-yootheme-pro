@@ -67,7 +67,7 @@ function fakeAdapter(string $id, bool $available = true): AdapterInterface
             return [];
         }
 
-        public function submit(string $formId, array $values, array $tokens): \Bfforms\Submit\SubmitResult
+        public function submit(string $formId, array $values, array $tokens, array $files = []): \Bfforms\Submit\SubmitResult
         {
             return \Bfforms\Submit\SubmitResult::sent();
         }

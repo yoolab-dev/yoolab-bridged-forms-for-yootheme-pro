@@ -39,10 +39,11 @@ interface GfSource
      * checks (version_hash, speed check, source URL); our route has already run its own.
      *
      * @param array<string, string|list<string>> $inputs GF input names (input_1_3) => value
+     * @param array<string, array<string, mixed>> $files `$_FILES` entries keyed by GF input name
      * @return array<string, mixed>|null GF's result array, ['error' => message] for a WP_Error,
      *                                   or null when the form does not exist
      */
-    public function submit(string $formId, array $inputs): ?array;
+    public function submit(string $formId, array $inputs, array $files = []): ?array;
 
     /** GF's own summary for a failed validation, in the site's language. */
     public function invalidSummary(): string;

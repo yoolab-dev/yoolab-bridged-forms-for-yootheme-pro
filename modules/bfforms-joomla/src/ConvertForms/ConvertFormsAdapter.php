@@ -123,7 +123,7 @@ final class ConvertFormsAdapter implements AdapterInterface
         return new FormSchema($this->id(), $formId, $form['title'], array_values($fields));
     }
 
-    public function submit(string $formId, array $values, array $tokens): SubmitResult
+    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
     {
         $form = $this->form($formId);
         $result = $this->source->submit($formId, self::entry($form['fields'], $values), $tokens)

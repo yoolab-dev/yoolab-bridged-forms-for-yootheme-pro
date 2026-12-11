@@ -46,9 +46,10 @@ interface Cf7Source
      * Runs WPCF7_ContactForm::submit() with $post as the request body.
      *
      * @param array<string, string|list<string>> $post
+     * @param array<string, array<string, mixed>> $files `$_FILES` entries keyed by tag name
      * @return array<string, mixed>|null CF7's result array, or null when the form does not exist
      */
-    public function submit(string $formId, array $post): ?array;
+    public function submit(string $formId, array $post, array $files = []): ?array;
 
     /** Site-wide CF7 captcha integration: none, turnstile or recaptcha. */
     public function captcha(): string;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Schema\Field;
+use Bfforms\Submit\UploadedFile;
 use Bfforms\WordPress\Gf\GfAdapter;
 
 require_once __DIR__ . '/../Support/GfFakes.php';
@@ -79,7 +80,7 @@ it('reads labels, required, choices and rules from the field settings', function
 
 it('marks types it cannot bridge as unsupported, with a reason', function () {
     $form = ['title' => 'Mixed', 'fields' => [
-        ['id' => 1, 'type' => 'fileupload', 'label' => 'CV'],
+        ['id' => 1, 'type' => 'fileupload', 'label' => 'CV', 'multipleFiles' => true],
         ['id' => 2, 'type' => 'email', 'label' => 'Email', 'emailConfirmEnabled' => true],
         ['id' => 3, 'type' => 'radio', 'label' => 'Pick', 'enableOtherChoice' => true, 'choices' => []],
         ['id' => 4, 'type' => 'date', 'label' => 'When', 'dateType' => 'datedropdown'],
@@ -92,7 +93,23 @@ it('marks types it cannot bridge as unsupported, with a reason', function () {
         ['1', Field::UNSUPPORTED], ['2', Field::UNSUPPORTED], ['3', Field::UNSUPPORTED],
         ['4', Field::UNSUPPORTED], ['5', Field::UNSUPPORTED],
     ])->and($schema->bridgeable())->toBeFalse()
-        ->and($schema->fields[0]->unsupportedReason)->toContain('uploads');
+        ->and($schema->fields[0]->unsupportedReason)->toContain('asynchronous uploader');
+});
+
+it('maps a single-file upload with its extensions and MB limit, and posts it as $_FILES[input_<id>]', function () {
+    $form = ['title' => 'Jobs', 'fields' => [
+        ['id' => 7, 'type' => 'fileupload', 'label' => 'CV', 'isRequired' => true, 'allowedExtensions' => 'pdf, .DOCX,', 'maxFileSize' => 2],
+        ['id' => 8, 'type' => 'fileupload', 'label' => 'Photo', 'allowedExtensions' => '', 'maxFileSize' => ''],
+    ]];
+    $source = gfsource(['1' => $form]);
+    $adapter = new GfAdapter($source);
+    [$cv, $photo] = $adapter->getSchema('1')->fields;
+
+    expect([$cv->type, $cv->required, $cv->accept, $cv->maxBytes])->toBe(['file', true, ['.pdf', '.docx'], 2 * 1024 * 1024])
+        ->and([$photo->accept, $photo->maxBytes])->toBe([[], null]);
+
+    $adapter->submit('1', [], [], ['7' => [new UploadedFile('cv.pdf', 'application/pdf', '/tmp/phpX', 0, 9)]]);
+    expect($source->submittedFiles)->toBe(['input_7' => ['name' => 'cv.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/phpX', 'error' => 0, 'size' => 9]]);
 });
 
 it('posts values under the input names Gravity Forms own markup uses', function () {

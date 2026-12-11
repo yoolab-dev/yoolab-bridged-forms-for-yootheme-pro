@@ -56,8 +56,9 @@ interface WpformsSource
      *
      * @param array<string, mixed> $fields wpforms[fields] as WPForms' own markup posts it
      * @param array<string, string> $tokens nonce / captcha token, passed where WPForms reads them
+     * @param array<string, array<string, mixed>> $files `$_FILES` entries keyed wpforms_<form>_<field>
      * @return array{errors: array<int|string, mixed>, entryId: int, confirmation: string}|null
      *         null when the form does not exist
      */
-    public function submit(string $formId, array $fields, array $tokens): ?array;
+    public function submit(string $formId, array $fields, array $tokens, array $files = []): ?array;
 }

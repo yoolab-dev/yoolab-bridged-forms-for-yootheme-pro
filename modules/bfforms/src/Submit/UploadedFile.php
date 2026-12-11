@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\Submit;
+
+/**
+ * One file PHP received for a bridge field (`f[id]` / `f[id][]` in the multipart body).
+ * Adapters put it back into `$_FILES` under the key their plugin reads, for the plugin's own
+ * upload handling (is_uploaded_file, type and size rules, storage).
+ */
+final class UploadedFile
+{
+    public function __construct(
+        public readonly string $name,
+        public readonly string $type,
+        public readonly string $tmpPath,
+        public readonly int $error,
+        public readonly int $size,
+    ) {}
+
+    /**
+     * The `$_FILES[key]` entry PHP itself would have built for this file.
+     *
+     * @return array{name: string, type: string, tmp_name: string, error: int, size: int}
+     */
+    public function toPhp(): array
+    {
+        return ['name' => $this->name, 'type' => $this->type, 'tmp_name' => $this->tmpPath, 'error' => $this->error, 'size' => $this->size];
+    }
+
+    /**
+     * Normalises `$_FILES['f']` (PHP splits it by attribute: name[id], tmp_name[id], …, with
+     * one more level for `f[id][]`) into a list of files per field id. Empty slots
+     * (UPLOAD_ERR_NO_FILE) are dropped.
+     *
+     * @param array<mixed> $files `$_FILES['f']`
+     * @return array<string, list<self>>
+     */
+    public static function fromPhp(array $files): array
+    {
+        $names = is_array($files['name'] ?? null) ? $files['name'] : [];
+        $out = [];
+        foreach ($names as $id => $name) {
+            $id = (string) $id;
+            $pick = static fn(string $attr): mixed => is_array($files[$attr] ?? null) ? ($files[$attr][$id] ?? null) : null;
+            [$types, $paths, $errors, $sizes] = [$pick('type'), $pick('tmp_name'), $pick('error'), $pick('size')];
+            $list = is_array($name)
+                ? array_keys($name)
+                : [null];
+            foreach ($list as $i) {
+                $at = static fn(mixed $v): mixed => $i === null ? $v : (is_array($v) ? ($v[$i] ?? null) : null);
+                $file = new self(
+                    (string) (is_string($at($name)) ? $at($name) : ''),
+                    (string) (is_string($at($types)) ? $at($types) : ''),
+                    (string) (is_string($at($paths)) ? $at($paths) : ''),
+                    is_int($at($errors)) || is_numeric($at($errors)) ? (int) $at($errors) : UPLOAD_ERR_NO_FILE,
+                    is_int($at($sizes)) || is_numeric($at($sizes)) ? (int) $at($sizes) : 0,
+                );
+                if ($file->error !== UPLOAD_ERR_NO_FILE) {
+                    $out[$id][] = $file;
+                }
+            }
+        }
+
+        return $out;
+    }
+}

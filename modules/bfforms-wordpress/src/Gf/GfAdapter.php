@@ -39,6 +39,7 @@ final class GfAdapter implements AdapterInterface
         'consent' => 'consent',
         'hidden' => 'hidden',
         'name' => 'name',
+        'fileupload' => 'file',
     ];
 
     /** Fields with no input (layout only). */
@@ -46,7 +47,6 @@ final class GfAdapter implements AdapterInterface
 
     /** Why a type cannot be bridged; anything else not mapped gets a generic reason. */
     private const UNSUPPORTED_REASONS = [
-        'fileupload' => 'File uploads arrive in a later version.',
         'captcha' => 'Gravity Forms captchas are rendered by Gravity Forms; use embed mode.',
         'page' => 'Multi-page forms arrive in a later version.',
         'address' => 'Address fields (country and state lists) arrive in a later version.',
@@ -141,10 +141,17 @@ final class GfAdapter implements AdapterInterface
         return new FormSchema($this->id(), $formId, $form['title'], array_values($fields));
     }
 
-    public function submit(string $formId, array $values, array $tokens): SubmitResult
+    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
     {
         $form = $this->form($formId);
-        $result = $this->source->submit($formId, $this->inputs($formId, $form['fields'], $values))
+        // A single-file upload field reads $_FILES['input_<id>'].
+        $uploads = [];
+        foreach ($files as $id => $list) {
+            if ($list !== []) {
+                $uploads['input_' . $id] = $list[0]->toPhp();
+            }
+        }
+        $result = $this->source->submit($formId, $this->inputs($formId, $form['fields'], $values), $uploads)
             ?? throw FormNotFound::for($this->id(), $formId);
 
         if (is_string($result['error'] ?? null)) {
@@ -195,6 +202,9 @@ final class GfAdapter implements AdapterInterface
         if ($type === 'radio' && ($gf['enableOtherChoice'] ?? false) === true) {
             return $unsupported('Radio buttons with an "Other" choice are not supported yet.');
         }
+        if ($type === 'fileupload' && ($gf['multipleFiles'] ?? false) === true) {
+            return $unsupported('Multiple file uploads go through Gravity Forms\' own asynchronous uploader; use embed mode.');
+        }
         if ($type === 'date' && self::str($gf, 'dateType') !== 'datepicker' && self::str($gf, 'dateType') !== '') {
             return $unsupported('Only date pickers are supported; date fields and drop-downs arrive later.');
         }
@@ -216,6 +226,19 @@ final class GfAdapter implements AdapterInterface
             )],
             'consent' => [new Field(id: $id, type: 'consent', label: trim(strip_tags(self::str($gf, 'checkboxLabel'))) ?: $label, required: $required)],
             'hidden' => [new Field(id: $id, type: 'hidden', label: $label, default: $default)],
+            'fileupload' => [new Field(
+                id: $id,
+                type: 'file',
+                label: $label,
+                required: $required,
+                // "pdf, .JPG" → [".pdf", ".jpg"]; empty = any type GF itself allows.
+                accept: array_values(array_unique(array_map(
+                    static fn(string $e): string => '.' . ltrim(strtolower(trim($e)), '.'),
+                    array_filter(explode(',', self::str($gf, 'allowedExtensions')), static fn(string $e): bool => trim($e) !== ''),
+                ))),
+                // GF stores the limit in MB; empty means WordPress' own upload limit.
+                maxBytes: is_numeric($gf['maxFileSize'] ?? null) && (int) $gf['maxFileSize'] > 0 ? (int) $gf['maxFileSize'] * 1024 * 1024 : null,
+            )],
             'number' => [new Field(
                 id: $id,
                 type: 'number',

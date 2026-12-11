@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Schema\Field;
+use Bfforms\Submit\UploadedFile;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
 
 require_once __DIR__ . '/../Support/Cf7Fakes.php';
@@ -37,6 +38,7 @@ it('maps every core field type in form order and skips the submit button', funct
         ['quantity', 'number'],
         ['consent', 'consent'],
         ['source', 'hidden'],
+        ['attachment', 'file'],
     ])->and($schema->bridgeable())->toBeTrue()
         ->and($schema->title)->toBe('Contact')
         ->and($schema->provider)->toBe('cf7');
@@ -107,15 +109,42 @@ it('uses the acceptance text as the consent label, stripped of HTML, required un
 it('flags unsupported fields so the form falls back to embed mode', function () {
     $schema = (new Cf7Adapter(cf7source(['1' => ['title' => 'Jobs', 'tags' => [
         cf7tag('text*', 'your-name'),
-        cf7tag('file*', 'cv'),
         cf7tag('quiz', 'human'),
         cf7tag('checkbox', 'other', ['free_text'], ['A', 'Other']),
         cf7tag('stripe', 'pay'),
     ]]])))->getSchema('1');
 
     expect($schema->bridgeable())->toBeFalse()
-        ->and(array_map(fn(Field $f) => $f->id, $schema->unsupportedFields()))->toBe(['cv', 'human', 'other', 'pay'])
-        ->and($schema->fields[1]->unsupportedReason)->toContain('File uploads');
+        ->and(array_map(fn(Field $f) => $f->id, $schema->unsupportedFields()))->toBe(['human', 'other', 'pay'])
+        ->and($schema->fields[1]->unsupportedReason)->toContain('Quiz');
+});
+
+it('maps file tags with CF7\'s own type and size rules', function () {
+    $schema = (new Cf7Adapter(cf7source(['1' => ['title' => 'Jobs', 'tags' => [
+        cf7tag('file*', 'cv', ['limit:2mb', 'filetypes:pdf|.DOCX|image/png']),
+        cf7tag('file', 'photo'),
+        cf7tag('file', 'tiny', ['limit:300kb']),
+        cf7tag('file', 'raw', ['limit:5000']),
+    ]]])))->getSchema('1');
+    [$cv, $photo, $tiny, $raw] = $schema->fields;
+
+    expect($schema->bridgeable())->toBeTrue()
+        ->and([$cv->type, $cv->required, $cv->multiple])->toBe(['file', true, false])
+        ->and($cv->accept)->toBe(['.pdf', '.docx', 'image/png'])
+        ->and($cv->maxBytes)->toBe(2 * 1024 * 1024)
+        // CF7's defaults: audio, video and images, 1 MB.
+        ->and($photo->accept)->toBe(['audio/*', 'video/*', 'image/*'])
+        ->and($photo->maxBytes)->toBe(1024 * 1024)
+        ->and($tiny->maxBytes)->toBe(300 * 1024)
+        ->and($raw->maxBytes)->toBe(5000);
+});
+
+it('hands one uploaded file per tag to CF7 as $_FILES entries', function () {
+    $source = cf7source(['1' => ['title' => 'Jobs', 'tags' => [cf7tag('file*', 'cv')]]]);
+    $cv = new UploadedFile('cv.pdf', 'application/pdf', '/tmp/php123', UPLOAD_ERR_OK, 42);
+    (new Cf7Adapter($source))->submit('1', [], [], ['cv' => [$cv, new UploadedFile('b.pdf', 'application/pdf', '/tmp/php456', 0, 1)]]);
+
+    expect($source->submittedFiles)->toBe(['cv' => ['name' => 'cv.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/php123', 'error' => 0, 'size' => 42]]);
 });
 
 it('keeps the first tag when CF7 repeats a name', function () {
@@ -169,4 +198,15 @@ it('refuses render extras and submissions for unknown forms', function () {
 
     expect(fn() => $adapter->renderExtras('9'))->toThrow(FormNotFound::class)
         ->and(fn() => $adapter->submit('9', [], []))->toThrow(FormNotFound::class);
+});
+
+it('pins CF7 errors on a file field, which never appears among the values', function () {
+    $source = cf7source(['1' => ['title' => 'Jobs', 'tags' => [cf7tag('text*', 'your-name'), cf7tag('file*', 'cv')]]]);
+    $source->result = ['status' => 'validation_failed', 'message' => 'One or more fields have an error.', 'invalid_fields' => [
+        'cv' => ['reason' => 'You are not allowed to upload files of this type.'],
+        'ghost' => ['reason' => 'not a field of this form'],
+    ]];
+    $result = (new Cf7Adapter($source))->submit('1', ['your-name' => 'Ada'], [])->toArray();
+
+    expect($result['errors'])->toBe(['cv' => 'You are not allowed to upload files of this type.']);
 });

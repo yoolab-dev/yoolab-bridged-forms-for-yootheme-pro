@@ -10,6 +10,7 @@ final class SubmitInput
     /**
      * @param array<mixed> $fields the posted `f` array
      * @param array<mixed> $post   the whole parsed body (for plugin token fields)
+     * @param array<string, list<UploadedFile>> $files files posted as `f[id]`, per field id
      */
     public function __construct(
         public readonly string $bindingToken,
@@ -22,10 +23,14 @@ final class SubmitInput
         // A replay from the static-export Worker's queue (verified forward secret): the Worker
         // rate-limited the visitor on intake and stores no IP, so the limiter is skipped.
         public readonly bool $replay = false,
+        public readonly array $files = [],
     ) {}
 
-    /** @param array<mixed> $post */
-    public static function fromPost(array $post, string $clientIp, int $now, bool $replay = false): self
+    /**
+     * @param array<mixed> $post
+     * @param array<mixed> $files `$_FILES['f']` as PHP builds it
+     */
+    public static function fromPost(array $post, string $clientIp, int $now, bool $replay = false, array $files = []): self
     {
         $str = static fn(string $k): string => is_string($post[$k] ?? null) ? $post[$k] : '';
 
@@ -38,6 +43,7 @@ final class SubmitInput
             $clientIp,
             $now,
             $replay,
+            UploadedFile::fromPhp($files),
         );
     }
 }

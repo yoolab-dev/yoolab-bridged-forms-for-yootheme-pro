@@ -19,6 +19,8 @@ function gfsource(array $forms, bool $active = true): GfSource
         /** What submit() received, for assertions. */
         public ?array $submitted = null;
 
+        public array $submittedFiles = [];
+
         /** What submit() answers, as GFAPI::submit_form() would. */
         public array $result = [
             'is_valid' => true,
@@ -62,12 +64,13 @@ function gfsource(array $forms, bool $active = true): GfSource
             return '3';
         }
 
-        public function submit(string $formId, array $inputs): ?array
+        public function submit(string $formId, array $inputs, array $files = []): ?array
         {
             if (!isset($this->forms[$formId])) {
                 return null;
             }
             $this->submitted = $inputs;
+            $this->submittedFiles = $files;
 
             return $this->result;
         }

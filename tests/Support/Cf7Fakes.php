@@ -29,6 +29,8 @@ function cf7source(array $forms, string $captcha = 'none', bool $active = true):
         /** What submit() received, for assertions. */
         public ?array $submitted = null;
 
+        public array $submittedFiles = [];
+
         /** What submit() answers, as CF7's get_result() would. */
         public array $result = ['status' => 'mail_sent', 'message' => 'Thank you for your message. It has been sent.'];
 
@@ -48,12 +50,13 @@ function cf7source(array $forms, string $captcha = 'none', bool $active = true):
             return $this->siteKey;
         }
 
-        public function submit(string $formId, array $post): ?array
+        public function submit(string $formId, array $post, array $files = []): ?array
         {
             if (!isset($this->forms[$formId])) {
                 return null;
             }
             $this->submitted = $post;
+            $this->submittedFiles = $files;
 
             return $this->result;
         }
@@ -112,6 +115,7 @@ function contactForm(): array
             cf7tag('number', 'quantity', ['min:1', 'max:10']),
             cf7tag('acceptance', 'consent', [], [], 'I agree to the <a href="/privacy">privacy policy</a>.'),
             cf7tag('hidden', 'source', [], ['landing']),
+            cf7tag('file', 'attachment', ['limit:2mb', 'filetypes:pdf']),
             cf7tag('submit', '', [], ['Send']),
         ],
     ];

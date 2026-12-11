@@ -23,6 +23,9 @@ final class SubmitHandler
 
     public const MAX_CHOICES = 200;
 
+    /** Most files one multiple file field may carry; a single file field takes one. */
+    public const MAX_FILES = 10;
+
     /** @var \Closure(string, array<string, scalar>): void */
     private \Closure $log;
 
@@ -79,7 +82,7 @@ final class SubmitHandler
                 array_intersect_key($input->post, array_flip($adapter->tokenFields())),
                 static fn($v): bool => is_string($v),
             );
-            $result = $adapter->submit($binding->formId, $values, $tokens);
+            $result = $adapter->submit($binding->formId, $values, $tokens, self::files($schema->fields, $input->files));
         } catch (UnknownProvider|FormNotFound $e) {
             ($this->log)('warning', $context + ['event' => 'bfforms.submit.form_missing']);
 
@@ -110,6 +113,10 @@ final class SubmitHandler
             if (!$field->isSupported()) {
                 continue;
             }
+            if ($field->type === 'file') {
+                // Files arrive in $_FILES, never as a value.
+                continue;
+            }
             $raw = $posted[$field->id] ?? null;
             if ($field->multiple) {
                 $list = is_array($raw) ? array_values(array_filter($raw, 'is_string')) : (is_string($raw) ? [$raw] : []);
@@ -120,6 +127,26 @@ final class SubmitHandler
         }
 
         return $values;
+    }
+
+    /**
+     * Keeps only files posted for the schema's file fields, at most one per single field and
+     * MAX_FILES per multiple one. Types, sizes and "required" stay the plugin's rules.
+     *
+     * @param list<Field> $fields
+     * @param array<string, list<UploadedFile>> $posted
+     * @return array<string, list<UploadedFile>>
+     */
+    public static function files(array $fields, array $posted): array
+    {
+        $files = [];
+        foreach ($fields as $field) {
+            if ($field->type === 'file' && ($posted[$field->id] ?? []) !== []) {
+                $files[$field->id] = array_slice($posted[$field->id], 0, $field->multiple ? self::MAX_FILES : 1);
+            }
+        }
+
+        return $files;
     }
 
     private static function cap(string $value): string

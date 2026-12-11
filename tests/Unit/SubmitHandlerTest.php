@@ -179,3 +179,35 @@ it('never logs field values', function () {
 
     expect(json_encode($log->getArrayCopy()))->not->toContain('ada@example.com')->not->toContain('Ada');
 });
+
+it('hands the files of file fields to the plugin, one per single field, and nothing else', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    // $_FILES['f'] as PHP builds it for f[attachment] (a file field), f[your-name] (not one)
+    // and f[ghost] (not in the schema).
+    $phpFiles = [
+        'name' => ['attachment' => 'cv.pdf', 'your-name' => 'x.txt', 'ghost' => 'g.txt'],
+        'type' => ['attachment' => 'application/pdf', 'your-name' => 'text/plain', 'ghost' => 'text/plain'],
+        'tmp_name' => ['attachment' => '/tmp/phpA', 'your-name' => '/tmp/phpB', 'ghost' => '/tmp/phpC'],
+        'error' => ['attachment' => 0, 'your-name' => 0, 'ghost' => 0],
+        'size' => ['attachment' => 1234, 'your-name' => 5, 'ghost' => 5],
+    ];
+    $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW, false, $phpFiles));
+
+    expect($source->submittedFiles)->toBe(['attachment' => ['name' => 'cv.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/phpA', 'error' => 0, 'size' => 1234]])
+        ->and($source->submitted)->not->toHaveKey('attachment');
+});
+
+it('normalises PHP\'s $_FILES[f] shape, single and multiple, and drops empty slots', function () {
+    $files = Bfforms\Submit\UploadedFile::fromPhp([
+        'name' => ['one' => 'a.pdf', 'many' => ['b.png', '', 'c.png'], 'empty' => ''],
+        'type' => ['one' => 'application/pdf', 'many' => ['image/png', '', 'image/png'], 'empty' => ''],
+        'tmp_name' => ['one' => '/tmp/1', 'many' => ['/tmp/2', '', '/tmp/3'], 'empty' => ''],
+        'error' => ['one' => 0, 'many' => [0, UPLOAD_ERR_NO_FILE, UPLOAD_ERR_INI_SIZE], 'empty' => UPLOAD_ERR_NO_FILE],
+        'size' => ['one' => 10, 'many' => [20, 0, 0], 'empty' => 0],
+    ]);
+
+    expect(array_keys($files))->toBe(['one', 'many'])
+        ->and($files['one'][0]->toPhp())->toBe(['name' => 'a.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/1', 'error' => 0, 'size' => 10])
+        ->and(array_map(fn($f) => [$f->name, $f->error], $files['many']))->toBe([['b.png', 0], ['c.png', UPLOAD_ERR_INI_SIZE]])
+        ->and(Bfforms\Submit\UploadedFile::fromPhp([]))->toBe([]);
+});

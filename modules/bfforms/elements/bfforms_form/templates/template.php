@@ -63,9 +63,15 @@ $button = $this->el('button', [
         'rate_limited' => 'Too many submissions. Try again in a few minutes.',
         'error' => 'The form could not be sent. Please try again later.',
     ];
+    // A file field needs a multipart body (bfforms.js always sends FormData; this is for no-JS).
+    $hasFile = false;
+    foreach ($children as $child) {
+        $childProps = (array) ($child->props ?? []);
+        $hasFile = $hasFile || (($childProps['field_type'] ?? '') === 'file');
+    }
     ?>
 
-    <form id="bf-<?= $this->e($key) ?>" class="uk-form <?= $props['label_layout'] === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e($props['message_success']) ?>">
+    <form id="bf-<?= $this->e($key) ?>"<?= $hasFile ? ' enctype="multipart/form-data"' : '' ?> class="uk-form <?= $props['label_layout'] === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e($props['message_success']) ?>">
 
         <?= $grid($props) ?>
             <?php foreach ($children as $child) : ?>

@@ -101,6 +101,23 @@ $isGroup = in_array($type, ['radio', 'checkbox'], true);
             <?php endforeach ?>
         </select>
 
+    <?php elseif ($type === 'file') : ?>
+
+        <?php
+        // UIkit's custom file control: the native input stays the real control (keyboard,
+        // screen readers), the text input only shows the chosen name. Types and size come from
+        // the plugin's own rules; the plugin checks them again on submit.
+        $accept = implode(',', array_filter(array_map('strval', (array) ($props['field_accept'] ?? []))));
+        $maxBytes = (int) ($props['field_maxbytes'] ?? 0);
+        ?>
+        <div class="uk-width-1-1" uk-form-custom="target: true">
+            <?= $this->el('input', array_filter(['type' => 'file', 'name' => $multiple ? "{$name}[]" : $name,
+                'multiple' => $multiple, 'accept' => $accept !== '' ? $accept : null,
+                'data-bfforms-max-bytes' => $maxBytes > 0 ? (string) $maxBytes : null,
+            ], static fn($v) => $v !== null && $v !== false) + $common)->render([]) ?>
+            <input class="el-input uk-input<?= $size ?><?= $style ?>" type="text" tabindex="-1" aria-hidden="true" placeholder="<?= $this->e(($props['field_placeholder'] ?? '') !== '' ? $props['field_placeholder'] : 'Choose a file') ?>" readonly>
+        </div>
+
     <?php elseif ($isGroup) : ?>
 
         <?php foreach ($choices as $i => $choice) : ?>

@@ -45,7 +45,10 @@ final class SubmitController
         }
 
         $replay = $client['forwarded'] && $request->getHeaderLine(ForwardTrust::REPLAY_HEADER) === '1';
-        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time(), $replay));
+        // Files: PHP's own `$_FILES['f']` (adapters hand the temporary files to the plugin, which
+        // checks is_uploaded_file() and moves them itself).
+        $files = is_array($_FILES['f'] ?? null) ? $_FILES['f'] : [];
+        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time(), $replay, $files));
 
         if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
             return $response->withJson($result->toArray(), $result->httpStatus());

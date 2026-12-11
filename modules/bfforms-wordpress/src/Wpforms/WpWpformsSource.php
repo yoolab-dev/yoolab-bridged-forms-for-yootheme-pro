@@ -143,7 +143,7 @@ final class WpWpformsSource implements WpformsSource
         return is_user_logged_in() ? [WpformsAdapter::NONCE_FIELD => wp_create_nonce('wpforms::form_' . $formId)] : [];
     }
 
-    public function submit(string $formId, array $fields, array $tokens): ?array
+    public function submit(string $formId, array $fields, array $tokens, array $files = []): ?array
     {
         $data = $this->data($formId);
         if ($data === null) {
@@ -162,6 +162,9 @@ final class WpWpformsSource implements WpformsSource
         // WPForms reads the captcha token and a few page fields from $_POST itself.
         $post = $_POST;
         $_POST = ['wpforms' => $entry] + array_intersect_key($tokens, array_flip(self::CAPTCHA_KEYS));
+        // A classic upload field reads $_FILES itself (is_uploaded_file, its type/size rules).
+        $savedFiles = $_FILES;
+        $_FILES = $files;
 
         // JavaScript-dependent checks, switched off for this call only. Ours already ran:
         // signed binding, honeypot, minimum fill time, rate limit (and Turnstile when enabled).
@@ -205,6 +208,7 @@ final class WpWpformsSource implements WpformsSource
                 remove_filter($hook, $callback);
             }
             $_POST = $post;
+            $_FILES = $savedFiles;
         }
 
         return ['errors' => $errors, 'entryId' => $entryId, 'confirmation' => $confirmation];

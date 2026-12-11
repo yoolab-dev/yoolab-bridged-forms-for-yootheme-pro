@@ -31,6 +31,8 @@ if (!registry || !http) {
             field_min: field.min,
             field_max: field.max,
             field_unsupported: field.unsupportedReason,
+            field_accept: field.accept ?? [],
+            field_maxbytes: field.maxBytes ?? null,
         };
     }
 

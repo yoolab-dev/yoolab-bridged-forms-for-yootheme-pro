@@ -13,7 +13,7 @@ final class Field
     /** Field types the bridge renders itself (spec §7.3). Anything else is UNSUPPORTED. */
     public const TYPES = [
         'text', 'email', 'tel', 'url', 'number', 'date', 'textarea',
-        'select', 'radio', 'checkbox', 'consent', 'hidden',
+        'select', 'radio', 'checkbox', 'consent', 'hidden', 'file',
     ];
 
     /** A field the bridge cannot render; its form needs embed mode. */
@@ -22,6 +22,8 @@ final class Field
     /**
      * @param string $id Plugin field id as the adapter submits it (CF7 tag name, GF "2.3").
      * @param list<Choice> $choices
+     * @param list<string> $accept file fields: HTML `accept` tokens (".pdf", "image/*"); [] = any
+     * @param ?int $maxBytes file fields: the plugin's size limit per file, when it has one
      */
     public function __construct(
         public readonly string $id,
@@ -37,6 +39,8 @@ final class Field
         public readonly ?string $min = null,
         public readonly ?string $max = null,
         public readonly string $unsupportedReason = '',
+        public readonly array $accept = [],
+        public readonly ?int $maxBytes = null,
     ) {
         if ($id === '') {
             throw new \InvalidArgumentException('Field id must not be empty.');
@@ -70,6 +74,8 @@ final class Field
             'min' => $this->min,
             'max' => $this->max,
             'unsupportedReason' => $this->unsupportedReason,
+            'accept' => $this->accept,
+            'maxBytes' => $this->maxBytes,
         ];
     }
 }

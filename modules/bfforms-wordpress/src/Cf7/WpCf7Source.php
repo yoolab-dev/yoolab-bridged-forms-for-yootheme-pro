@@ -70,7 +70,7 @@ final class WpCf7Source implements Cf7Source
         return $key !== '' ? $key : null;
     }
 
-    public function submit(string $formId, array $post): ?array
+    public function submit(string $formId, array $post, array $files = []): ?array
     {
         $form = $this->form($formId);
         if ($form === null) {
@@ -88,13 +88,17 @@ final class WpCf7Source implements Cf7Source
 
         // CF7 reads the request from $_POST (and wp_unslash()es it, as WordPress slashes
         // superglobals). Swap it for this one call only and always restore it.
+        // Files go to $_FILES the same way, keyed by tag name, as PHP would have built them.
         $saved = $_POST;
+        $savedFiles = $_FILES;
         $_POST = wp_slash($post);
+        $_FILES = $files;
 
         try {
             return $form->submit();
         } finally {
             $_POST = $saved;
+            $_FILES = $savedFiles;
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Schema\Field;
+use Bfforms\Submit\UploadedFile;
 use Bfforms\WordPress\Wpforms\WpformsAdapter;
 
 require_once __DIR__ . '/../Support/WpformsFakes.php';
@@ -89,7 +90,7 @@ it('posts choice values instead of labels when "show values" is on', function ()
 
 it('marks what it cannot bridge as unsupported, with a reason', function () {
     $form = ['title' => 'Mixed', 'settings' => [], 'fields' => [
-        ['id' => '1', 'type' => 'file-upload', 'label' => 'CV'],
+        ['id' => '1', 'type' => 'file-upload', 'label' => 'CV', 'style' => 'modern'],
         ['id' => '2', 'type' => 'email', 'label' => 'Email', 'confirmation' => '1'],
         ['id' => '3', 'type' => 'radio', 'label' => 'Pick', 'choices' => [1 => ['label' => 'A'], 2 => ['label' => 'Other', 'other' => '1']]],
         ['id' => '4', 'type' => 'date-time', 'label' => 'When', 'format' => 'date-time'],
@@ -100,7 +101,7 @@ it('marks what it cannot bridge as unsupported, with a reason', function () {
 
     expect(array_map(fn(Field $f) => $f->type, $schema->fields))->toBe(array_fill(0, 6, Field::UNSUPPORTED))
         ->and($schema->bridgeable())->toBeFalse()
-        ->and($schema->fields[0]->unsupportedReason)->toContain('uploads');
+        ->and($schema->fields[0]->unsupportedReason)->toContain('asynchronous uploader');
 });
 
 it('posts values the way WPForms own markup does, every field present', function () {
@@ -206,4 +207,25 @@ it('throws FormNotFound for an unknown form', function () {
     expect(fn() => $adapter->getSchema('9'))->toThrow(FormNotFound::class)
         ->and(fn() => $adapter->submit('9', [], []))->toThrow(FormNotFound::class)
         ->and(fn() => $adapter->renderExtras('9'))->toThrow(FormNotFound::class);
+});
+
+it('maps a classic upload field, refuses the modern one, and posts the file as $_FILES[wpforms_<form>_<field>]', function () {
+    $form = ['title' => 'Jobs', 'fields' => [
+        ['id' => '3', 'type' => 'file-upload', 'label' => 'CV', 'required' => '1', 'style' => 'classic', 'extensions' => 'pdf, PNG', 'max_size' => '2MB'],
+        ['id' => '4', 'type' => 'file-upload', 'label' => 'Photos', 'style' => 'modern'],
+        ['id' => '5', 'type' => 'file-upload', 'label' => 'Any', 'extensions' => '', 'max_size' => ''],
+    ]];
+    $source = wpfsource(['1010' => $form]);
+    $adapter = new WpformsAdapter($source);
+    [$cv, $photos, $any] = $adapter->getSchema('1010')->fields;
+
+    expect([$cv->type, $cv->required, $cv->accept, $cv->maxBytes])->toBe(['file', true, ['.pdf', '.png'], 2 * 1024 * 1024])
+        ->and($photos->type)->toBe(Field::UNSUPPORTED)
+        ->and($photos->unsupportedReason)->toContain('classic')
+        ->and([$any->type, $any->accept, $any->maxBytes])->toBe(['file', [], null]);
+
+    $adapter->submit('1010', [], [], ['3' => [new UploadedFile('cv.pdf', 'application/pdf', '/tmp/phpW', 0, 5)]]);
+    expect($source->submittedFiles)->toBe(['wpforms_1010_3' => ['name' => 'cv.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/phpW', 'error' => 0, 'size' => 5]])
+        // The entry carries no value for an upload field.
+        ->and($source->submitted)->not->toHaveKey('3');
 });

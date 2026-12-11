@@ -54,12 +54,20 @@ final class WpGfSource implements GfSource
         return (string) \GFFormsModel::get_latest_form_revisions_id((int) $formId);
     }
 
-    public function submit(string $formId, array $inputs): ?array
+    public function submit(string $formId, array $inputs, array $files = []): ?array
     {
         if ($this->form($formId) === null) {
             return null;
         }
-        $result = \GFAPI::submit_form((int) $formId, $inputs);
+        // GF's upload field reads $_FILES itself (is_uploaded_file, its own type/size rules,
+        // move into its uploads folder): swap it in for this call only and always restore it.
+        $savedFiles = $_FILES;
+        $_FILES = $files;
+        try {
+            $result = \GFAPI::submit_form((int) $formId, $inputs);
+        } finally {
+            $_FILES = $savedFiles;
+        }
         if ($result instanceof \WP_Error) {
             return ['error' => $result->get_error_message()];
         }
