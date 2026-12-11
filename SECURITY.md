@@ -13,7 +13,7 @@ unless you ask otherwise.
 ## Scope notes
 
 - **The form plugin stays in charge.** Validation, spam filters, nonces, mail and entries run in
-  the bound plugin (Contact Form 7 today). The bridge never switches one of its checks off; a way
+  the bound plugin (Contact Form 7, Gravity Forms, WPForms or Convert Forms). The bridge never switches one of its checks off; a way
   to submit that skips a plugin check is a vulnerability.
 - **Public submit route** (`bfforms/submit`, no session CSRF by design):
   - the target form comes from a token signed with the site secret (HMAC-SHA256), so a visitor

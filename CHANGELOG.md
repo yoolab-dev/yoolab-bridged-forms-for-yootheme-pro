@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-11
+
+First release.
+
+### Added
+
+- **Bridged Form** element for the YOOtheme Pro builder: pick a form of an existing form plugin,
+  sync its fields into child elements rendered with UIkit, and keep layout and label edits on
+  re-sync.
+- Adapters: Contact Form 7, Gravity Forms and WPForms (WordPress); Convert Forms (Joomla). Each
+  submission runs the plugin's own pipeline (validation, spam filters, entries, notifications);
+  only its JavaScript-bound checks are replaced by the bridge's own for that call.
+- Bridge layer: signed form binding, honeypot, minimum fill time, per-visitor rate limit, no-JS
+  fallback (303 back to the page).
+- Embed mode: the plugin's own markup restyled with the theme's UIkit classes, its messages
+  mirrored into a `uk-alert`.
+- File uploads: CF7 `file`, Gravity Forms single and multiple files, WPForms classic and modern;
+  the plugin's type, size and count rules, storage and mail attachments apply.
+- Static export support (with the static exporter's Cloudflare Worker): forwarded submissions are
+  trusted only with the exporter's forward secret; queued submissions are replayed without the
+  rate limit.
+- `bfforms:sent` / `bfforms:failed` front-end events.
