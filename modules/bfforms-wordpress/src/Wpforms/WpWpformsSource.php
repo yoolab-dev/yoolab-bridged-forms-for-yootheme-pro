@@ -143,11 +143,95 @@ final class WpWpformsSource implements WpformsSource
         return is_user_logged_in() ? [WpformsAdapter::NONCE_FIELD => wp_create_nonce('wpforms::form_' . $formId)] : [];
     }
 
-    public function submit(string $formId, array $fields, array $tokens, array $files = []): ?array
+    /**
+     * Stages "modern" upload files as WPForms' asynchronous uploader leaves them: in its tmp
+     * folder (index.html + .htaccess guarded), under a random name keeping the extension,
+     * SVGs sanitised; the `$_POST` value lists them in the uploader's JSON shape. WPForms then
+     * validates them (count, size, extension, real type, image dimensions) and moves them.
+     * Only real HTTP uploads are staged (is_uploaded_file).
+     *
+     * @param array<string, list<array{name: string, type: string, tmp_name: string, error: int, size: int}>> $modern
+     * @return array{0: array<string, string>, 1: array<int, string>, 2: list<string>} $_POST values, errors by field id, staged paths
+     */
+    private function stageModern(string $formId, array $modern): array
+    {
+        $post = [];
+        $errors = [];
+        $paths = [];
+        if ($modern === []) {
+            return [$post, $errors, $paths];
+        }
+        $dir = wpforms_upload_dir();
+        $tmpDir = rtrim($dir['path'], '/') . '/tmp';
+        $tmpUrl = rtrim($dir['url'], '/') . '/tmp';
+        wp_mkdir_p($tmpDir);
+        wpforms_create_index_html_file($tmpDir);
+        if (function_exists('wpforms_create_tmp_dir_htaccess_file')) {
+            wpforms_create_tmp_dir_htaccess_file($tmpDir);
+        }
+        foreach ($modern as $key => $files) {
+            $fieldId = (int) substr($key, strrpos($key, '_') + 1);
+            $list = [];
+            foreach ($files as $file) {
+                if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+                    continue;
+                }
+                $name = sanitize_file_name($file['name']);
+                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                if ($name === '' || $ext === '') {
+                    $errors[$fieldId] = 'File type is not allowed.';
+                    continue;
+                }
+                $tmpName = wp_hash(wp_rand() . microtime() . $formId . $fieldId) . '.' . $ext;
+                $path = $tmpDir . '/' . $tmpName;
+                if (!move_uploaded_file($file['tmp_name'], $path)) {
+                    $errors[$fieldId] = 'File(s) not uploaded. Remove and re-attach file(s).';
+                    continue;
+                }
+                $paths[] = $path;
+                if (function_exists('wpforms_sanitize_svg_file') && !wpforms_sanitize_svg_file($path)) {
+                    $errors[$fieldId] = 'File type is not allowed.';
+                    continue;
+                }
+                $list[] = [
+                    'name' => $name,
+                    'file' => $tmpName,
+                    'url' => $tmpUrl . '/' . $tmpName,
+                    'size' => (int) filesize($path),
+                    'type' => (string) (wp_check_filetype($path)['type'] ?: ''),
+                    'file_user_name' => sanitize_text_field($file['name']),
+                ];
+            }
+            if ($list !== []) {
+                // WPForms reads it with wp_unslash(), like the rest of $_POST.
+                $post[$key] = wp_slash((string) wp_json_encode($list));
+            }
+        }
+
+        return [$post, $errors, $paths];
+    }
+
+    /** @param list<string> $paths */
+    private static function unlinkAll(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if (is_file($path)) {
+                wp_delete_file($path);
+            }
+        }
+    }
+
+    public function submit(string $formId, array $fields, array $tokens, array $files = [], array $modern = []): ?array
     {
         $data = $this->data($formId);
         if ($data === null) {
             return null;
+        }
+        [$staged, $stageErrors, $tmpPaths] = $this->stageModern($formId, $modern);
+        if ($stageErrors !== []) {
+            self::unlinkAll($tmpPaths);
+
+            return ['errors' => $stageErrors, 'entryId' => 0, 'confirmation' => ''];
         }
 
         $entry = ['id' => $formId, 'fields' => $fields];
@@ -161,7 +245,7 @@ final class WpWpformsSource implements WpformsSource
 
         // WPForms reads the captcha token and a few page fields from $_POST itself.
         $post = $_POST;
-        $_POST = ['wpforms' => $entry] + array_intersect_key($tokens, array_flip(self::CAPTCHA_KEYS));
+        $_POST = ['wpforms' => $entry] + array_intersect_key($tokens, array_flip(self::CAPTCHA_KEYS)) + $staged;
         // A classic upload field reads $_FILES itself (is_uploaded_file, its type/size rules).
         $savedFiles = $_FILES;
         $_FILES = $files;
@@ -209,6 +293,8 @@ final class WpWpformsSource implements WpformsSource
             }
             $_POST = $post;
             $_FILES = $savedFiles;
+            // WPForms moves accepted files out of tmp; anything left (a rejection) is ours to remove.
+            self::unlinkAll($tmpPaths);
         }
 
         return ['errors' => $errors, 'entryId' => $entryId, 'confirmation' => $confirmation];

@@ -80,7 +80,6 @@ it('reads labels, required, choices and rules from the field settings', function
 
 it('marks types it cannot bridge as unsupported, with a reason', function () {
     $form = ['title' => 'Mixed', 'fields' => [
-        ['id' => 1, 'type' => 'fileupload', 'label' => 'CV', 'multipleFiles' => true],
         ['id' => 2, 'type' => 'email', 'label' => 'Email', 'emailConfirmEnabled' => true],
         ['id' => 3, 'type' => 'radio', 'label' => 'Pick', 'enableOtherChoice' => true, 'choices' => []],
         ['id' => 4, 'type' => 'date', 'label' => 'When', 'dateType' => 'datedropdown'],
@@ -90,10 +89,10 @@ it('marks types it cannot bridge as unsupported, with a reason', function () {
     $schema = (new GfAdapter(gfsource(['1' => $form])))->getSchema('1');
 
     expect(array_map(fn(Field $f) => [$f->id, $f->type], $schema->fields))->toBe([
-        ['1', Field::UNSUPPORTED], ['2', Field::UNSUPPORTED], ['3', Field::UNSUPPORTED],
+        ['2', Field::UNSUPPORTED], ['3', Field::UNSUPPORTED],
         ['4', Field::UNSUPPORTED], ['5', Field::UNSUPPORTED],
     ])->and($schema->bridgeable())->toBeFalse()
-        ->and($schema->fields[0]->unsupportedReason)->toContain('asynchronous uploader');
+        ->and($schema->fields[0]->unsupportedReason)->toContain('confirmation');
 });
 
 it('maps a single-file upload with its extensions and MB limit, and posts it as $_FILES[input_<id>]', function () {
@@ -110,6 +109,27 @@ it('maps a single-file upload with its extensions and MB limit, and posts it as 
 
     $adapter->submit('1', [], [], ['7' => [new UploadedFile('cv.pdf', 'application/pdf', '/tmp/phpX', 0, 9)]]);
     expect($source->submittedFiles)->toBe(['input_7' => ['name' => 'cv.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/phpX', 'error' => 0, 'size' => 9]]);
+});
+
+it('maps a multiple-files upload with its file limit, and posts the files in the list shape of input_<id>[]', function () {
+    $form = ['title' => 'Docs', 'fields' => [
+        ['id' => 3, 'type' => 'fileupload', 'label' => 'Docs', 'multipleFiles' => true, 'maxFiles' => '3', 'allowedExtensions' => 'png,txt'],
+        ['id' => 4, 'type' => 'fileupload', 'label' => 'More', 'multipleFiles' => true, 'maxFiles' => ''],
+    ]];
+    $source = gfsource(['1' => $form]);
+    $adapter = new GfAdapter($source);
+    [$docs, $more] = $adapter->getSchema('1')->fields;
+
+    expect([$docs->type, $docs->multiple, $docs->maxFiles, $docs->accept])->toBe(['file', true, 3, ['.png', '.txt']])
+        ->and([$more->multiple, $more->maxFiles])->toBe([true, null]);
+
+    $adapter->submit('1', [], [], ['3' => [
+        new UploadedFile('a.png', 'image/png', '/tmp/phpA', 0, 4),
+        new UploadedFile('b.txt', 'text/plain', '/tmp/phpB', 0, 5),
+    ]]);
+    expect($source->submittedFiles)->toBe(['input_3' => [
+        'name' => ['a.png', 'b.txt'], 'type' => ['image/png', 'text/plain'], 'tmp_name' => ['/tmp/phpA', '/tmp/phpB'], 'error' => [0, 0], 'size' => [4, 5],
+    ]]);
 });
 
 it('posts values under the input names Gravity Forms own markup uses', function () {

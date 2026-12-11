@@ -45,7 +45,7 @@ final class EmbedStyler
             $tag = strtolower($el->tagName);
             // Defaults from HTML: <input> is text, <button> submits.
             $type = strtolower($el->getAttribute('type')) ?: match ($tag) {
-                'input' => 'text', 'button' => 'submit', default => ''
+                'input' => 'text', 'button' => 'submit', default => '',
             };
             $classes = match (true) {
                 $tag === 'textarea' => "uk-textarea {$size} {$style}",

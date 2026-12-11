@@ -13,6 +13,15 @@ namespace {
 
 function wpforms(): WPForms_Main {}
 
+/** @return array{path: string, url: string, error: string|false} */
+function wpforms_upload_dir(): array {}
+
+function wpforms_create_index_html_file(string $path): bool {}
+
+function wpforms_create_tmp_dir_htaccess_file(string $tmp_dir): bool {}
+
+function wpforms_sanitize_svg_file(string $file_path, string $file_name = ''): bool {}
+
 class WPForms_Main
 {
     public function obj(string $name): mixed {}

@@ -23,6 +23,8 @@ function wpfsource(array $forms, bool $active = true): WpformsSource
 
         public array $submittedFiles = [];
 
+        public array $submittedModern = [];
+
         /** What submit() answers, as WpWpformsSource would after WPForms_Process::process(). */
         public array $result = ['errors' => [], 'entryId' => 7, 'confirmation' => "<p>Thanks, WPForms got it.</p>\n"];
 
@@ -72,7 +74,7 @@ function wpfsource(array $forms, bool $active = true): WpformsSource
             return $this->hidden;
         }
 
-        public function submit(string $formId, array $fields, array $tokens, array $files = []): ?array
+        public function submit(string $formId, array $fields, array $tokens, array $files = [], array $modern = []): ?array
         {
             if (!isset($this->forms[$formId])) {
                 return null;
@@ -80,6 +82,7 @@ function wpfsource(array $forms, bool $active = true): WpformsSource
             $this->submitted = $fields;
             $this->submittedTokens = $tokens;
             $this->submittedFiles = $files;
+            $this->submittedModern = $modern;
 
             return $this->result;
         }

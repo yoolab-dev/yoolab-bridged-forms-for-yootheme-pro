@@ -14,6 +14,7 @@ use Bfforms\Schema\FormSchema;
 use Bfforms\Submit\Captcha;
 use Bfforms\Submit\RenderExtras;
 use Bfforms\Submit\SubmitResult;
+use Bfforms\Submit\UploadedFile;
 
 /**
  * WPForms (Lite or Pro) → normalised schema, and submission through WPForms_Process::process().
@@ -143,14 +144,28 @@ final class WpformsAdapter implements AdapterInterface
     public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
     {
         $form = $this->form($formId);
-        // A classic upload field reads $_FILES['wpforms_<form id>_<field id>'].
-        $uploads = [];
-        foreach ($files as $id => $list) {
-            if ($list !== []) {
-                $uploads[sprintf('wpforms_%d_%s', (int) $formId, $id)] = $list[0]->toPhp();
+        // A classic upload field reads $_FILES['wpforms_<form id>_<field id>']; a modern one,
+        // the files its async uploader staged, listed in $_POST under the same key.
+        $modernIds = [];
+        foreach ($form['fields'] as $wf) {
+            if (self::str($wf, 'type') === 'file-upload' && self::str($wf, 'style') === 'modern') {
+                $modernIds[self::str($wf, 'id')] = true;
             }
         }
-        $result = $this->source->submit($formId, self::entryFields($form['fields'], $values), $tokens, $uploads)
+        $uploads = [];
+        $modern = [];
+        foreach ($files as $id => $list) {
+            $key = sprintf('wpforms_%d_%s', (int) $formId, $id);
+            if ($list === []) {
+                continue;
+            }
+            if (isset($modernIds[(string) $id])) {
+                $modern[$key] = array_map(static fn(UploadedFile $f): array => $f->toPhp(), $list);
+            } else {
+                $uploads[$key] = $list[0]->toPhp();
+            }
+        }
+        $result = $this->source->submit($formId, self::entryFields($form['fields'], $values), $tokens, $uploads, $modern)
             ?? throw FormNotFound::for($this->id(), $formId);
 
         $errors = $result['errors'];
@@ -224,9 +239,6 @@ final class WpformsAdapter implements AdapterInterface
         if ($type === 'date-time' && (self::str($wf, 'format') !== 'date' || !in_array(self::str($wf, 'date_type'), ['', 'datepicker'], true))) {
             return $unsupported('Only date pickers (date only) are supported; time and drop-downs arrive later.');
         }
-        if ($type === 'file-upload' && self::str($wf, 'style') === 'modern') {
-            return $unsupported('The "modern" upload style sends files through WPForms\' own asynchronous uploader; switch the field to "classic" or use embed mode.');
-        }
         if ($type === 'name' && self::str($wf, 'format') !== 'simple' && !isset(self::NAME_PARTS[self::str($wf, 'format')])) {
             return $unsupported('This Name format is not supported.');
         }
@@ -265,6 +277,9 @@ final class WpformsAdapter implements AdapterInterface
                 maxBytes: (float) preg_replace('/[^0-9.]/', '', self::str($wf, 'max_size')) > 0
                     ? (int) round((float) preg_replace('/[^0-9.]/', '', self::str($wf, 'max_size')) * 1024 * 1024)
                     : null,
+                // "modern" takes up to max_file_number files (WPForms: empty or < 1 = 1, at most 100).
+                multiple: self::modernMax($wf) > 1,
+                maxFiles: self::modernMax($wf) > 1 ? self::modernMax($wf) : null,
             )],
             'number-slider' => [new Field(
                 id: $id,
@@ -438,6 +453,21 @@ final class WpformsAdapter implements AdapterInterface
     private static function text(string $html): string
     {
         return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /**
+     * How many files a "modern" upload field takes (0 for a classic one), as WPForms counts it.
+     *
+     * @param array<string, mixed> $wf
+     */
+    private static function modernMax(array $wf): int
+    {
+        if (self::str($wf, 'style') !== 'modern') {
+            return 0;
+        }
+        $max = (int) self::str($wf, 'max_file_number');
+
+        return max(1, min(100, $max));
     }
 
     /** @param array<mixed> $a */

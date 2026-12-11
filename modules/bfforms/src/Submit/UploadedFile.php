@@ -30,6 +30,24 @@ final class UploadedFile
     }
 
     /**
+     * The `$_FILES[key]` entry PHP builds for `<input type="file" name="key[]" multiple>`:
+     * one list per attribute.
+     *
+     * @param list<self> $files
+     * @return array{name: list<string>, type: list<string>, tmp_name: list<string>, error: list<int>, size: list<int>}
+     */
+    public static function toPhpList(array $files): array
+    {
+        return [
+            'name' => array_map(static fn(self $f): string => $f->name, $files),
+            'type' => array_map(static fn(self $f): string => $f->type, $files),
+            'tmp_name' => array_map(static fn(self $f): string => $f->tmpPath, $files),
+            'error' => array_map(static fn(self $f): int => $f->error, $files),
+            'size' => array_map(static fn(self $f): int => $f->size, $files),
+        ];
+    }
+
+    /**
      * Normalises `$_FILES['f']` (PHP splits it by attribute: name[id], tmp_name[id], …, with
      * one more level for `f[id][]`) into a list of files per field id. Empty slots
      * (UPLOAD_ERR_NO_FILE) are dropped.

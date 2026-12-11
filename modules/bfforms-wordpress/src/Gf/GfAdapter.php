@@ -13,6 +13,7 @@ use Bfforms\Schema\Field;
 use Bfforms\Schema\FormSchema;
 use Bfforms\Submit\RenderExtras;
 use Bfforms\Submit\SubmitResult;
+use Bfforms\Submit\UploadedFile;
 
 /**
  * Gravity Forms → normalised schema, and submission through GFAPI::submit_form() (spec §5, F2).
@@ -144,11 +145,18 @@ final class GfAdapter implements AdapterInterface
     public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
     {
         $form = $this->form($formId);
-        // A single-file upload field reads $_FILES['input_<id>'].
+        // An upload field reads $_FILES['input_<id>']: one file, or (multiple files, GF 2.9.18+)
+        // the list shape PHP builds for input_<id>[] — GF then skips its async uploader.
+        $multi = [];
+        foreach ($form['fields'] as $gf) {
+            if (($gf['type'] ?? '') === 'fileupload' && ($gf['multipleFiles'] ?? false) === true) {
+                $multi[self::str($gf, 'id')] = true;
+            }
+        }
         $uploads = [];
         foreach ($files as $id => $list) {
             if ($list !== []) {
-                $uploads['input_' . $id] = $list[0]->toPhp();
+                $uploads['input_' . $id] = isset($multi[(string) $id]) ? UploadedFile::toPhpList($list) : $list[0]->toPhp();
             }
         }
         $result = $this->source->submit($formId, $this->inputs($formId, $form['fields'], $values), $uploads)
@@ -202,9 +210,6 @@ final class GfAdapter implements AdapterInterface
         if ($type === 'radio' && ($gf['enableOtherChoice'] ?? false) === true) {
             return $unsupported('Radio buttons with an "Other" choice are not supported yet.');
         }
-        if ($type === 'fileupload' && ($gf['multipleFiles'] ?? false) === true) {
-            return $unsupported('Multiple file uploads go through Gravity Forms\' own asynchronous uploader; use embed mode.');
-        }
         if ($type === 'date' && self::str($gf, 'dateType') !== 'datepicker' && self::str($gf, 'dateType') !== '') {
             return $unsupported('Only date pickers are supported; date fields and drop-downs arrive later.');
         }
@@ -238,6 +243,9 @@ final class GfAdapter implements AdapterInterface
                 ))),
                 // GF stores the limit in MB; empty means WordPress' own upload limit.
                 maxBytes: is_numeric($gf['maxFileSize'] ?? null) && (int) $gf['maxFileSize'] > 0 ? (int) $gf['maxFileSize'] * 1024 * 1024 : null,
+                multiple: ($gf['multipleFiles'] ?? false) === true,
+                // Empty = no limit of GF's own (the bridge still caps at SubmitHandler::MAX_FILES).
+                maxFiles: ($gf['multipleFiles'] ?? false) === true && is_numeric($gf['maxFiles'] ?? null) && (int) $gf['maxFiles'] > 0 ? (int) $gf['maxFiles'] : null,
             )],
             'number' => [new Field(
                 id: $id,

@@ -90,7 +90,6 @@ it('posts choice values instead of labels when "show values" is on', function ()
 
 it('marks what it cannot bridge as unsupported, with a reason', function () {
     $form = ['title' => 'Mixed', 'settings' => [], 'fields' => [
-        ['id' => '1', 'type' => 'file-upload', 'label' => 'CV', 'style' => 'modern'],
         ['id' => '2', 'type' => 'email', 'label' => 'Email', 'confirmation' => '1'],
         ['id' => '3', 'type' => 'radio', 'label' => 'Pick', 'choices' => [1 => ['label' => 'A'], 2 => ['label' => 'Other', 'other' => '1']]],
         ['id' => '4', 'type' => 'date-time', 'label' => 'When', 'format' => 'date-time'],
@@ -99,9 +98,9 @@ it('marks what it cannot bridge as unsupported, with a reason', function () {
     ]];
     $schema = (new WpformsAdapter(wpfsource(['1' => $form])))->getSchema('1');
 
-    expect(array_map(fn(Field $f) => $f->type, $schema->fields))->toBe(array_fill(0, 6, Field::UNSUPPORTED))
+    expect(array_map(fn(Field $f) => $f->type, $schema->fields))->toBe(array_fill(0, 5, Field::UNSUPPORTED))
         ->and($schema->bridgeable())->toBeFalse()
-        ->and($schema->fields[0]->unsupportedReason)->toContain('asynchronous uploader');
+        ->and($schema->fields[0]->unsupportedReason)->toContain('confirmation');
 });
 
 it('posts values the way WPForms own markup does, every field present', function () {
@@ -209,23 +208,32 @@ it('throws FormNotFound for an unknown form', function () {
         ->and(fn() => $adapter->renderExtras('9'))->toThrow(FormNotFound::class);
 });
 
-it('maps a classic upload field, refuses the modern one, and posts the file as $_FILES[wpforms_<form>_<field>]', function () {
+it('maps classic and modern upload fields; a classic file goes to $_FILES, modern files to the staging list', function () {
     $form = ['title' => 'Jobs', 'fields' => [
         ['id' => '3', 'type' => 'file-upload', 'label' => 'CV', 'required' => '1', 'style' => 'classic', 'extensions' => 'pdf, PNG', 'max_size' => '2MB'],
-        ['id' => '4', 'type' => 'file-upload', 'label' => 'Photos', 'style' => 'modern'],
+        ['id' => '4', 'type' => 'file-upload', 'label' => 'Photos', 'style' => 'modern', 'max_file_number' => '3', 'extensions' => 'png'],
         ['id' => '5', 'type' => 'file-upload', 'label' => 'Any', 'extensions' => '', 'max_size' => ''],
+        ['id' => '6', 'type' => 'file-upload', 'label' => 'One modern', 'style' => 'modern', 'max_file_number' => ''],
     ]];
     $source = wpfsource(['1010' => $form]);
     $adapter = new WpformsAdapter($source);
-    [$cv, $photos, $any] = $adapter->getSchema('1010')->fields;
+    [$cv, $photos, $any, $one] = $adapter->getSchema('1010')->fields;
 
     expect([$cv->type, $cv->required, $cv->accept, $cv->maxBytes])->toBe(['file', true, ['.pdf', '.png'], 2 * 1024 * 1024])
-        ->and($photos->type)->toBe(Field::UNSUPPORTED)
-        ->and($photos->unsupportedReason)->toContain('classic')
-        ->and([$any->type, $any->accept, $any->maxBytes])->toBe(['file', [], null]);
+        ->and([$photos->type, $photos->multiple, $photos->maxFiles, $photos->accept])->toBe(['file', true, 3, ['.png']])
+        ->and([$any->type, $any->accept, $any->maxBytes, $any->multiple])->toBe(['file', [], null, false])
+        // WPForms: an empty max_file_number means one file.
+        ->and([$one->type, $one->multiple, $one->maxFiles])->toBe(['file', false, null]);
 
-    $adapter->submit('1010', [], [], ['3' => [new UploadedFile('cv.pdf', 'application/pdf', '/tmp/phpW', 0, 5)]]);
+    $adapter->submit('1010', [], [], [
+        '3' => [new UploadedFile('cv.pdf', 'application/pdf', '/tmp/phpW', 0, 5)],
+        '4' => [new UploadedFile('a.png', 'image/png', '/tmp/phpA', 0, 4), new UploadedFile('b.png', 'image/png', '/tmp/phpB', 0, 6)],
+    ]);
     expect($source->submittedFiles)->toBe(['wpforms_1010_3' => ['name' => 'cv.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/phpW', 'error' => 0, 'size' => 5]])
+        ->and($source->submittedModern)->toBe(['wpforms_1010_4' => [
+            ['name' => 'a.png', 'type' => 'image/png', 'tmp_name' => '/tmp/phpA', 'error' => 0, 'size' => 4],
+            ['name' => 'b.png', 'type' => 'image/png', 'tmp_name' => '/tmp/phpB', 'error' => 0, 'size' => 6],
+        ]])
         // The entry carries no value for an upload field.
         ->and($source->submitted)->not->toHaveKey('3');
 });

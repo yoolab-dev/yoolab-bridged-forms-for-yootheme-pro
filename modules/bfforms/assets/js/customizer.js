@@ -33,6 +33,7 @@ if (!registry || !http) {
             field_unsupported: field.unsupportedReason,
             field_accept: field.accept ?? [],
             field_maxbytes: field.maxBytes ?? null,
+            field_maxfiles: field.maxFiles ?? null,
         };
     }
 
