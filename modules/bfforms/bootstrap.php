@@ -8,6 +8,8 @@ use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Catalog\FormCatalog;
 use Bfforms\Controller\AdminController;
 use Bfforms\Controller\SubmitController;
+use Bfforms\Forward\ForwardTrust;
+use Bfforms\Forward\NoForwardTrust;
 use Bfforms\Listener\LoadCustomizerScript;
 use Bfforms\Submit\FormRenderer;
 use Bfforms\Submit\NoRateLimit;
@@ -42,6 +44,7 @@ return [
         // CMS modules (bfforms-wordpress, bfforms-joomla) extend these with their adapters/storage.
         AdapterRegistry::class => fn(): AdapterRegistry => new AdapterRegistry(),
         RateLimiter::class => fn(): RateLimiter => new NoRateLimit(),
+        ForwardTrust::class => fn(): ForwardTrust => new NoForwardTrust(),
 
         Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),
         FormCatalog::class => fn(AdapterRegistry $registry): FormCatalog => new FormCatalog($registry),
@@ -49,7 +52,7 @@ return [
         SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...)),
 
         AdminController::class => fn(FormCatalog $catalog): AdminController => new AdminController($catalog),
-        SubmitController::class => fn(SubmitHandler $handler): SubmitController => new SubmitController($handler),
+        SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust): SubmitController => new SubmitController($handler, $trust, Log::write(...)),
         LoadCustomizerScript::class => fn(Metadata $metadata): LoadCustomizerScript => new LoadCustomizerScript($metadata),
     ],
 ];

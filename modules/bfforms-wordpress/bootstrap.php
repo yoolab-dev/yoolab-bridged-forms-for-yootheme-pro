@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms\WordPress;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
 use Bfforms\WordPress\Cf7\WpCf7Source;
@@ -21,5 +22,7 @@ return [
         },
         // Replaces the core's no-op limiter (extenders may swap a not-yet-resolved service).
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
+        // Static export (forward mode): the exporter connector's secret, when it is installed.
+        ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
     ],
 ];

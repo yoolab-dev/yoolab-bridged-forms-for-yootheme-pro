@@ -13,6 +13,8 @@
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
 const FALLBACK = {
     sent: 'Thank you, your message has been sent.',
+    invalid: 'Some fields are not valid. Please check them and send again.',
+    rate_limited: 'Too many submissions. Try again in a few minutes.',
     error: 'The form could not be sent. Please try again later.',
     network: 'The form could not be sent. Check your connection and try again.',
 };
@@ -74,6 +76,15 @@ function bind(form) {
     const captcha = form.querySelector('[data-bfforms-captcha="turnstile"]');
 
     if (captcha) loadTurnstile();
+
+    // A 303 back from a submission made without this script (?bf_status=…&bf_form=<key>).
+    // The live page renders it on the server; a static export cannot, so show it here.
+    const params = new URLSearchParams(window.location.search);
+    if (status.hidden && params.get('bf_form') === form.dataset.bfformsKey) {
+        const outcome = params.get('bf_status');
+        if (outcome === 'sent') showStatus(status, 'sent', form.dataset.bfformsSuccess || FALLBACK.sent);
+        else if (outcome) showStatus(status, 'error', Object.hasOwn(FALLBACK, outcome) ? FALLBACK[outcome] : FALLBACK.error);
+    }
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

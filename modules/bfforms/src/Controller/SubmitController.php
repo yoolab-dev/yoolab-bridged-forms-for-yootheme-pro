@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\Controller;
 
+use Bfforms\Forward\ClientAddress;
+use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\SubmitHandler;
 use Bfforms\Submit\SubmitInput;
 use Bfforms\Submit\SubmitResult;
@@ -13,18 +15,36 @@ use YOOtheme\Http\Response;
 /**
  * Public submit endpoint (`csrf: false, allowed: true`, like YOOtheme's newsletter route).
  * JSON for the script, 303 back to the page for browsers without JavaScript (spec §8.1).
+ * The static-export Worker posts here too, with the forward secret (spec §10, forward mode).
  */
 final class SubmitController
 {
-    public function __construct(private readonly SubmitHandler $handler) {}
+    /** @param \Closure(string, array<string, mixed>): void $log */
+    public function __construct(
+        private readonly SubmitHandler $handler,
+        private readonly ForwardTrust $trust,
+        private readonly \Closure $log,
+    ) {}
 
     public function submit(Request $request, Response $response): Response
     {
         $body = $request->getParsedBody();
         $server = $request->getServerParams();
-        $ip = is_string($server['REMOTE_ADDR'] ?? null) ? $server['REMOTE_ADDR'] : '';
+        $remote = is_string($server['REMOTE_ADDR'] ?? null) ? $server['REMOTE_ADDR'] : '';
+        $client = ClientAddress::resolve(
+            $remote,
+            $request->getHeaderLine(ForwardTrust::HEADER),
+            $request->getHeaderLine('X-Forwarded-For'),
+            $this->trust,
+        );
+        if ($client === null) {
+            // A wrong secret is the Worker's misconfiguration (or a probe): refuse before any check.
+            ($this->log)('error', ['event' => 'bfforms.forward.secret_rejected']);
 
-        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $ip, time()));
+            return $response->withJson(SubmitResult::error('Forward secret rejected.')->toArray(), 401);
+        }
+
+        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time()));
 
         if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
             return $response->withJson($result->toArray(), $result->httpStatus());
