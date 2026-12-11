@@ -24,3 +24,21 @@ class WP_Error
 {
     public function get_error_message(string|int $code = ''): string {}
 }
+
+function add_filter(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): bool {}
+
+function remove_filter(string $hook_name, callable $callback, int $priority = 10): bool {}
+
+function __return_true(): bool {}
+
+function wp_create_nonce(string|int $action = -1): string {}
+
+function get_post(int|WP_Post|null $post = null, string $output = 'OBJECT', string $filter = 'raw'): ?WP_Post {}
+
+class WP_Post
+{
+    public int $ID;
+    public string $post_title;
+    public string $post_content;
+    public string $post_status;
+}

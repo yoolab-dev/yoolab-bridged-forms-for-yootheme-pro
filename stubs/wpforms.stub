@@ -1,0 +1,60 @@
+<?php
+// Signatures only, from WPForms 2.0.5.3.
+
+namespace WPForms\Forms {
+    class Token
+    {
+        /** @param array<string, mixed> $form_data */
+        public function get(bool $current = true, array $form_data = []): string {}
+    }
+}
+
+namespace {
+
+function wpforms(): WPForms_Main {}
+
+class WPForms_Main
+{
+    public function obj(string $name): mixed {}
+}
+
+class WPForms_Form_Handler
+{
+    /**
+     * @param array<string, mixed> $args
+     * @return WP_Post|list<WP_Post>|array<string, mixed>|false
+     */
+    public function get(int|string|false $id = '', array $args = []): mixed {}
+}
+
+class WPForms_Process
+{
+    /** @var mixed */
+    public $errors;
+
+    /** @var mixed */
+    public $fields;
+
+    /** @var mixed */
+    public $entry_id = 0;
+
+    /** @param array<string, mixed> $entry */
+    public function process(array $entry): void {}
+
+    /**
+     * @param array<string, mixed> $form_data
+     */
+    public function get_confirmation_message(array $form_data, mixed $fields, int $entry_id): string {}
+}
+
+
+/** @return array<string, mixed>|false|null */
+function wpforms_decode(string $data): array|false|null {}
+
+function wpforms_display(int|false $form_id = false, bool $title = false, bool $desc = false): void {}
+
+/** @return array<string, string> */
+function wpforms_get_captcha_settings(): array {}
+
+function wpforms_setting(string $key, mixed $default = false, string $option = 'wpforms_settings'): mixed {}
+}

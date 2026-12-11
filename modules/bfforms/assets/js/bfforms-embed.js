@@ -24,7 +24,10 @@ function bind(root) {
 
     const styleTips = () => {
         if (!hints.tip) return;
-        for (const tip of root.querySelectorAll(cls(hints.tip))) tip.classList.add(...TIP_CLASSES);
+        // Some plugins (WPForms) put the same class on the invalid control itself: style messages only.
+        for (const tip of root.querySelectorAll(cls(hints.tip))) {
+            if (!tip.matches('input, select, textarea, button')) tip.classList.add(...TIP_CLASSES);
+        }
     };
 
     // Only rebuild the mirror when the message or state actually changed.

@@ -8,8 +8,10 @@ parameters:
         - stubs/cf7.stub
         - stubs/wordpress.stub
         - stubs/gravityforms.stub
+        - stubs/wpforms.stub
     scanFiles:
         - stubs/yootheme.stub
         - stubs/cf7.stub
         - stubs/wordpress.stub
         - stubs/gravityforms.stub
+        - stubs/wpforms.stub

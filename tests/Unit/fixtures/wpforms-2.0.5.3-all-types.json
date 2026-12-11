@@ -1,0 +1,223 @@
+{
+    "title": "Bridge WPF all types",
+    "fields": [
+        {
+            "id": "1",
+            "type": "name",
+            "label": "Name",
+            "format": "first-last",
+            "required": "1",
+            "size": "medium"
+        },
+        {
+            "id": "2",
+            "type": "email",
+            "label": "Email",
+            "required": "1",
+            "size": "medium",
+            "allowlist": "",
+            "denylist": "",
+            "default_value": ""
+        },
+        {
+            "id": "3",
+            "type": "phone",
+            "label": "Phone",
+            "format": "smart",
+            "size": "medium"
+        },
+        {
+            "id": "4",
+            "type": "url",
+            "label": "Website",
+            "size": "medium"
+        },
+        {
+            "id": "5",
+            "type": "select",
+            "label": "Topic",
+            "required": "1",
+            "placeholder": "Choose a topic",
+            "choices": {
+                "1": {
+                    "label": "Sales",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular"
+                },
+                "2": {
+                    "label": "Support",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular",
+                    "default": "1"
+                }
+            },
+            "style": "classic",
+            "size": "medium"
+        },
+        {
+            "id": "6",
+            "type": "select",
+            "label": "Products",
+            "multiple": "1",
+            "choices": {
+                "1": {
+                    "label": "Theme",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular"
+                },
+                "2": {
+                    "label": "Plugin",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular"
+                }
+            },
+            "style": "classic",
+            "size": "medium"
+        },
+        {
+            "id": "7",
+            "type": "checkbox",
+            "label": "Interests",
+            "choices": {
+                "1": {
+                    "label": "Design",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular"
+                },
+                "2": {
+                    "label": "Code",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular"
+                }
+            }
+        },
+        {
+            "id": "8",
+            "type": "radio",
+            "label": "Plan",
+            "choices": {
+                "1": {
+                    "label": "Free",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular",
+                    "default": "1"
+                },
+                "2": {
+                    "label": "Pro",
+                    "value": "",
+                    "image": "",
+                    "icon": "",
+                    "icon_style": "regular"
+                }
+            }
+        },
+        {
+            "id": "9",
+            "type": "number",
+            "label": "Seats",
+            "size": "medium"
+        },
+        {
+            "id": "10",
+            "type": "date-time",
+            "label": "Start date",
+            "format": "date",
+            "date_type": "datepicker",
+            "date_format": "d/m/Y",
+            "size": "medium"
+        },
+        {
+            "id": "11",
+            "type": "textarea",
+            "label": "Message",
+            "required": "1",
+            "limit_enabled": "1",
+            "limit_count": "500",
+            "limit_mode": "characters",
+            "size": "medium"
+        },
+        {
+            "id": "12",
+            "type": "gdpr-checkbox",
+            "label": "Consent",
+            "required": "1",
+            "choices": {
+                "1": {
+                    "label": "I agree to the privacy policy.",
+                    "value": "",
+                    "image": ""
+                }
+            }
+        },
+        {
+            "id": "13",
+            "type": "hidden",
+            "label": "Source",
+            "default_value": "landing"
+        },
+        {
+            "id": "14",
+            "type": "html",
+            "label": "Note",
+            "code": "<p>Note</p>"
+        },
+        {
+            "id": "15",
+            "type": "divider",
+            "label": "Section"
+        },
+        {
+            "id": "16",
+            "type": "text",
+            "label": "Company",
+            "placeholder": "Your company",
+            "limit_enabled": "1",
+            "limit_count": "80",
+            "limit_mode": "characters",
+            "size": "medium"
+        },
+        {
+            "id": "17",
+            "type": "number-slider",
+            "label": "Team size",
+            "min": "1",
+            "max": "10",
+            "step": "1",
+            "default_value": "5",
+            "value_display": "Selected Value: {value}"
+        }
+    ],
+    "settings": {
+        "antispam_v3": "1",
+        "ajax_submit": "1",
+        "store_spam_entries": "1",
+        "anti_spam": {
+            "time_limit": {
+                "enable": "1",
+                "duration": "3"
+            }
+        },
+        "confirmations": {
+            "1": {
+                "name": "Default",
+                "type": "message",
+                "message": "Thanks, WPForms got it.",
+                "message_scroll": "1"
+            }
+        }
+    }
+}

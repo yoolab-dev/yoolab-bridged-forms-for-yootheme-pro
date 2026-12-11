@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\WordPress\Wpforms;
+
+/**
+ * WpformsSource on a live WordPress with WPForms (Lite or Pro) active. Read from WPForms 2.0.5.3.
+ */
+final class WpWpformsSource implements WpformsSource
+{
+    /** Where WPForms reads each provider's token (WPForms_Process::get_captcha_providers). */
+    public const CAPTCHA_KEYS = [
+        'turnstile' => 'cf-turnstile-response',
+        'hcaptcha' => 'h-captcha-response',
+        'recaptcha' => 'g-recaptcha-response',
+    ];
+
+    public function active(): bool
+    {
+        return function_exists('wpforms') && function_exists('wpforms_decode');
+    }
+
+    public function forms(): array
+    {
+        if (!$this->active()) {
+            return [];
+        }
+        $out = [];
+        foreach ((array) $this->handler()->get('', ['post_status' => 'publish', 'orderby' => 'ID', 'order' => 'ASC']) as $post) {
+            if ($post instanceof \WP_Post) {
+                $out[] = ['id' => (string) $post->ID, 'title' => $post->post_title];
+            }
+        }
+
+        return $out;
+    }
+
+    public function form(string $formId): ?array
+    {
+        $data = $this->data($formId);
+        if ($data === null) {
+            return null;
+        }
+        $post = get_post((int) $formId);
+        $settings = is_array($data['settings'] ?? null) ? $data['settings'] : [];
+        $fields = is_array($data['fields'] ?? null) ? array_values(array_filter($data['fields'], 'is_array')) : [];
+        $title = is_string($settings['form_title'] ?? null) && $settings['form_title'] !== '' ? $settings['form_title'] : ($post instanceof \WP_Post ? $post->post_title : '');
+
+        return ['title' => $title, 'fields' => $fields, 'settings' => $settings];
+    }
+
+    /**
+     * The form data as WPForms stores it (fields keyed by id), for WPForms' own APIs.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function data(string $formId): ?array
+    {
+        if (!$this->active() || !ctype_digit($formId)) {
+            return null;
+        }
+        $post = $this->handler()->get((int) $formId);
+        if (!$post instanceof \WP_Post || $post->post_status !== 'publish') {
+            return null;
+        }
+        $data = wpforms_decode($post->post_content);
+        if (!is_array($data)) {
+            return null;
+        }
+        $data['id'] = $formId;
+
+        return $data;
+    }
+
+    private function handler(): \WPForms_Form_Handler
+    {
+        return self::obj('form', \WPForms_Form_Handler::class);
+    }
+
+    private function process(): \WPForms_Process
+    {
+        return self::obj('process', \WPForms_Process::class);
+    }
+
+    private function token(): \WPForms\Forms\Token
+    {
+        return self::obj('token', \WPForms\Forms\Token::class);
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $class
+     * @return T
+     */
+    private static function obj(string $name, string $class): object
+    {
+        $obj = wpforms()->obj($name);
+        if (!$obj instanceof $class) {
+            throw new \RuntimeException(sprintf('WPForms service "%s" is not a %s.', $name, $class));
+        }
+
+        return $obj;
+    }
+
+    public function html(string $formId): ?string
+    {
+        if ($this->form($formId) === null) {
+            return null;
+        }
+        ob_start();
+        // Title and description off: the layout has its own.
+        wpforms_display((int) $formId, false, false);
+
+        return (string) ob_get_clean();
+    }
+
+    public function captcha(): ?array
+    {
+        if (!function_exists('wpforms_get_captcha_settings')) {
+            return null;
+        }
+        $s = wpforms_get_captcha_settings();
+        $provider = is_string($s['provider'] ?? null) ? $s['provider'] : 'none';
+        if (!isset(self::CAPTCHA_KEYS[$provider]) || !is_string($s['site_key'] ?? null) || $s['site_key'] === '') {
+            return null;
+        }
+
+        return ['provider' => $provider, 'siteKey' => $s['site_key']];
+    }
+
+    public function confirmationClass(): string
+    {
+        $full = !function_exists('wpforms_setting') || (int) wpforms_setting('disable-css', '1') === 1;
+
+        return $full ? 'wpforms-confirmation-container-full' : 'wpforms-confirmation-container';
+    }
+
+    public function hiddenFields(string $formId): array
+    {
+        // WPForms checks its nonce for logged-in users only; printing it for guests would
+        // make cached pages carry a nonce for nobody.
+        return is_user_logged_in() ? [WpformsAdapter::NONCE_FIELD => wp_create_nonce('wpforms::form_' . $formId)] : [];
+    }
+
+    public function submit(string $formId, array $fields, array $tokens): ?array
+    {
+        $data = $this->data($formId);
+        if ($data === null) {
+            return null;
+        }
+
+        $entry = ['id' => $formId, 'fields' => $fields];
+        if (isset($tokens[WpformsAdapter::NONCE_FIELD])) {
+            $entry['nonce'] = $tokens[WpformsAdapter::NONCE_FIELD];
+        }
+        // Legacy anti-spam (v1): the token its script fetches is generated here, the same way.
+        if (($data['settings']['antispam'] ?? '') === '1') {
+            $entry['token'] = $this->token()->get(true, $data);
+        }
+
+        // WPForms reads the captcha token and a few page fields from $_POST itself.
+        $post = $_POST;
+        $_POST = ['wpforms' => $entry] + array_intersect_key($tokens, array_flip(self::CAPTCHA_KEYS));
+
+        // JavaScript-dependent checks, switched off for this call only. Ours already ran:
+        // signed binding, honeypot, minimum fill time, rate limit (and Turnstile when enabled).
+        $scoped = [
+            // An AJAX form only accepts admin-ajax's wpforms_submit action (and v3 anti-spam
+            // flags any other POST); the bridge is a different endpoint by design.
+            ['wpforms_process_before_form_data', static function ($data) {
+                if (is_array($data)) {
+                    $data['settings']['ajax_submit'] = '0';
+                }
+
+                return $data;
+            }],
+            // The signed render time comes from WPForms' own markup, which the bridge does not print.
+            ['wpforms_process_time_limit_check_bypass', '__return_true'],
+            // A redirect confirmation would wp_redirect() and exit inside our response.
+            ['wpforms_process_entry_confirmation_redirect_confirmations', static function ($confirmations) {
+                foreach ((array) $confirmations as $id => $c) {
+                    if (is_array($c) && ($c['type'] ?? 'message') !== 'message') {
+                        $confirmations[$id] = ['type' => 'message', 'message' => ''];
+                    }
+                }
+
+                return $confirmations;
+            }],
+        ];
+        foreach ($scoped as [$hook, $callback]) {
+            add_filter($hook, $callback);
+        }
+
+        try {
+            $process = $this->process();
+            $process->process($entry);
+            // Keyed by the form id as an integer (PHP turns numeric string keys into ints).
+            $all = is_array($process->errors) ? $process->errors : [];
+            $errors = is_array($all[(int) $formId] ?? null) ? $all[(int) $formId] : [];
+            $entryId = is_numeric($process->entry_id) ? (int) $process->entry_id : 0;
+            $confirmation = $errors === [] ? $process->get_confirmation_message($data, $process->fields, $entryId) : '';
+        } finally {
+            foreach ($scoped as [$hook, $callback]) {
+                remove_filter($hook, $callback);
+            }
+            $_POST = $post;
+        }
+
+        return ['errors' => $errors, 'entryId' => $entryId, 'confirmation' => $confirmation];
+    }
+}
