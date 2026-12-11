@@ -83,10 +83,14 @@ namespace Joomla\Database {
 
         public function quoteName(string $name): string;
 
+        public function quote(string $text): string;
+
         public function setQuery(QueryInterface|string $query): static;
 
         /** @return list<array<string, mixed>>|null */
         public function loadAssocList(): ?array;
+
+        public function loadResult(): mixed;
     }
 }
 

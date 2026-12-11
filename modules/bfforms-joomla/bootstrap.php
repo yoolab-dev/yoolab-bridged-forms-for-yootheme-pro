@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms\Joomla;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Forward\ForwardTrust;
 use Bfforms\Joomla\ConvertForms\ConvertFormsAdapter;
 use Bfforms\Joomla\ConvertForms\JoomlaConvertFormsSource;
 use Bfforms\Submit\RateLimiter;
@@ -21,7 +22,7 @@ return [
         },
         // Replaces the core's no-op limiter.
         RateLimiter::class => fn(): RateLimiter => new CacheRateLimiter(),
-        // Static export forwarding is WordPress-only in the exporter for now, so the core's
-        // NoForwardTrust stays: X-Forwarded-For is never trusted on Joomla.
+        // Static export: trust the Worker's forward secret as stored by the exporter connector.
+        ForwardTrust::class => fn(): ForwardTrust => ConnectorForwardTrust::fromJoomla(),
     ],
 ];
