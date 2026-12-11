@@ -7,17 +7,18 @@ entries and add-ons stay the plugin's job.
 
 Spec: [`../docs/specs/form-element.md`](../docs/specs/form-element.md).
 
-## Status — F1 (CF7 submission, live) + F3 (static export, forward mode)
+## Status — F1 (CF7 submission, live) + F3/F5 (static export: forward, then queue)
 
 | Works | Not yet |
 |---|---|
-| "Bridged Form" element, form picker, **Sync fields** (keeps width/label edits per field) | Static export without an origin (D1 queue, F5); embed-mode forms on a static export |
+| "Bridged Form" element, form picker, **Sync fields** (keeps width/label edits per field) | File uploads on a static export; embed-mode forms on a static export |
 | Submission through Contact Form 7's own pipeline: its validation messages per field, its confirmation, its mail | reCAPTCHA pass-through (builder warns; use Embed mode or CF7 Turnstile) |
 | Our layer: signed binding, honeypot, 3 s minimum fill time, rate limit (10 / 10 min per IP+form, IP hashed) | Turnstile pass-through is unit-tested only: no end-to-end run against Cloudflare |
 | CF7 checks keep running (spam filters, nonce for logged-in users when enabled); nothing is bypassed | Embed styling: file inputs stay native; only CF7 has embed hints |
 | No-JS fallback: 303 back to the page with `?bf_status=` (same-origin only) | File uploads, quiz, CF7 captcha tags → unsupported, use Embed mode |
 | Embed mode: the plugin's own markup and script, with the theme's UIkit classes (inputs, button, tips) and its message mirrored into a `uk-alert`; option *Embed style → Plugin* keeps the plugin's look | Joomla: package builds, never loaded in a Joomla site; no adapter |
 | Static export (exporter, WordPress): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; CF7 validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash) | On a static copy the 3 s fill-time check always passes (the stamp is the export's): rely on Turnstile + the plugin's checks |
+| Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
 
 Tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + CF7 6.2.6.
 

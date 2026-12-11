@@ -44,7 +44,8 @@ final class SubmitController
             return $response->withJson(SubmitResult::error('Forward secret rejected.')->toArray(), 401);
         }
 
-        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time()));
+        $replay = $client['forwarded'] && $request->getHeaderLine(ForwardTrust::REPLAY_HEADER) === '1';
+        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time(), $replay));
 
         if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
             return $response->withJson($result->toArray(), $result->httpStatus());

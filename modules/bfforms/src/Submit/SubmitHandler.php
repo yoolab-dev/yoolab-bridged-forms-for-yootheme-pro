@@ -63,7 +63,9 @@ final class SubmitHandler
         }
 
         $bucket = hash('sha256', $input->clientIp . '|' . $binding->provider . '|' . $binding->formId);
-        if (!$this->limiter->hit($bucket)) {
+        if ($input->replay) {
+            ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
+        } elseif (!$this->limiter->hit($bucket)) {
             ($this->log)('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
 
             return SubmitResult::rateLimited('Too many submissions. Try again in a few minutes.');

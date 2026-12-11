@@ -153,6 +153,19 @@ it('rate-limits per hashed IP and form, without storing the IP', function () {
         ->and(json_encode($log->getArrayCopy()))->not->toContain('198.51.100.7');
 });
 
+it('skips the limiter for a replay from the Worker queue, but still verifies everything else', function () {
+    [$handler, $source, $signer, $log, $limiter] = handlerFixture(allow: false);
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '10.0.0.1', NOW, replay: true));
+
+    expect($result->status)->not->toBe('rate_limited')
+        ->and($limiter->buckets)->toBe([])
+        ->and($source->submitted)->not->toBeNull();
+
+    // A replayed submission with a forged binding is still refused.
+    $forged = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_form' => 'forged.token']), '10.0.0.1', NOW, replay: true));
+    expect($forged->status)->toBe('error');
+});
+
 it('answers a deleted form without calling anything', function () {
     [$handler, $source, $signer] = handlerFixture();
     $result = $handler->handle(SubmitInput::fromPost(post($signer, formId: '999'), '1.2.3.4', NOW));
