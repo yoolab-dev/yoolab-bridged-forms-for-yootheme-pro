@@ -3,15 +3,20 @@ parameters:
     paths:
         - modules/bfforms/src
         - modules/bfforms-wordpress/src
+        - modules/bfforms-joomla/src
     stubFiles:
         - stubs/yootheme.stub
         - stubs/cf7.stub
         - stubs/wordpress.stub
         - stubs/gravityforms.stub
         - stubs/wpforms.stub
+        - stubs/joomla.stub
+        - stubs/convertforms.stub
     scanFiles:
         - stubs/yootheme.stub
         - stubs/cf7.stub
         - stubs/wordpress.stub
         - stubs/gravityforms.stub
         - stubs/wpforms.stub
+        - stubs/joomla.stub
+        - stubs/convertforms.stub

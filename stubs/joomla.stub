@@ -1,0 +1,112 @@
+<?php
+// Signatures only, for the Joomla 6 APIs this plugin calls.
+
+namespace {
+    const JPATH_ADMINISTRATOR = '';
+}
+
+namespace Joomla\DI {
+    interface ContainerInterface
+    {
+        /**
+         * @template T of object
+         * @param class-string<T>|string $id
+         * @return ($id is class-string<T> ? T : mixed)
+         */
+        public function get(string $id): mixed;
+    }
+}
+
+namespace Joomla\CMS {
+    class Factory
+    {
+        public static function getContainer(): \Joomla\DI\ContainerInterface {}
+    }
+}
+
+namespace Joomla\CMS\Component {
+    class ComponentHelper
+    {
+        public static function isEnabled(string $option): bool {}
+    }
+}
+
+namespace Joomla\CMS\Session {
+    class Session
+    {
+        public static function getFormToken(bool $forceNew = false): string {}
+    }
+}
+
+namespace Joomla\CMS\Language {
+    class Text
+    {
+        public static function _(string $string): string {}
+    }
+}
+
+namespace Joomla\CMS\MVC\Model {
+    class BaseDatabaseModel
+    {
+        /** @return list<string> */
+        public static function addIncludePath(string $path = '', string $prefix = ''): array {}
+
+        /** @param array<string, mixed> $config */
+        public static function getInstance(string $type, string $prefix = '', array $config = []): mixed {}
+    }
+}
+
+namespace Joomla\CMS\Table {
+    class Table
+    {
+        /** @return list<string> */
+        public static function addIncludePath(string $path = ''): array {}
+    }
+}
+
+namespace Joomla\Database {
+    interface QueryInterface
+    {
+        /** @param string|list<string> $columns */
+        public function select(string|array $columns): static;
+
+        public function from(string $table): static;
+
+        public function where(string $condition): static;
+
+        public function order(string $columns): static;
+    }
+
+    interface DatabaseInterface
+    {
+        public function getQuery(bool $new = false): QueryInterface;
+
+        public function quoteName(string $name): string;
+
+        public function setQuery(QueryInterface|string $query): static;
+
+        /** @return list<array<string, mixed>>|null */
+        public function loadAssocList(): ?array;
+    }
+}
+
+namespace Joomla\CMS\Cache {
+    interface CacheControllerFactoryInterface
+    {
+        /** @param array<string, mixed> $options */
+        public function createCacheController(string $type = 'output', array $options = []): CacheController;
+    }
+
+    abstract class CacheController
+    {
+    }
+}
+
+namespace Joomla\CMS\Cache\Controller {
+    class OutputController extends \Joomla\CMS\Cache\CacheController
+    {
+        public function get(string $id, ?string $group = null): mixed {}
+
+        public function store(mixed $data, string $id, ?string $group = null): bool {}
+    }
+}

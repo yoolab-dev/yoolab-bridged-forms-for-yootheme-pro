@@ -42,10 +42,10 @@ stage() {
 
 case "$target" in
     wordpress) stage wordpress bfforms bfforms-wordpress ;;
-    joomla) stage joomla bfforms ;;
+    joomla) stage joomla bfforms bfforms-joomla ;;
     all)
         stage wordpress bfforms bfforms-wordpress
-        stage joomla bfforms
+        stage joomla bfforms bfforms-joomla
         ;;
     *)
         echo "build: unknown target '$target' (wordpress|joomla|all)" >&2

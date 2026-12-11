@@ -1,0 +1,169 @@
+{
+    "title": "Bridge CF all types",
+    "fields": [
+        {
+            "key": "0",
+            "type": "text",
+            "name": "your_name",
+            "label": "Name",
+            "required": "1",
+            "placeholder": "Your full name",
+            "maxchars": "80"
+        },
+        {
+            "key": "1",
+            "type": "email",
+            "name": "email",
+            "label": "Email",
+            "required": "1"
+        },
+        {
+            "key": "2",
+            "type": "tel",
+            "name": "phone",
+            "required": "0",
+            "label": "Phone"
+        },
+        {
+            "key": "3",
+            "type": "url",
+            "name": "website",
+            "required": "0",
+            "label": "Website"
+        },
+        {
+            "key": "4",
+            "type": "dropdown",
+            "name": "topic",
+            "label": "Topic",
+            "required": "1",
+            "placeholder": "Choose a topic",
+            "choices": {
+                "choices": [
+                    {
+                        "label": "Sales",
+                        "value": "",
+                        "calc-value": ""
+                    },
+                    {
+                        "label": "Support",
+                        "value": "",
+                        "calc-value": ""
+                    }
+                ]
+            }
+        },
+        {
+            "key": "5",
+            "type": "checkbox",
+            "name": "interests",
+            "required": "0",
+            "label": "Interests",
+            "choices": {
+                "choices": [
+                    {
+                        "label": "Design",
+                        "value": "",
+                        "calc-value": ""
+                    },
+                    {
+                        "label": "Code",
+                        "value": "",
+                        "calc-value": ""
+                    }
+                ]
+            }
+        },
+        {
+            "key": "6",
+            "type": "radio",
+            "name": "plan",
+            "required": "0",
+            "label": "Plan",
+            "choices": {
+                "choices": [
+                    {
+                        "label": "Free",
+                        "value": "",
+                        "calc-value": "",
+                        "default": "1"
+                    },
+                    {
+                        "label": "Pro",
+                        "value": "",
+                        "calc-value": ""
+                    }
+                ]
+            }
+        },
+        {
+            "key": "7",
+            "type": "number",
+            "name": "seats",
+            "required": "0",
+            "label": "Seats",
+            "min": "1",
+            "max": "50",
+            "step": "1"
+        },
+        {
+            "key": "8",
+            "type": "textarea",
+            "name": "message",
+            "label": "Message",
+            "required": "1",
+            "maxchars": "500"
+        },
+        {
+            "key": "9",
+            "type": "checkbox",
+            "name": "consent",
+            "label": "Consent",
+            "required": "1",
+            "choices": {
+                "choices": [
+                    {
+                        "label": "I agree to the privacy policy.",
+                        "value": "",
+                        "calc-value": ""
+                    }
+                ]
+            }
+        },
+        {
+            "key": "10",
+            "type": "hidden",
+            "name": "source",
+            "required": "0",
+            "label": "Source",
+            "value": "landing"
+        },
+        {
+            "key": "11",
+            "type": "heading",
+            "label": "Section",
+            "name": ""
+        },
+        {
+            "key": "12",
+            "type": "html",
+            "label": "Note",
+            "html": "<p>Note</p>",
+            "name": ""
+        },
+        {
+            "key": "13",
+            "type": "submit",
+            "label": "Submit",
+            "text": "Send",
+            "name": ""
+        }
+    ],
+    "params": {
+        "onsuccess": "msg",
+        "successmsg": "<p>Thanks, Convert Forms got it.</p>",
+        "honeypot": "2",
+        "enable_min_time_to_submit": "1",
+        "min_time_to_submit": "3"
+    }
+}

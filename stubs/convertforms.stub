@@ -1,0 +1,45 @@
+<?php
+// Signatures only, from Convert Forms 5.2.7 Free.
+
+namespace ConvertForms {
+    class Form
+    {
+        /** @return array<string, mixed>|null */
+        public static function load(int $id, bool $only_inputs = false, bool $ignore_state = false): ?array {}
+    }
+
+    class Helper
+    {
+        public static function renderFormById(int $id): string {}
+
+        public static function getComponentParams(): \Joomla\Registry\Registry {}
+
+        public static function parseIfShortcode(string &$text, mixed $submission): void {}
+    }
+
+    class SmartTags
+    {
+        public static function replace(mixed $subject, mixed $submission = null): mixed {}
+    }
+}
+
+namespace ConvertForms\Spam {
+    class Exception extends \Exception
+    {
+        public function getThrownBy(): string {}
+    }
+}
+
+namespace NRFramework {
+    class Functions
+    {
+        public static function loadLanguage(string $extension, string $basePath = ''): void {}
+    }
+}
+
+namespace Joomla\Registry {
+    class Registry
+    {
+        public function get(string $path, mixed $default = null): mixed {}
+    }
+}

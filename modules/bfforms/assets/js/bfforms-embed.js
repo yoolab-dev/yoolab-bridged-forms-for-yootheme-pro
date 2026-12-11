@@ -37,11 +37,12 @@ function bind(root) {
         if (!source || !status) return;
         source.setAttribute('data-bfforms-response-hidden', '');
         const text = source.textContent.trim();
-        const form = source.closest('form');
+        // The state class sits on the form (CF7) or on a wrapper around it (Convert Forms).
+        const has = (state) => root.contains(source.closest(cls(state)));
         // A plugin without form states (Gravity Forms) only renders its response on success,
         // in place of the form; failures stay on its own field tips and summary.
-        const ok = stateless || hints.ok.some((state) => form?.classList.contains(state));
-        const fail = !stateless && hints.fail.some((state) => form?.classList.contains(state));
+        const ok = stateless || hints.ok.some(has);
+        const fail = !stateless && hints.fail.some(has);
         const next = text && (ok || fail) ? `${ok ? 'ok' : 'fail'}|${text}` : '';
         if (next === shown) return;
         shown = next;
@@ -72,9 +73,13 @@ function bind(root) {
     };
     update();
 
-    if (hints.sentEvent) root.addEventListener(hints.sentEvent, () => emit('bfforms:sent', {}));
+    // Capture phase: some plugins (Convert Forms) dispatch non-bubbling events on an inner node.
+    // Only CustomEvents count, so an image's native `error` event is not mistaken for a failure.
+    const on = (name, handler) =>
+        root.addEventListener(name, (event) => event instanceof CustomEvent && handler(), true);
+    if (hints.sentEvent) on(hints.sentEvent, () => emit('bfforms:sent', {}));
     for (const name of hints.failEvents ?? []) {
-        root.addEventListener(name, () => emit('bfforms:failed', { status: name }));
+        on(name, () => emit('bfforms:failed', { status: name }));
     }
 }
 

@@ -14,7 +14,8 @@
     "autoload": {
         "psr-4": {
             "Bfforms\\": "modules/bfforms/src/",
-            "Bfforms\\WordPress\\": "modules/bfforms-wordpress/src/"
+            "Bfforms\\WordPress\\": "modules/bfforms-wordpress/src/",
+            "Bfforms\\Joomla\\": "modules/bfforms-joomla/src/"
         }
     },
     "autoload-dev": {
