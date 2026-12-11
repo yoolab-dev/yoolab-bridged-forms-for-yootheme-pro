@@ -1,0 +1,14 @@
+Bridged Forms for YOOtheme Pro
+Licensed under GPL-2.0-or-later (see LICENSE).
+
+Third-party material
+--------------------
+
+YOOtheme Starter Plugin / starter-utils (https://github.com/yootheme/starter-plugin)
+Copyright (c) YOOtheme GmbH — MIT License.
+Used: plugin entry file structure (build/wordpress/bfforms.php, build/joomla/bfforms.php,
+build/joomla/bfforms.xml) and the element icons in
+modules/bfforms/elements/bfforms_form/images/.
+
+This package does not include YOOtheme Pro. YOOtheme Pro is commercial software and must be
+installed separately; no YOOtheme Pro file may be committed to this repository.

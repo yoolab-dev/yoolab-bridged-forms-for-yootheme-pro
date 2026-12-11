@@ -1,0 +1,59 @@
+<?php
+// Signatures only, written from YOOtheme Pro 5.0.58's public API. Never copy YOOtheme code here.
+
+namespace Psr\Http\Message;
+
+interface UriInterface
+{
+    public function getHost(): string;
+}
+
+namespace YOOtheme\Http;
+
+class Request
+{
+    /** @return mixed */
+    public function getParam(string $key, mixed $default = null) {}
+
+    public function abort(int $code, string $message = ''): void {}
+
+    // PSR-7 ServerRequestInterface subset.
+
+    /** @return array<mixed>|object|null */
+    public function getParsedBody(): array|object|null {}
+
+    /** @return array<string, mixed> */
+    public function getServerParams(): array {}
+
+    public function getHeaderLine(string $name): string {}
+
+    public function getUri(): \Psr\Http\Message\UriInterface {}
+}
+
+class Response
+{
+    public function withJson(mixed $data, ?int $status = null, int $options = 0): static {}
+
+    public function withStatus(int $code, string $reasonPhrase = ''): static {}
+
+    public function withRedirect(string $url, int $status = 302): static {}
+}
+
+namespace YOOtheme;
+
+class Metadata
+{
+    /** @param string|array<string, mixed> $value */
+    public function set(string $name, string|array $value): void {}
+}
+
+class Url
+{
+    /** @param array<string, mixed> $parameters */
+    public static function route(string $pattern = '', array $parameters = [], ?bool $secure = null): string {}
+}
+
+class Path
+{
+    public static function get(string $path, ?string $base = null): string {}
+}

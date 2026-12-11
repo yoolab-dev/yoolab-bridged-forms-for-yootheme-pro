@@ -1,0 +1,55 @@
+# Bridged Forms for YOOtheme Pro
+
+Design forms in the YOOtheme Pro builder while an existing form plugin keeps processing them.
+The builder renders every field with UIkit; each field is bound to a field of a form in
+Contact Form 7 (later Gravity Forms, Convert Forms, …), so validation, notifications,
+entries and add-ons stay the plugin's job.
+
+Spec: [`../docs/specs/form-element.md`](../docs/specs/form-element.md).
+
+## Status — F1 (CF7 submission, live)
+
+| Works | Not yet |
+|---|---|
+| "Bridged Form" element, form picker, **Sync fields** (keeps width/label edits per field) | Static export (F3): the exporter Worker does not forward bridge forms yet |
+| Submission through Contact Form 7's own pipeline: its validation messages per field, its confirmation, its mail | reCAPTCHA pass-through (builder warns; use Embed mode or CF7 Turnstile) |
+| Our layer: signed binding, honeypot, 3 s minimum fill time, rate limit (10 / 10 min per IP+form, IP hashed) | Turnstile pass-through is unit-tested only: no end-to-end run against Cloudflare |
+| CF7 checks keep running (spam filters, nonce for logged-in users when enabled); nothing is bypassed | UIkit styling of Embed mode |
+| No-JS fallback: 303 back to the page with `?bf_status=` (same-origin only) | File uploads, quiz, CF7 captcha tags → unsupported, use Embed mode |
+| Embed mode (plugin's own markup) | Joomla: package builds, never loaded in a Joomla site; no adapter |
+
+Tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + CF7 6.2.6.
+
+Front-end events bubble from the `<form>`: `bfforms:sent` (`detail.key`) and `bfforms:failed`
+(`detail.key`, `detail.status`). Use them in a Builder Popups "page event" trigger, analytics, etc.
+
+Set `BFFORMS_DEBUG=1` (env var or PHP constant) to also log `info` events; warnings and errors
+are always logged as one JSON object per line, with ids and outcomes only — never field values.
+
+## Layout
+
+```
+modules/bfforms/             CMS-neutral: schema, adapter contract, builder routes, elements, customizer JS
+modules/bfforms-wordpress/   WordPress adapters (Contact Form 7)
+build/{wordpress,joomla}/    plugin entry files (from the YOOtheme Starter Plugin, MIT — see NOTICE)
+stubs/                       signatures of YOOtheme / CF7 classes for PHPStan only
+```
+
+## Develop
+
+Requires PHP ≥ 8.1 and Composer.
+
+```bash
+composer install
+composer check            # pint --test, phpstan (level 8), pest
+bin/build.sh all 0.1.0    # dist/bfforms-{wordpress,joomla}-0.1.0.zip
+```
+
+Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header
+required and, on WordPress, the `edit_theme_options` capability.
+
+YOOtheme Pro is commercial software and is not part of this repository; never commit its files.
+
+## License
+
+GPL-2.0-or-later. See `LICENSE` and `NOTICE`.

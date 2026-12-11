@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\WordPress;
+
+use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Submit\RateLimiter;
+use Bfforms\WordPress\Cf7\Cf7Adapter;
+use Bfforms\WordPress\Cf7\WpCf7Source;
+
+// Only on WordPress: the Joomla plugin never ships this module, but guard anyway.
+if (!function_exists('add_action')) {
+    return [];
+}
+
+return [
+    'extend' => [
+        AdapterRegistry::class => function (AdapterRegistry $registry): void {
+            $registry->add(new Cf7Adapter(new WpCf7Source()));
+        },
+        // Replaces the core's no-op limiter (extenders may swap a not-yet-resolved service).
+        RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
+    ],
+];

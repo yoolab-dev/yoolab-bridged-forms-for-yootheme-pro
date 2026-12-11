@@ -1,0 +1,51 @@
+<?php
+// Signatures only, from Contact Form 7 6.2.6.
+
+class WPCF7_ContactForm
+{
+    /**
+     * @param array<string, mixed> $args
+     * @return list<WPCF7_ContactForm>
+     */
+    public static function find(array $args = []): array {}
+
+    public static function get_instance(int $post): ?WPCF7_ContactForm {}
+
+    public function id(): int {}
+
+    public function title(): string {}
+
+    /** @return array<int, object> filtered, keys not guaranteed sequential */
+    public function scan_form_tags(mixed $cond = null): array {}
+
+    /** @param array<string, mixed> $options */
+    public function form_html(array $options = []): string {}
+
+    public function nonce_is_active(): bool {}
+
+    public function locale(): string {}
+
+    /**
+     * @param array<string, mixed>|string $options
+     * @return array<string, mixed>
+     */
+    public function submit(array|string $options = ''): array {}
+}
+
+function wpcf7_create_nonce(string $action = 'wp_rest'): string {}
+
+class WPCF7_Turnstile
+{
+    public static function get_instance(): self {}
+
+    public function is_active(): bool {}
+
+    public function get_sitekey(): string {}
+}
+
+class WPCF7_RECAPTCHA
+{
+    public static function get_instance(): self {}
+
+    public function is_active(): bool {}
+}

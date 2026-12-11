@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\Submit;
+
+use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Adapter\FormNotFound;
+use Bfforms\Adapter\UnknownProvider;
+use Bfforms\Schema\Field;
+
+/**
+ * The submit route's logic, free of HTTP and CMS classes (spec §8, §9 layer 1):
+ * signed binding → honeypot → minimum fill time → rate limit → schema-filtered values →
+ * the plugin's own pipeline. Our checks only ever add rejections; nothing here switches a
+ * plugin check off.
+ */
+final class SubmitHandler
+{
+    public const MIN_FILL_SECONDS = 3;
+
+    public const MAX_VALUE_LENGTH = 65535;
+
+    public const MAX_CHOICES = 200;
+
+    /** @var \Closure(string, array<string, scalar>): void */
+    private \Closure $log;
+
+    /**
+     * @param (callable(string, array<string, scalar>): void)|null $log level, context; never field values
+     */
+    public function __construct(
+        private readonly AdapterRegistry $registry,
+        private readonly Signer $signer,
+        private readonly RateLimiter $limiter,
+        ?callable $log = null,
+    ) {
+        $this->log = $log !== null ? \Closure::fromCallable($log) : static function (): void {};
+    }
+
+    public function handle(SubmitInput $input): SubmitResult
+    {
+        $binding = $this->signer->verifyBinding($input->bindingToken);
+        if ($binding === null) {
+            ($this->log)('warning', ['event' => 'bfforms.submit.bad_binding']);
+
+            return SubmitResult::error('This form could not be verified. Reload the page and try again.');
+        }
+        $context = ['provider' => $binding->provider, 'form' => $binding->formId, 'key' => $binding->key];
+
+        // Honeypot: answer like a success so bots learn nothing; nothing reaches the plugin.
+        if ($input->honeypot !== '') {
+            ($this->log)('info', $context + ['event' => 'bfforms.submit.honeypot']);
+
+            return SubmitResult::sent();
+        }
+
+        $renderedAt = $this->signer->verifyTime($input->timeToken);
+        if ($renderedAt === null || $input->now - $renderedAt < self::MIN_FILL_SECONDS) {
+            ($this->log)('info', $context + ['event' => 'bfforms.submit.too_fast']);
+
+            return SubmitResult::error('The form was sent too quickly. Wait a moment and try again.');
+        }
+
+        $bucket = hash('sha256', $input->clientIp . '|' . $binding->provider . '|' . $binding->formId);
+        if (!$this->limiter->hit($bucket)) {
+            ($this->log)('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
+
+            return SubmitResult::rateLimited('Too many submissions. Try again in a few minutes.');
+        }
+
+        try {
+            $adapter = $this->registry->get($binding->provider);
+            $schema = $adapter->getSchema($binding->formId);
+            $values = self::values($schema->fields, $input->fields);
+            $tokens = array_filter(
+                array_intersect_key($input->post, array_flip($adapter->tokenFields())),
+                static fn($v): bool => is_string($v),
+            );
+            $result = $adapter->submit($binding->formId, $values, $tokens);
+        } catch (UnknownProvider|FormNotFound $e) {
+            ($this->log)('warning', $context + ['event' => 'bfforms.submit.form_missing']);
+
+            return SubmitResult::error('This form is no longer available.');
+        } catch (\Throwable $e) {
+            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error', 'exception' => $e::class, 'error' => $e->getMessage()]);
+
+            return SubmitResult::error('The form could not be sent. Please try again later.');
+        }
+
+        ($this->log)($result->status === SubmitResult::ERROR ? 'warning' : 'info', $context + ['event' => 'bfforms.submit', 'status' => $result->status]);
+
+        return $result;
+    }
+
+    /**
+     * Keeps only the schema's renderable fields, with the shape each one expects. Unknown
+     * keys never reach the plugin.
+     *
+     * @param list<Field> $fields
+     * @param array<mixed> $posted
+     * @return array<string, string|list<string>>
+     */
+    public static function values(array $fields, array $posted): array
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            if (!$field->isSupported()) {
+                continue;
+            }
+            $raw = $posted[$field->id] ?? null;
+            if ($field->multiple) {
+                $list = is_array($raw) ? array_values(array_filter($raw, 'is_string')) : (is_string($raw) ? [$raw] : []);
+                $values[$field->id] = array_map(self::cap(...), array_slice($list, 0, self::MAX_CHOICES));
+            } else {
+                $values[$field->id] = is_string($raw) ? self::cap($raw) : '';
+            }
+        }
+
+        return $values;
+    }
+
+    private static function cap(string $value): string
+    {
+        return mb_substr($value, 0, self::MAX_VALUE_LENGTH);
+    }
+}

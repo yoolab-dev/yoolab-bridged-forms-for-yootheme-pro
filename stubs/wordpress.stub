@@ -1,0 +1,15 @@
+<?php
+// Signatures only, for the WordPress functions this plugin calls.
+
+function is_user_logged_in(): bool {}
+
+/**
+ * @template T
+ * @param T $value
+ * @return T
+ */
+function wp_slash(mixed $value): mixed {}
+
+function get_transient(string $transient): mixed {}
+
+function set_transient(string $transient, mixed $value, int $expiration = 0): bool {}

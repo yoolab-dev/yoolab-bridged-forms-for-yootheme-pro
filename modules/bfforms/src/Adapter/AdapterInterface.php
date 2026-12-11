@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\Adapter;
+
+use Bfforms\Schema\FormSchema;
+use Bfforms\Submit\RenderExtras;
+use Bfforms\Submit\SubmitResult;
+
+/**
+ * The only code allowed to touch a form plugin's internals (spec §6). A plugin update can
+ * break its adapter, never the element.
+ */
+interface AdapterInterface
+{
+    /** Stable provider id stored in layouts, e.g. "cf7". */
+    public function id(): string;
+
+    /** Human name for the builder, e.g. "Contact Form 7". */
+    public function title(): string;
+
+    /** Whether the form plugin is installed and active on this site. */
+    public function available(): bool;
+
+    /**
+     * @return list<FormRef>
+     */
+    public function listForms(): array;
+
+    /**
+     * @throws FormNotFound when the plugin has no such form
+     */
+    public function getSchema(string $formId): FormSchema;
+
+    /**
+     * The plugin's own form markup, for embed mode (spec §5). The plugin handles styling,
+     * scripts and submission itself; the bridge only places it in the layout.
+     *
+     * @throws FormNotFound when the plugin has no such form
+     */
+    public function embedMarkup(string $formId): string;
+
+    /**
+     * Hidden inputs and captcha widget the plugin needs inside the bridge's form.
+     *
+     * @throws FormNotFound when the plugin has no such form
+     */
+    public function renderExtras(string $formId): RenderExtras;
+
+    /**
+     * Request keys passed to the plugin verbatim (nonces, captcha responses). Everything
+     * else the plugin receives is a field value from the schema.
+     *
+     * @return list<string>
+     */
+    public function tokenFields(): array;
+
+    /**
+     * Runs the plugin's own submission pipeline: validation, spam checks, notifications,
+     * entries, add-ons. Must not weaken any plugin check (spec §9).
+     *
+     * @param array<string, string|list<string>> $values field id => value, schema fields only
+     * @param array<string, string> $tokens subset of tokenFields() present in the request
+     *
+     * @throws FormNotFound when the plugin has no such form
+     */
+    public function submit(string $formId, array $values, array $tokens): SubmitResult;
+}

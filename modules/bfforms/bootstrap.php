@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms;
+
+use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Catalog\FormCatalog;
+use Bfforms\Controller\AdminController;
+use Bfforms\Controller\SubmitController;
+use Bfforms\Listener\LoadCustomizerScript;
+use Bfforms\Submit\FormRenderer;
+use Bfforms\Submit\NoRateLimit;
+use Bfforms\Submit\RateLimiter;
+use Bfforms\Submit\Signer;
+use Bfforms\Submit\SubmitHandler;
+use YOOtheme\Builder;
+use YOOtheme\Config;
+use YOOtheme\Metadata;
+use YOOtheme\Path;
+
+return [
+    'routes' => [
+        // Builder only: default attributes = CSRF header + edit capability required.
+        ['post', '/bfforms/forms', AdminController::class . '@forms'],
+        ['post', '/bfforms/schema', AdminController::class . '@schema'],
+        // Public: visitors submit here. Trust comes from the signed binding, not a session.
+        ['post', '/bfforms/submit', SubmitController::class . '@submit', ['csrf' => false, 'allowed' => true]],
+    ],
+
+    'events' => [
+        'customizer.init' => [LoadCustomizerScript::class => '@handle'],
+    ],
+
+    'extend' => [
+        Builder::class => function (Builder $builder): void {
+            $builder->addTypePath(Path::get('./elements/*/element.php', __DIR__));
+        },
+    ],
+
+    'services' => [
+        // CMS modules (bfforms-wordpress, bfforms-joomla) extend these with their adapters/storage.
+        AdapterRegistry::class => fn(): AdapterRegistry => new AdapterRegistry(),
+        RateLimiter::class => fn(): RateLimiter => new NoRateLimit(),
+
+        Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),
+        FormCatalog::class => fn(AdapterRegistry $registry): FormCatalog => new FormCatalog($registry),
+        FormRenderer::class => fn(AdapterRegistry $registry, Signer $signer): FormRenderer => new FormRenderer($registry, $signer),
+        SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...)),
+
+        AdminController::class => fn(FormCatalog $catalog): AdminController => new AdminController($catalog),
+        SubmitController::class => fn(SubmitHandler $handler): SubmitController => new SubmitController($handler),
+        LoadCustomizerScript::class => fn(Metadata $metadata): LoadCustomizerScript => new LoadCustomizerScript($metadata),
+    ],
+];

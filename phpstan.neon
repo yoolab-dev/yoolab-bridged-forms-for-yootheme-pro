@@ -1,0 +1,13 @@
+parameters:
+    level: 8
+    paths:
+        - modules/bfforms/src
+        - modules/bfforms-wordpress/src
+    stubFiles:
+        - stubs/yootheme.stub
+        - stubs/cf7.stub
+        - stubs/wordpress.stub
+    scanFiles:
+        - stubs/yootheme.stub
+        - stubs/cf7.stub
+        - stubs/wordpress.stub

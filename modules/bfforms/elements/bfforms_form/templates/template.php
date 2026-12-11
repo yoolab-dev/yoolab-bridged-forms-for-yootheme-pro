@@ -1,0 +1,98 @@
+<?php
+
+/**
+ * @var array<string, mixed> $props
+ * @var array<string, mixed> $attrs
+ * @var list<object> $children
+ * @var \YOOtheme\Builder $builder
+ * @var \YOOtheme\View $this
+ * @var string $embed  plugin markup, set by the element transform in embed mode
+ * @var array{token: string, stamp: string, hidden: array<string, string>, captcha: ?\Bfforms\Submit\Captcha} $bridge
+ * @var string $action submit route URL
+ */
+
+$el = $this->el('div');
+
+$form = (array) $props['form'];
+
+$grid = $this->el('div', [
+    'class' => [
+        'uk-grid-{gap} {@!row_gap}',
+        'uk-grid-column-{gap} {@row_gap}',
+        'uk-grid-row-{row_gap}',
+    ],
+    'uk-grid' => true,
+]);
+
+$button = $this->el('button', [
+    'class' => [
+        'el-button',
+        'uk-button uk-button-{button_style}',
+        'uk-button-{form_size} {@!button_style: text}',
+        'uk-width-1-1 {@button_fullwidth}',
+    ],
+    'type' => 'submit',
+]);
+
+?>
+
+<?= $el($props, $attrs) ?>
+
+<?php if ($props['mode'] === 'embed') : ?>
+
+    <?= $embed ?? '' ?>
+
+<?php else : ?>
+
+    <?php
+    $key = (string) ($form['key'] ?? '');
+    $captcha = $bridge['captcha'];
+    // Outcome of a submission made without JavaScript (303 back with ?bf_status=).
+    $noJsStatus = ($_GET['bf_form'] ?? null) === $key && is_string($_GET['bf_status'] ?? null) ? $_GET['bf_status'] : '';
+    $noJsMessages = [
+        'sent' => $props['message_success'] ?: 'Thank you, your message has been sent.',
+        'invalid' => 'Some fields are not valid. Please check them and send again.',
+        'rate_limited' => 'Too many submissions. Try again in a few minutes.',
+        'error' => 'The form could not be sent. Please try again later.',
+    ];
+    ?>
+
+    <form id="bf-<?= $this->e($key) ?>" class="uk-form <?= $props['label_layout'] === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e($props['message_success']) ?>">
+
+        <?= $grid($props) ?>
+            <?php foreach ($children as $child) : ?>
+            <?= $builder->render($child, ['element' => $props]) ?>
+            <?php endforeach ?>
+        <?= $grid->end() ?>
+
+        <?php // Honeypot: hidden from people and assistive tech, bots tend to fill it.?>
+        <div class="uk-hidden" aria-hidden="true">
+            <label>Leave this field empty <input type="text" name="_bf_hp" value="" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <input type="hidden" name="_bf_form" value="<?= $this->e($bridge['token']) ?>">
+        <input type="hidden" name="_bf_t" value="<?= $this->e($bridge['stamp']) ?>">
+        <input type="hidden" name="_bf_key" value="<?= $this->e($key) ?>">
+        <?php foreach ($bridge['hidden'] as $name => $value) : ?>
+        <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
+        <?php endforeach ?>
+
+        <?php if ($captcha) : ?>
+        <?php // The plugin's own widget and site key; the token posts under the key the plugin reads.?>
+        <div class="uk-margin-top cf-turnstile" data-sitekey="<?= $this->e($captcha->siteKey) ?>" data-response-field-name="<?= $this->e($captcha->responseField) ?>" data-bfforms-captcha="<?= $this->e($captcha->type) ?>"></div>
+        <?php endif ?>
+
+        <div class="uk-margin-top">
+            <?= $button($props, [], $this->e($props['label_button'] ?: 'Send')) ?>
+        </div>
+
+        <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $noJsStatus === '' ? ' hidden' : '' ?>>
+            <?php if ($noJsStatus !== '') : ?>
+            <div class="uk-alert <?= $noJsStatus === 'sent' ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($noJsMessages[$noJsStatus] ?? $noJsMessages['error']) ?></div>
+            <?php endif ?>
+        </div>
+
+    </form>
+
+<?php endif ?>
+
+<?= $el->end() ?>

@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Submit\Binding;
+use Bfforms\Submit\RateLimiter;
+use Bfforms\Submit\Signer;
+use Bfforms\Submit\SubmitHandler;
+use Bfforms\Submit\SubmitInput;
+use Bfforms\WordPress\Cf7\Cf7Adapter;
+
+require_once __DIR__ . '/../Support/Cf7Fakes.php';
+
+const NOW = 1_800_000_000;
+
+/** @return array{SubmitHandler, object, Signer, list<array{string, array}>} */
+function handlerFixture(bool $allow = true): array
+{
+    $source = cf7source(['556' => contactForm()]);
+    $signer = new Signer('test-secret-0123456789abcdef');
+    $limiter = new class ($allow) implements RateLimiter {
+        public array $buckets = [];
+
+        public function __construct(private bool $allow) {}
+
+        public function hit(string $bucket): bool
+        {
+            $this->buckets[] = $bucket;
+
+            return $this->allow;
+        }
+    };
+    $log = new ArrayObject();
+    $handler = new SubmitHandler(
+        (new AdapterRegistry())->add(new Cf7Adapter($source)),
+        $signer,
+        $limiter,
+        function (string $level, array $context) use ($log): void {
+            $log[] = [$level, $context];
+        },
+    );
+
+    return [$handler, $source, $signer, $log, $limiter];
+}
+
+function post(Signer $signer, array $overrides = [], string $formId = '556'): array
+{
+    return array_replace([
+        '_bf_form' => $signer->signBinding(new Binding('cf7', $formId, 'key1')),
+        '_bf_t' => $signer->signTime(NOW - 10),
+        '_bf_hp' => '',
+        'f' => [
+            'your-name' => 'Ada',
+            'your-email' => 'ada@example.com',
+            'interests' => ['Design', 'Code'],
+            'your-message' => 'Hello there, long enough.',
+            'consent' => '1',
+            'evil' => 'not in the schema',
+            'attachment' => 'unsupported field',
+        ],
+    ], $overrides);
+}
+
+it('submits schema fields through the plugin and returns its confirmation', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW));
+
+    expect($result->status)->toBe('sent')
+        ->and($result->message)->toBe('Thank you for your message. It has been sent.')
+        ->and($source->submitted['your-name'])->toBe('Ada')
+        ->and($source->submitted['interests'])->toBe(['Design', 'Code'])
+        ->and($source->submitted['topic'])->toBe('')                  // missing → empty, plugin validates
+        ->and($source->submitted)->not->toHaveKey('evil')            // unknown keys never reach the plugin
+        ->and($source->submitted)->not->toHaveKey('attachment');     // unsupported field
+});
+
+it('passes only the plugin token fields through, untouched', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $handler->handle(SubmitInput::fromPost(post($signer, [
+        '_wpcf7_turnstile_response' => 'tok-123',
+        '_wpnonce' => 'n0nce',
+        '_wpcf7_skip' => 'x',
+        'skip_mail' => '1',
+    ]), '203.0.113.9', NOW));
+
+    expect($source->submitted['_wpcf7_turnstile_response'])->toBe('tok-123')
+        ->and($source->submitted['_wpnonce'])->toBe('n0nce')
+        ->and($source->submitted)->not->toHaveKeys(['_wpcf7_skip', 'skip_mail']);
+});
+
+it('maps plugin validation errors onto field ids', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $source->result = [
+        'status' => 'validation_failed',
+        'message' => 'One or more fields have an error.',
+        'invalid_fields' => [
+            'your-email' => ['reason' => 'Please enter an email address.', 'idref' => null],
+            'ghost' => ['reason' => 'not ours', 'idref' => null],
+        ],
+    ];
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW));
+
+    expect($result->status)->toBe('invalid')
+        ->and($result->httpStatus())->toBe(422)
+        ->and($result->errors)->toBe(['your-email' => 'Please enter an email address.']);
+});
+
+it('reports the plugin spam verdict as an error with the plugin message', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $source->result = ['status' => 'spam', 'message' => 'There was an error trying to send your message.'];
+
+    expect($handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW))->toArray())
+        ->toBe(['status' => 'error', 'message' => 'There was an error trying to send your message.', 'errors' => []]);
+});
+
+// --- Our own anti-spam layer: each check rejects before the plugin is ever called. ---
+
+it('fakes success for a filled honeypot without calling the plugin', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_hp' => 'http://spam']), '1.2.3.4', NOW));
+
+    expect($result->status)->toBe('sent')->and($source->submitted)->toBeNull();
+});
+
+it('rejects a forged, missing or foreign binding', function (array $overrides) {
+    [$handler, $source, $signer] = handlerFixture();
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, $overrides), '1.2.3.4', NOW));
+
+    expect($result->status)->toBe('error')->and($source->submitted)->toBeNull();
+})->with([
+    'missing' => [['_bf_form' => '']],
+    'garbage' => [['_bf_form' => 'abc.def']],
+    'other secret' => [['_bf_form' => (new Signer('another-secret-0123456789'))->signBinding(new Binding('cf7', '556', 'k'))]],
+]);
+
+it('rejects submissions faster than the minimum fill time or without a valid stamp', function (?int $age) {
+    [$handler, $source, $signer] = handlerFixture();
+    $stamp = $age === null ? 'forged.token' : $signer->signTime(NOW - $age);
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW));
+
+    expect($result->status)->toBe('error')->and($source->submitted)->toBeNull();
+})->with(['instant' => 0, 'two seconds' => 2, 'forged' => null]);
+
+it('rate-limits per hashed IP and form, without storing the IP', function () {
+    [$handler, $source, $signer, $log, $limiter] = handlerFixture(allow: false);
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '198.51.100.7', NOW));
+
+    expect($result->status)->toBe('rate_limited')
+        ->and($result->httpStatus())->toBe(429)
+        ->and($source->submitted)->toBeNull()
+        ->and($limiter->buckets[0])->toMatch('/^[0-9a-f]{64}$/')
+        ->and(json_encode($log->getArrayCopy()))->not->toContain('198.51.100.7');
+});
+
+it('answers a deleted form without calling anything', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, formId: '999'), '1.2.3.4', NOW));
+
+    expect($result->toArray()['message'])->toBe('This form is no longer available.');
+});
+
+it('never logs field values', function () {
+    [$handler, , $signer, $log] = handlerFixture();
+    $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW));
+
+    expect(json_encode($log->getArrayCopy()))->not->toContain('ada@example.com')->not->toContain('Ada');
+});
