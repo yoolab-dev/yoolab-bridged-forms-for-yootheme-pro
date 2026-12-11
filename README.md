@@ -22,7 +22,7 @@ Spec: [`../docs/specs/form-element.md`](../docs/specs/form-element.md).
 | Static export (exporter, WordPress): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; CF7 validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash) | On a static copy the 3 s fill-time check always passes (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
 
-Tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + CF7 6.2.6, Gravity Forms 3.2.2 and WPForms Pro 2.0.5.3 (static export e2e run with CF7 only).
+Tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + CF7 6.2.6, Gravity Forms 3.2.2 and WPForms Pro 2.0.5.3; the static export (forward, queue and replay) was run end to end with all three.
 
 Front-end events bubble from the `<form>`: `bfforms:sent` (`detail.key`) and `bfforms:failed`
 (`detail.key`, `detail.status`). Use them in a Builder Popups "page event" trigger, analytics, etc.
