@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\WordPress\Gf;
+
+/** GfSource on a live WordPress with Gravity Forms active. */
+final class WpGfSource implements GfSource
+{
+    public function active(): bool
+    {
+        return class_exists(\GFAPI::class) && function_exists('gravity_form');
+    }
+
+    public function forms(): array
+    {
+        if (!$this->active()) {
+            return [];
+        }
+        $out = [];
+        foreach (\GFAPI::get_forms(true, false) as $form) {
+            $out[] = ['id' => (string) $form['id'], 'title' => (string) $form['title']];
+        }
+
+        return $out;
+    }
+
+    public function form(string $formId): ?array
+    {
+        if (!$this->active() || !ctype_digit($formId)) {
+            return null;
+        }
+        $form = \GFAPI::get_form((int) $formId);
+        if (!is_array($form) || empty($form['is_active']) || !empty($form['is_trash'])) {
+            return null;
+        }
+        $fields = json_decode((string) wp_json_encode($form['fields'] ?? []), true);
+
+        return ['title' => (string) ($form['title'] ?? ''), 'fields' => is_array($fields) ? array_values(array_filter($fields, 'is_array')) : []];
+    }
+
+    public function html(string $formId): ?string
+    {
+        if ($this->form($formId) === null) {
+            return null;
+        }
+
+        // Title and description off (the layout has its own), AJAX on, returned not echoed.
+        return (string) gravity_form((int) $formId, false, false, false, null, true, 0, false);
+    }
+
+    public function revisionId(string $formId): string
+    {
+        return (string) \GFFormsModel::get_latest_form_revisions_id((int) $formId);
+    }
+
+    public function submit(string $formId, array $inputs): ?array
+    {
+        if ($this->form($formId) === null) {
+            return null;
+        }
+        $result = \GFAPI::submit_form((int) $formId, $inputs);
+        if ($result instanceof \WP_Error) {
+            return ['error' => $result->get_error_message()];
+        }
+
+        return $result;
+    }
+
+    public function invalidSummary(): string
+    {
+        return __('There was a problem with your submission.', 'gravityforms') . ' ' . __('Please review the fields below.', 'gravityforms');
+    }
+}

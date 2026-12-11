@@ -9,6 +9,8 @@ use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
 use Bfforms\WordPress\Cf7\WpCf7Source;
+use Bfforms\WordPress\Gf\GfAdapter;
+use Bfforms\WordPress\Gf\WpGfSource;
 
 // Only on WordPress: the Joomla plugin never ships this module, but guard anyway.
 if (!function_exists('add_action')) {
@@ -19,6 +21,7 @@ return [
     'extend' => [
         AdapterRegistry::class => function (AdapterRegistry $registry): void {
             $registry->add(new Cf7Adapter(new WpCf7Source()));
+            $registry->add(new GfAdapter(new WpGfSource()));
         },
         // Replaces the core's no-op limiter (extenders may swap a not-yet-resolved service).
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),

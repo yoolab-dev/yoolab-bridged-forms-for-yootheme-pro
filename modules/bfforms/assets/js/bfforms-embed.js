@@ -19,6 +19,8 @@ function bind(root) {
     const status = root.querySelector(':scope > .el-status');
     const cls = (name) => (name ? `.${CSS.escape(name)}` : null);
     const key = root.dataset.bfformsKey;
+    const stateless = !hints.ok.length && !hints.fail.length;
+    const emit = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key, ...detail } }));
 
     const styleTips = () => {
         if (!hints.tip) return;
@@ -33,11 +35,14 @@ function bind(root) {
         source.setAttribute('data-bfforms-response-hidden', '');
         const text = source.textContent.trim();
         const form = source.closest('form');
-        const ok = hints.ok.some((state) => form?.classList.contains(state));
-        const fail = hints.fail.some((state) => form?.classList.contains(state));
+        // A plugin without form states (Gravity Forms) only renders its response on success,
+        // in place of the form; failures stay on its own field tips and summary.
+        const ok = stateless || hints.ok.some((state) => form?.classList.contains(state));
+        const fail = !stateless && hints.fail.some((state) => form?.classList.contains(state));
         const next = text && (ok || fail) ? `${ok ? 'ok' : 'fail'}|${text}` : '';
         if (next === shown) return;
         shown = next;
+        if (stateless && next) emit('bfforms:sent', {});
         if (!next) {
             status.hidden = true;
             return;
@@ -64,7 +69,6 @@ function bind(root) {
     };
     update();
 
-    const emit = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key, ...detail } }));
     if (hints.sentEvent) root.addEventListener(hints.sentEvent, () => emit('bfforms:sent', {}));
     for (const name of hints.failEvents ?? []) {
         root.addEventListener(name, () => emit('bfforms:failed', { status: name }));

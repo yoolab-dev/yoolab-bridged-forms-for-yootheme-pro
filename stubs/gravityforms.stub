@@ -1,0 +1,26 @@
+<?php
+// Signatures only, from Gravity Forms 3.2.2.
+
+class GFAPI
+{
+    /** @return list<array<string, mixed>> */
+    public static function get_forms(?bool $active = true, bool $trash = false, string $sort_column = 'id', string $sort_dir = 'ASC'): array {}
+
+    /** @return array<string, mixed>|false */
+    public static function get_form(int $form_id): array|false {}
+
+    /**
+     * @param array<string, mixed> $input_values
+     * @param array<string, mixed> $field_values
+     * @return array<string, mixed>|WP_Error
+     */
+    public static function submit_form(int $form_id, array $input_values, array $field_values = [], int $target_page = 0, int $source_page = 1, int $initiated_by = 2): array|WP_Error {}
+}
+
+class GFFormsModel
+{
+    public static function get_latest_form_revisions_id(int $form_id): int|string|null {}
+}
+
+/** @param array<string, mixed>|null $field_values */
+function gravity_form(int|string $id, bool $display_title = true, bool $display_description = true, bool $display_inactive = false, ?array $field_values = null, bool $ajax = false, int $tabindex = 0, bool $echo = true, string $form_theme = '', string $style_settings = ''): string|false|null {}

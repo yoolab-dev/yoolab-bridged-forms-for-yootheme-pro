@@ -15,3 +15,12 @@ function get_transient(string $transient): mixed {}
 function set_transient(string $transient, mixed $value, int $expiration = 0): bool {}
 
 function get_option(string $option, mixed $default = false): mixed {}
+
+function __(string $text, string $domain = 'default'): string {}
+
+function wp_json_encode(mixed $value, int $flags = 0, int $depth = 512): string|false {}
+
+class WP_Error
+{
+    public function get_error_message(string|int $code = ''): string {}
+}

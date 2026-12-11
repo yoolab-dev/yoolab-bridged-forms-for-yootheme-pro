@@ -1,0 +1,345 @@
+{
+    "title": "Bridge GF all types",
+    "fields": [
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": true,
+            "repeatable": true,
+            "type": "name",
+            "id": 1,
+            "label": "Name",
+            "isRequired": true,
+            "nameFormat": "advanced",
+            "inputs": [
+                {
+                    "id": "1.2",
+                    "label": "Prefix",
+                    "isHidden": true
+                },
+                {
+                    "id": "1.3",
+                    "label": "First"
+                },
+                {
+                    "id": "1.4",
+                    "label": "Middle",
+                    "isHidden": true
+                },
+                {
+                    "id": "1.6",
+                    "label": "Last"
+                },
+                {
+                    "id": "1.8",
+                    "label": "Suffix",
+                    "isHidden": true
+                }
+            ],
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "email",
+            "id": 2,
+            "label": "Email",
+            "isRequired": true,
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": true,
+            "repeatable": true,
+            "type": "phone",
+            "id": 3,
+            "label": "Phone",
+            "phoneFormat": "international",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "website",
+            "id": 4,
+            "label": "Website",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "select",
+            "id": 5,
+            "label": "Topic",
+            "isRequired": true,
+            "placeholder": "Choose a topic",
+            "choices": [
+                {
+                    "text": "Sales",
+                    "value": "sales"
+                },
+                {
+                    "text": "Support",
+                    "value": "support",
+                    "isSelected": true
+                }
+            ],
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "multiselect",
+            "id": 6,
+            "label": "Products",
+            "choices": [
+                {
+                    "text": "Theme",
+                    "value": "theme"
+                },
+                {
+                    "text": "Plugin",
+                    "value": "plugin"
+                }
+            ],
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "checkbox",
+            "id": 7,
+            "label": "Interests",
+            "choices": [
+                {
+                    "text": "Design",
+                    "value": "design"
+                },
+                {
+                    "text": "Code",
+                    "value": "code"
+                }
+            ],
+            "inputs": [
+                {
+                    "id": "7.1",
+                    "label": "Design"
+                },
+                {
+                    "id": "7.2",
+                    "label": "Code"
+                }
+            ],
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": "",
+            "selectAllText": "Select All"
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "radio",
+            "id": 8,
+            "label": "Plan",
+            "choices": [
+                {
+                    "text": "Free",
+                    "value": "free",
+                    "isSelected": true
+                },
+                {
+                    "text": "Pro",
+                    "value": "pro"
+                }
+            ],
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "number",
+            "id": 9,
+            "label": "Seats",
+            "rangeMin": 1,
+            "rangeMax": 50,
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "date",
+            "id": 10,
+            "label": "Start date",
+            "dateType": "datepicker",
+            "dateFormat": "dmy",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": "",
+            "inputs": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "textarea",
+            "id": 11,
+            "label": "Message",
+            "isRequired": true,
+            "maxLength": 500,
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "consent",
+            "checked_indicator_url": "http://localhost:8080/wp-content/plugins/gravityforms/images/tick.png",
+            "checked_indicator_markup": "<img src=\"http://localhost:8080/wp-content/plugins/gravityforms/images/tick.png\" alt=\"\" />",
+            "id": 12,
+            "label": "Consent",
+            "isRequired": true,
+            "checkboxLabel": "I agree to the privacy policy.",
+            "inputs": [
+                {
+                    "id": "12.1",
+                    "label": "Consent"
+                },
+                {
+                    "id": "12.2",
+                    "label": "Text",
+                    "isHidden": true
+                },
+                {
+                    "id": "12.3",
+                    "label": "Description",
+                    "isHidden": true
+                }
+            ],
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": "",
+            "validateState": true
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "hidden",
+            "id": 13,
+            "label": "Source",
+            "defaultValue": "landing",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "html",
+            "id": 14,
+            "label": "Note",
+            "content": "<p>Read me</p>",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "section",
+            "id": 15,
+            "label": "More",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        },
+        {
+            "is_payment": false,
+            "duplicatable": true,
+            "noURLs": false,
+            "repeatable": true,
+            "type": "text",
+            "id": 16,
+            "label": "Company",
+            "maxLength": 80,
+            "placeholder": "Your company",
+            "visibility": "visible",
+            "formId": 1,
+            "pageNumber": 1,
+            "fields": "",
+            "cssClass": ""
+        }
+    ]
+}
