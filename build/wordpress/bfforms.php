@@ -3,6 +3,8 @@
  * Plugin Name: Bridged Forms for YOOtheme Pro
  * Description: Design forms in the YOOtheme Pro builder; an existing form plugin (Contact Form 7, …) keeps processing them.
  * Version: {{VERSION}}
+ * Author: Lucas C.S.
+ * Author URI: https://github.com/lucascouts
  * License: GPL-2.0-or-later
  * Text Domain: bfforms
  * Requires at least: 6.4

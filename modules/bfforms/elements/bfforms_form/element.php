@@ -11,7 +11,7 @@ namespace Bfforms;
 return [
     'name' => 'bfforms_form',
     'title' => 'Bridged Form',
-    'group' => 'basic',
+    'group' => 'yoolab',
     'icon' => '${url:images/icon.svg}',
     'iconSmall' => '${url:images/iconSmall.svg}',
     'element' => true,
