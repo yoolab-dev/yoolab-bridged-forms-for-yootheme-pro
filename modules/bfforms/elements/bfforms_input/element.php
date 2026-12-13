@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
-use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\FormWriters;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
 /*
  * Form field (PoC) placed anywhere inside a Form (bfforms_canvas). Its core props (label,
- * required, placeholder, choices) are kept in sync with the Gravity Forms field both ways:
+ * required, placeholder, choices) are kept in sync with the plugin field both ways:
  * - load: values changed in GF since the last sync replace the element's, unless the builder
  *   changed that prop too (Canvas::merge; the builder wins);
  * - save: the Form's save transform writes the builder's changes into GF (GfFormWriter).
@@ -52,7 +52,7 @@ return [
             $canvas = Canvas::ancestor($params['path'] ?? []);
             $formId = (string) ($canvas->props['form_id'] ?? '');
             $fieldId = (string) ($node->props['field_id'] ?? '');
-            $remote = $canvas !== null ? \YOOtheme\app(FormWriter::class)->read($formId, $fieldId) : null;
+            $remote = $canvas !== null ? \YOOtheme\app(FormWriters::class)->current((array) $canvas->props)->read($formId, $fieldId) : null;
             if ($remote === null) {
                 Canvas::autoName($node);
 
@@ -110,7 +110,7 @@ return [
         ],
         'field_accept_text' => [
             'label' => 'Allowed file types',
-            'description' => 'Extensions separated by commas, e.g. "pdf, jpg, png". Empty: what Gravity Forms allows.',
+            'description' => 'Extensions separated by commas, e.g. "pdf, jpg, png". Empty: what the form plugin allows.',
             'show' => "field_kind == 'file'",
         ],
         'field_maxmb' => [
@@ -131,8 +131,8 @@ return [
         ],
         'help' => ['label' => 'Help text', 'show' => "field_kind != 'hidden'"],
         'field_id' => [
-            'label' => 'Gravity Forms field',
-            'description' => 'Set on save. Conditional logic, validation rules and everything else: edit this field in Gravity Forms.',
+            'label' => 'Plugin field',
+            'description' => 'Field id (Gravity Forms) or tag name (Contact Form 7), set on save. Conditional logic, validation rules and everything else: edit this field in the plugin.',
             'attrs' => ['readonly' => true],
         ],
         'margin_top' => '${builder.margin_top}',

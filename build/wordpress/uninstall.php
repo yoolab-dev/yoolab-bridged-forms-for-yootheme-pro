@@ -3,8 +3,9 @@
 /**
  * Runs when the plugin is deleted from Plugins. Removes only technical data: the definitions index
  * flag and meta, and the rate-limit counters. Form definitions (bfforms_form posts) stay, since
- * layouts may point to them, and so do the forms in the form plugin (Gravity Forms…), which own
- * the entries.
+ * layouts may point to them, and so do the forms in the form plugin (Gravity Forms, Contact Form 7),
+ * which own the entries, with their ownership marker (GF `bfforms.owner`, CF7 post meta
+ * `_bfforms_owner`): it holds a definition's form key, so a reinstall keeps every form in sync.
  */
 
 defined('WP_UNINSTALL_PLUGIN') || exit();

@@ -25,11 +25,23 @@ class WPCF7_ContactForm
 
     public function locale(): string {}
 
+    public function prop(string $name): mixed {}
+
     /**
      * @param array<string, mixed>|string $options
      * @return array<string, mixed>
      */
     public function submit(array|string $options = ''): array {}
+}
+
+/**
+ * @param array<string, mixed> $data
+ */
+function wpcf7_save_contact_form(array|string $data = '', string $context = 'save'): WPCF7_ContactForm|false {}
+
+class WPCF7_ContactFormTemplate
+{
+    public static function get_default(string $prop = 'form'): mixed {}
 }
 
 function wpcf7_create_nonce(string $action = 'wp_rest'): string {}

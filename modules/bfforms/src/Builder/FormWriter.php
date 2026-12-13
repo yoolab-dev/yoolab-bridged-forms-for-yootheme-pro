@@ -13,6 +13,18 @@ interface FormWriter
     /** Provider id of the adapter that processes the submissions (AdapterRegistry). */
     public function provider(): string;
 
+    /** Name of the form plugin, shown in the builder ("Gravity Forms"). */
+    public function label(): string;
+
+    /** The form plugin is installed and active. */
+    public function active(): bool;
+
+    /**
+     * A choice posts its text, not its value (Contact Form 7: the value after `|` is used in the
+     * mail only, and the plugin checks that the posted text is one of the choices).
+     */
+    public function postsChoiceText(): bool;
+
     /**
      * Creates the plugin form when $formId is empty, then makes its fields match the layout:
      * new elements become new fields, core props follow Canvas::merge, page breaks become the
@@ -22,8 +34,8 @@ interface FormWriter
      * is the canvas' form key, recorded in the plugin form on creation or import).
      *
      * @param list<array{node: \stdClass, page: int}> $fields
-     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>}
-     *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won
+     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>, notices: list<string>}
+     *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won; other warnings for the editor
      */
     public function sync(string $formId, string $title, array $fields, string $owner): array;
 
@@ -53,4 +65,15 @@ interface FormWriter
 
     /** Admin URL of the form in the plugin's own editor ('' when there is none). */
     public function editUrl(string $formId): string;
+
+    /**
+     * Input names of a Name field's first and last parts (Gravity Forms `3.3`/`3.6`, Contact Form 7
+     * `your-name-first`/`your-name-last`).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function nameInputs(string $fieldId): array;
+
+    /** Admin URL of the form's entries ('' when the plugin keeps none). */
+    public function entriesUrl(string $formId): string;
 }

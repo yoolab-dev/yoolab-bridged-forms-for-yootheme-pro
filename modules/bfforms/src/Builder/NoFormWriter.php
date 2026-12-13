@@ -12,6 +12,21 @@ final class NoFormWriter implements FormWriter
         return '';
     }
 
+    public function label(): string
+    {
+        return '';
+    }
+
+    public function postsChoiceText(): bool
+    {
+        return false;
+    }
+
+    public function active(): bool
+    {
+        return false;
+    }
+
     public function sync(string $formId, string $title, array $fields, string $owner): array
     {
         throw new \RuntimeException('bfforms: no form plugin can store builder-first forms on this site');
@@ -43,6 +58,16 @@ final class NoFormWriter implements FormWriter
     }
 
     public function editUrl(string $formId): string
+    {
+        return '';
+    }
+
+    public function nameInputs(string $fieldId): array
+    {
+        return [$fieldId . '.3', $fieldId . '.6'];
+    }
+
+    public function entriesUrl(string $formId): string
     {
         return '';
     }

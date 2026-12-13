@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+Upgrading from 0.2.0 keeps every design, its Gravity Forms form and settings: forms saved before
+0.3.0 are read as Gravity Forms forms.
+
+### Added
+
+- **Design forms in the builder with Contact Form 7:** the Form element now writes a Contact Form 7
+  form too. Each save regenerates its form template from the layout, keeps tag names (so mail tags
+  keep working), CF7-only tag options, tags you did not place and `[submit]`. Edits made in the CF7
+  editor (labels, required, choices, placeholders) show up in the builder.
+- **Choose the form plugin per form:** a *Form plugin* setting on the Form element and on
+  *Appearance → Forms* (New form). The import list groups forms by plugin; each row links to its
+  plugin's editor and, for Contact Form 7, to Flamingo's inbox when Flamingo is active.
+- A new Contact Form 7 form gets a mail listing every field, with Reply-To set to the first email
+  field and uploads attached. After a save, the builder lists fields the CF7 mail does not mention.
+- Every Form field kind maps to Contact Form 7, including Name (two text tags, `<id>-first` and
+  `<id>-last`) and a drop-down prompt (`first_as_label`).
+- Static export of a Contact Form 7 design: forward, queue and replay, files included, multi-step in
+  the browser.
+
+### Changed
+
+- Builder texts name the form plugin of each form instead of Gravity Forms.
+- Uninstall keeps the ownership markers on form plugin forms (`bfforms.owner` in Gravity Forms,
+  `_bfforms_owner` on Contact Form 7 forms), so a reinstall finds its forms again.
+
 ## [0.2.0] - 2026-12-13
 
 Upgrading from 0.1.0 keeps every Bridged Form element, its binding and settings. Pages cached

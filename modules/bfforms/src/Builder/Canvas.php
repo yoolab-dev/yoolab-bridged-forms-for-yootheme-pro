@@ -34,9 +34,9 @@ final class Canvas
      * Content of a new definition: one section, row and column holding an empty Form canvas, so
      * the builder opens ready to add fields.
      */
-    public static function starter(string $title): string
+    public static function starter(string $title, string $provider = ''): string
     {
-        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title], 'children' => []];
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title] + ($provider !== '' ? ['provider' => $provider] : []), 'children' => []];
         $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
             ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
         ]]]];
@@ -65,6 +65,24 @@ final class Canvas
         return $node;
     }
 
+    /**
+     * Unlinks a Form from its plugin form before the first save into another plugin (spec 0.3.0
+     * D1): no form id, and fields with no plugin id or snapshot, so the next sync creates them
+     * all there. The builder's values are kept; the old plugin form is left as it is.
+     *
+     * @param list<array{node: \stdClass, page: int}> $fields
+     */
+    public static function unbind(\stdClass $canvas, array $fields): void
+    {
+        $canvas->props['form_id'] = '';
+        unset($canvas->props['sync_unplaced'], $canvas->props['sync_overwritten'], $canvas->props['sync_notices']);
+        foreach ($fields as ['node' => $node]) {
+            if (($node->type ?? '') === self::INPUT) {
+                unset($node->props['field_id'], $node->props[self::SNAPSHOT]);
+            }
+        }
+    }
+
     /** A row with one column holding the given elements. */
     public static function row(\stdClass ...$children): \stdClass
     {
@@ -87,7 +105,7 @@ final class Canvas
      *
      * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
      */
-    public static function imported(string $title, string $formId, array $pages, string $formKey): string
+    public static function imported(string $title, string $provider, string $formId, array $pages, string $formKey): string
     {
         $rows = [];
         foreach ($pages as $i => $fields) {
@@ -101,7 +119,7 @@ final class Canvas
                 $rows[] = self::row(self::element($field));
             }
         }
-        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'form_id' => $formId, 'form_key' => $formKey], 'children' => $rows];
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'provider' => $provider, 'synced_provider' => $provider, 'form_id' => $formId, 'form_key' => $formKey], 'children' => $rows];
         $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
             ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
         ]]]];

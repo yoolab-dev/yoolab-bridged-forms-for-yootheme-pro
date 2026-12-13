@@ -40,8 +40,10 @@ function set_transient(string $transient, mixed $value, int $expiration = 0): bo
 function get_option(string $option, mixed $default = false): mixed {}
 function update_option(string $option, mixed $value, bool|string|null $autoload = null): bool {}
 function update_post_meta(int $post_id, string $meta_key, mixed $meta_value, mixed $prev_value = ''): int|bool {}
+function get_post_meta(int $post_id, string $key = '', bool $single = false): mixed {}
 function delete_post_meta(int $post_id, string $meta_key, mixed $meta_value = ''): bool {}
 
+function sanitize_key(string $key): string {}
 function __(string $text, string $domain = 'default'): string {}
 function esc_html__(string $text, string $domain = 'default'): string {}
 function esc_attr__(string $text, string $domain = 'default'): string {}

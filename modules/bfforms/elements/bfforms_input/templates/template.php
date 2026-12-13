@@ -18,7 +18,7 @@ $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustom
 
 if ($canvas === null || ($props['field_id'] ?? '') === '') {
     if ($isCustomizer) {
-        $why = $canvas === null ? 'Place this field inside a Form element.' : 'Save to create this field in Gravity Forms.';
+        $why = $canvas === null ? 'Place this field inside a Form element.' : 'Save to create this field in the form plugin.';
         echo '<div' . $this->attrs($attrs) . '><div class="uk-placeholder uk-padding-small uk-margin-remove">'
             . $this->e((string) ($props['label'] ?? '')) . ' — ' . $this->e($why) . '</div></div>';
     }
@@ -27,13 +27,15 @@ if ($canvas === null || ($props['field_id'] ?? '') === '') {
 }
 
 $kind = (string) ($props['field_kind'] ?? 'text');
+$writer = \YOOtheme\app(\Bfforms\Builder\FormWriters::class)->current($canvas);
+$choiceText = $writer->postsChoiceText();
 $choices = [];
 foreach (preg_split('/\R/', (string) ($props['field_choices_text'] ?? '')) ?: [] as $line) {
     if (trim($line) === '') {
         continue;
     }
     [$text, $value] = array_pad(array_map('trim', explode('|', $line, 2)), 2, null);
-    $choices[] = ['label' => $text, 'value' => $value ?? $text, 'selected' => false];
+    $choices[] = ['label' => $text, 'value' => $choiceText ? $text : ($value ?? $text), 'selected' => false];
 }
 
 // The field template prefixes DOM ids with the form key: distinct per Form, so two Forms on one
@@ -66,16 +68,17 @@ $fieldProps = [
     'width_breakpoint' => '',
 ];
 
-// A name field is GF's name with its first (.3) and last (.6) inputs, side by side.
+// A name field: first and last inputs side by side, named as the form plugin expects.
+$nameInputs = $writer->nameInputs((string) $props['field_id']);
 $parts = $kind === 'name'
     ? [
-        ['field_id' => $props['field_id'] . '.3', 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — First', 'field_label' => 'First', 'width' => '1-2'],
-        ['field_id' => $props['field_id'] . '.6', 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — Last', 'field_label' => 'Last', 'width' => '1-2'],
+        ['field_id' => $nameInputs[0], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — First', 'field_label' => 'First', 'width' => '1-2'],
+        ['field_id' => $nameInputs[1], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — Last', 'field_label' => 'Last', 'width' => '1-2'],
     ]
     : [[]];
 
 // Show/hide rule from the plugin, evaluated in the browser (bfforms-logic.js).
-$logic = \YOOtheme\app(\Bfforms\Builder\FormWriter::class)->logic((string) ($canvas['form_id'] ?? ''), (string) $props['field_id']);
+$logic = $writer->logic((string) ($canvas['form_id'] ?? ''), (string) $props['field_id']);
 if ($logic !== null && !$isCustomizer) {
     $attrs['data-bfforms-logic'] = json_encode($logic, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 }

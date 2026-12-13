@@ -9,10 +9,10 @@ use Bfforms\Builder\Canvas;
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
 /*
- * Plugin field inside a Form: a Gravity Forms field of a type the builder does not design (list,
+ * Plugin field inside a Form: a plugin field of a type the builder does not design (GF list,
  * address, product…). It holds the field's place, so its page and order follow the layout; the
- * field itself is edited in Gravity Forms. Created by import or "add the fields that exist only in
- * Gravity Forms", not from the picker (it needs an existing field id).
+ * field itself is edited in the plugin. Created by import or "add the fields that exist only in
+ * the form plugin", not from the picker (it needs an existing field id).
  */
 return [
     'name' => Canvas::NATIVE,
@@ -27,8 +27,8 @@ return [
     'templates' => ['render' => __DIR__ . '/templates/template.php'],
     'fields' => [
         'field_id' => [
-            'label' => 'Gravity Forms field',
-            'description' => 'Field id in the Gravity Forms form. Edit this field, its label and its options in Gravity Forms.',
+            'label' => 'Plugin field',
+            'description' => 'Field id (Gravity Forms) or tag name (Contact Form 7) in the plugin form. Edit this field, its label and its options in the plugin.',
             'attrs' => ['readonly' => true],
         ],
         'name' => '${builder.name}',

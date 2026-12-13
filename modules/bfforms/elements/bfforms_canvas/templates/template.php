@@ -46,35 +46,40 @@ $button = static fn(string $style, string $type, string $label, array $extra = [
 <?= $el($props, $attrs) ?>
 
 <?php if ($isCustomizer) : ?>
+    <?php $plugin = (string) ($pluginName ?? '') ?: 'form plugin'; ?>
     <?php if (!empty($props['sync_error'])) : ?>
-    <div class="uk-alert uk-alert-danger">Gravity Forms sync failed: <?= $this->e((string) $props['sync_error']) ?></div>
+    <div class="uk-alert uk-alert-danger"><?= $this->e($plugin) ?> sync failed: <?= $this->e((string) $props['sync_error']) ?></div>
     <?php elseif (empty($props['form_id'])) : ?>
-    <div class="uk-alert uk-alert-primary">Add Form field elements, then save: the Gravity Forms form is created on save.</div>
+    <div class="uk-alert uk-alert-primary">Add Form field elements, then save: the <?= $this->e($plugin) ?> form is created on save.</div>
     <?php else : ?>
-    <div class="uk-text-meta uk-margin-small-bottom">Gravity Forms form #<?= $this->e((string) $props['form_id']) ?></div>
+    <div class="uk-text-meta uk-margin-small-bottom"><?= $this->e($plugin) ?> form #<?= $this->e((string) $props['form_id']) ?></div>
     <?php endif ?>
     <?php
     // Layout JSON is decoded without `assoc`: stored lists arrive as stdClass.
     $rows = static fn($list): array => array_map(static fn($r) => (array) $r, array_values((array) $list));
 $unplaced = $rows($props['sync_unplaced'] ?? []);
 $overwritten = $rows($props['sync_overwritten'] ?? []);
+$notices = array_values(array_filter(array_map(static fn($n) => is_string($n) ? $n : '', (array) ($props['sync_notices'] ?? []))));
 $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['required']));
 ?>
     <?php if ($overwritten !== []) : ?>
     <div class="uk-alert uk-alert-warning">
         Changed in both places since the last save; this layout's value was kept:
         <ul class="uk-margin-remove-bottom"><?php foreach ($overwritten as $o) : ?>
-            <li><?= $this->e((string) $o['field']) ?> — <?= $this->e(str_replace('field_', '', (string) $o['option'])) ?>: Gravity Forms had "<?= $this->e((string) $o['plugin']) ?>", now "<?= $this->e((string) $o['builder']) ?>"</li>
+            <li><?= $this->e((string) $o['field']) ?> — <?= $this->e(str_replace('field_', '', (string) $o['option'])) ?>: <?= $this->e($plugin) ?> had "<?= $this->e((string) $o['plugin']) ?>", now "<?= $this->e((string) $o['builder']) ?>"</li>
         <?php endforeach ?></ul>
     </div>
     <?php endif ?>
+    <?php foreach ($notices as $notice) : ?>
+    <div class="uk-alert uk-alert-warning"><?= $this->e($notice) ?></div>
+    <?php endforeach ?>
     <?php if ($unplaced !== []) : ?>
     <div class="uk-alert <?= $blocking !== [] ? 'uk-alert-danger' : 'uk-alert-warning' ?>">
-        Fields only in Gravity Forms (not in this layout, kept on its last page):
-        <?= $this->e(implode(', ', array_map(static fn(array $u): string => $u['label'] . (!empty($u['required']) ? ' (required)' : '') . ($u['kind'] === '' ? ' — designed in Gravity Forms only' : ''), $unplaced))) ?>.
+        Fields only in <?= $this->e($plugin) ?> (not in this layout, kept in the plugin form):
+        <?= $this->e(implode(', ', array_map(static fn(array $u): string => $u['label'] . (!empty($u['required']) ? ' (required)' : '') . ($u['kind'] === '' ? ' — designed in ' . $plugin . ' only' : ''), $unplaced))) ?>.
         <?php if ($blocking !== []) : ?><strong>A required field that is not in the layout blocks every submission.</strong><?php endif ?>
-        Add them with "add the fields that exist only in Gravity Forms" in this form's settings, or delete them in Gravity Forms.
-        <?php if (($editUrl ?? '') !== '') : ?><a href="<?= $this->e($editUrl) ?>" target="_blank" rel="noopener">Open in Gravity Forms</a><?php endif ?>
+        Add them with "add the fields that exist only in the form plugin" in this form's settings, or delete them in <?= $this->e($plugin) ?>.
+        <?php if (($editUrl ?? '') !== '') : ?><a href="<?= $this->e($editUrl) ?>" target="_blank" rel="noopener">Open in <?= $this->e($plugin) ?></a><?php endif ?>
     </div>
     <?php endif ?>
 <?php endif ?>

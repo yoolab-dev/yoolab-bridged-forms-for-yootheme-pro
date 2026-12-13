@@ -48,16 +48,16 @@ return [
             $form = (array) ($node->props['form'] ?? []);
 
             // Customizer: a Gravity Forms form can move to the builder-first model (spec §7.7).
-            $writer = \YOOtheme\app(\Bfforms\Builder\FormWriter::class);
             $formId = (string) ($form['id'] ?? '');
-            if ($formId !== '' && $writer->provider() !== '' && ($form['provider'] ?? '') === $writer->provider()
+            if ($formId !== '' && ($form['provider'] ?? '') === \Bfforms\Builder\FormWriters::LEGACY
+                && \YOOtheme\app(\Bfforms\Builder\FormWriters::class)->has(\Bfforms\Builder\FormWriters::LEGACY)
                 && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
                 $store = \YOOtheme\app(\Bfforms\Builder\DefinitionStore::class);
-                $definition = $store->definitionFor($formId);
+                $definition = $store->definitionFor(\Bfforms\Builder\FormWriters::LEGACY, $formId);
                 $node->convert = [
                     'definition' => $definition,
                     'title' => $definition !== null ? (string) (array_column($store->all(), 'title', 'id')[$definition] ?? '') : '',
-                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl($formId),
+                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl(\Bfforms\Builder\FormWriters::LEGACY, $formId),
                 ];
             }
 
