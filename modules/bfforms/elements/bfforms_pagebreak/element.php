@@ -6,6 +6,8 @@ namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Page break (PoC) inside a Form: fields after it go on the next Gravity Forms page, and the
  * visitor sees one step at a time (bfforms-steps.js). Put it in its own row: a step is the run

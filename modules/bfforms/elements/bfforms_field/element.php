@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * One field of the bound form. Binding props (field_*) are written by "Sync fields" and are
  * read-only here; only layout props are editable, so the plugin stays the source of truth.

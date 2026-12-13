@@ -20,6 +20,8 @@ use Bfforms\WordPress\Gf\WpGfSource;
 use Bfforms\WordPress\Wpforms\WpformsAdapter;
 use Bfforms\WordPress\Wpforms\WpWpformsSource;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 // Only on WordPress: the Joomla plugin never ships this module, but guard anyway.
 if (!function_exists('add_action')) {
     return [];

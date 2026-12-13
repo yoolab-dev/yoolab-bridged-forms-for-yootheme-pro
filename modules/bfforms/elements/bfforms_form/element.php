@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Form element: the layout lives here (YOOtheme/UIkit), the processing in the bound form
  * plugin. `form` holds only the binding — never plugin config or secrets (spec §5, §8).

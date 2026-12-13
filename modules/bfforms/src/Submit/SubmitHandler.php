@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Submit;
 
+use Bfforms\Forward\TrustedProxies;
 use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\UnknownProvider;
@@ -112,13 +113,17 @@ final class SubmitHandler
 
     /**
      * The address a rate-limit bucket counts: IPv4 as is, IPv6 by its /64 network (one
-     * subscriber usually holds a whole /64, so per-address buckets are free to rotate).
+     * subscriber usually holds a whole /64, so per-address buckets are free to rotate). An
+     * IPv4-mapped IPv6 address counts as its IPv4 address, not as the shared `::/64`.
      */
     public static function network(string $ip): string
     {
-        $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? inet_pton($ip) : false;
+        $packed = TrustedProxies::pack($ip);
+        if ($packed === false) {
+            return $ip;
+        }
 
-        return $packed !== false ? inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64' : $ip;
+        return strlen($packed) === 16 ? inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64' : (string) inet_ntop($packed);
     }
 
     /**

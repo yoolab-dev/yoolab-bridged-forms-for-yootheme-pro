@@ -45,9 +45,23 @@ final class TrustedProxies
         return new self($ranges);
     }
 
-    public function contains(string $ip): bool
+    /**
+     * Binary form of an address, with an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`, what a
+     * dual-stack socket reports for IPv4 visitors) turned back into its 4-byte IPv4 form.
+     */
+    public static function pack(string $ip): string|false
     {
         $packed = filter_var($ip, FILTER_VALIDATE_IP) !== false ? inet_pton($ip) : false;
+        if (is_string($packed) && strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
+            return substr($packed, 12);
+        }
+
+        return $packed;
+    }
+
+    public function contains(string $ip): bool
+    {
+        $packed = self::pack($ip);
         if ($packed === false) {
             return false;
         }

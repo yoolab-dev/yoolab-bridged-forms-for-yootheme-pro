@@ -75,15 +75,18 @@ final class AdminPage
         if ($form === null) {
             wp_die(esc_html__('This Gravity Forms form does not exist.', 'bfforms'), 404);
         }
-        // The new definition becomes the one layout allowed to write this GF form.
+        // The new definition becomes the one layout allowed to write this GF form. It is created
+        // first, so a failed insert never leaves the form owned by a key no layout holds; a refused
+        // claim removes it again.
         $formKey = bin2hex(random_bytes(8));
+        $id = $this->store->import($form['title'] !== '' ? $form['title'] : sprintf(/* translators: %s: Gravity Forms form id */ __('Form %s', 'bfforms'), $formId), $formId, $form['pages'], $formKey);
         try {
             $this->writer->claim($formId, $formKey);
         } catch (\RuntimeException $e) {
+            wp_delete_post((int) $id, true);
             Log::write('warning', ['event' => 'bfforms.definition.import_refused', 'form_id' => $formId, 'error' => $e->getMessage()]);
             wp_die(esc_html(str_replace('bfforms: ', '', $e->getMessage())), 403);
         }
-        $id = $this->store->import($form['title'] !== '' ? $form['title'] : sprintf(/* translators: %s: Gravity Forms form id */ __('Form %s', 'bfforms'), $formId), $formId, $form['pages'], $formKey);
         Log::write('info', ['event' => 'bfforms.definition.imported', 'definition' => $id, 'form_id' => $formId,
             'fields' => array_sum(array_map('count', $form['pages'])), 'pages' => count($form['pages'])]);
 

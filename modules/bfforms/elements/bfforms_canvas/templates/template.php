@@ -30,11 +30,14 @@ try {
 }
 
 $el = $this->el('div');
+// Select props reach class attributes: only the values the settings offer (a crafted layout
+// cannot break out of the attribute).
+$formSize = in_array($props['form_size'] ?? '', ['small', 'large'], true) ? $props['form_size'] : '';
 $button = static fn(string $style, string $type, string $label, array $extra = []) => sprintf(
     '<button type="%s" class="uk-button uk-button-%s%s"%s>%s</button>',
     $type,
-    $style,
-    ($props['form_size'] ?? '') && $style !== 'text' ? ' uk-button-' . $props['form_size'] : '',
+    in_array($style, ['default', 'primary', 'secondary', 'danger', 'text'], true) ? $style : 'primary',
+    $formSize !== '' && $style !== 'text' ? ' uk-button-' . $formSize : '',
     implode('', array_map(static fn($k, $v) => ' ' . $k . '="' . htmlspecialchars((string) $v, ENT_QUOTES) . '"', array_keys($extra), $extra)),
     htmlspecialchars($label, ENT_QUOTES),
 );

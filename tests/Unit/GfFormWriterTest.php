@@ -156,6 +156,15 @@ it('refuses to write without the Gravity Forms permission', function (string $fo
     'create a new form' => ['', 'create', 'not allowed to create'],
 ]);
 
+it('offers forms for import only to a user who may edit Gravity Forms forms', function () {
+    $gf = fakeGf([1 => richGfForm()]);
+    $writer = new GfFormWriter($gf);
+    expect($writer->forms())->not->toBe([]);
+
+    $gf->edit = false;
+    expect($writer->forms())->toBe([]);
+});
+
 it('refuses a form that belongs to another layout, or to none', function (array $meta) {
     $form = ['bfforms' => $meta] + richGfForm();
     if ($meta === []) {

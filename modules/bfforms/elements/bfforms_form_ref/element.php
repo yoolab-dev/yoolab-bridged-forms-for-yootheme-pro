@@ -7,6 +7,8 @@ namespace Bfforms;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\DefinitionStore;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Form placed on a page (spec §7.1, §7.2): a reference to a shared form definition. The page
  * stores only the definition id and page-level settings; the definition's Form canvas is injected

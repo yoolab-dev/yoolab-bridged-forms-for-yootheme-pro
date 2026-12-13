@@ -267,7 +267,8 @@ final class GfFormWriter implements FormWriter
 
     public function forms(): array
     {
-        return $this->gf->all();
+        // Import claims the form (a write): list nothing to a user who cannot edit GF forms.
+        return $this->gf->canEdit() ? $this->gf->all() : [];
     }
 
     public function describe(string $formId): ?array

@@ -10,6 +10,8 @@ use Bfforms\Joomla\ConvertForms\ConvertFormsAdapter;
 use Bfforms\Joomla\ConvertForms\JoomlaConvertFormsSource;
 use Bfforms\Submit\RateLimiter;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 // Only on Joomla: the WordPress plugin never ships this module, but guard anyway.
 if (!defined('_JEXEC')) {
     return [];

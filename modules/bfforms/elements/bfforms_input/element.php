@@ -7,6 +7,8 @@ namespace Bfforms;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Form field (PoC) placed anywhere inside a Form (bfforms_canvas). Its core props (label,
  * required, placeholder, choices) are kept in sync with the Gravity Forms field both ways:

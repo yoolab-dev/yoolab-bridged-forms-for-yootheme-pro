@@ -170,6 +170,13 @@ it('counts IPv6 visitors by their /64 network', function () {
         ->and(SubmitHandler::network(''))->toBe('');
 });
 
+it('counts an IPv4-mapped IPv6 address (dual-stack socket) as its IPv4 address, not as ::/64', function () {
+    expect(SubmitHandler::network('::ffff:203.0.113.7'))->toBe('203.0.113.7')
+        ->and(SubmitHandler::network('::ffff:198.51.100.8'))->toBe('198.51.100.8')
+        ->and(\Bfforms\Forward\TrustedProxies::parse('10.0.0.0/8')->contains('::ffff:10.1.2.3'))->toBeTrue()
+        ->and(\Bfforms\Forward\TrustedProxies::parse('10.0.0.0/8')->contains('::ffff:11.1.2.3'))->toBeFalse();
+});
+
 it('rate-limits per hashed IP and form, without storing the IP', function () {
     [$handler, $source, $signer, $log, $limiter] = handlerFixture(allow: false);
     $result = $handler->handle(SubmitInput::fromPost(post($signer), '198.51.100.7', NOW));

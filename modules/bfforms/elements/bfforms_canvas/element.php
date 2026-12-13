@@ -7,6 +7,8 @@ namespace Bfforms;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Builder-first form (PoC). Same container flags as the core Sublayout element (`fragment`):
  * its content is a nested builder layout. Form fields (bfforms_input) go in any of its rows and

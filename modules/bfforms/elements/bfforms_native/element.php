@@ -6,6 +6,8 @@ namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Plugin field inside a Form: a Gravity Forms field of a type the builder does not design (list,
  * address, product…). It holds the field's place, so its page and order follow the layout; the

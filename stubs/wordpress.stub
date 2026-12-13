@@ -89,6 +89,7 @@ function get_queried_object_id(): int {}
 function is_singular(string|array $post_types = ''): bool {}
 /** @param array<string, mixed> $postarr */
 function wp_insert_post(array $postarr, bool $wp_error = false, bool $fire_after_hooks = true): int|WP_Error {}
+function wp_delete_post(int $postid = 0, bool $force_delete = false): mixed {}
 function add_theme_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', ?int $position = null): string|false {}
 function add_action(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): true {}
 function check_admin_referer(int|string $action = -1, string $query_arg = '_wpnonce'): int|false {}

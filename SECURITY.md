@@ -35,7 +35,14 @@ unless you ask otherwise.
     age) and a per-IP+form rate limit (IP stored only as a hash, IPv6 per /64);
   - the no-JavaScript redirect only goes back to a same-origin `Referer`.
 - **Public stamp route** (`bfforms/stamp`, GET): returns a fresh render stamp for a signed binding
-  only, `Cache-Control: no-store`; it grants nothing beyond what the page already printed.
+  only, `Cache-Control: no-store`; it grants nothing beyond what the page already printed. The
+  stamp keeps stale pages and scraped stamps out, it is not a bot defence: a script can fetch one
+  and wait. The rate limit, the honeypot, the plugin's spam checks and Turnstile carry that.
+- **Known limits (accepted for 0.2.0):** a builder user without Gravity Forms view rights can still
+  load a form's field data into the builder by its id (writes need Gravity Forms' edit or create
+  capability and the form's owner key); a page copied with its form keeps the same owner key, so both
+  copies may write that form; under object-cache eviction or a racing window reset the WordPress
+  rate limit can let a few extra posts through.
 - **Client address:** `X-Forwarded-For` is read only from proxies listed in
   `BFFORMS_TRUSTED_PROXIES`, or with the exporter's forward secret.
 - **Builder routes** (`bfforms/forms`, `bfforms/schema`) require YOOtheme's CSRF header and, on

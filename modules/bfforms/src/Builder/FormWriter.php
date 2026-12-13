@@ -33,7 +33,7 @@ interface FormWriter
     /** @return array<string, mixed>|null the plugin's current core values of one field */
     public function read(string $formId, string $fieldId): ?array;
 
-    /** @return list<array{id: string, title: string}> the plugin's forms, for import */
+    /** @return list<array{id: string, title: string}> the plugin's forms the current user may import (edit) */
     public function forms(): array;
 
     /**

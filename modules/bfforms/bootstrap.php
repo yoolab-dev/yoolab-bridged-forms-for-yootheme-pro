@@ -25,6 +25,8 @@ use YOOtheme\Builder;
 use YOOtheme\Config;
 use YOOtheme\Metadata;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 return [
     'routes' => [
         // Builder only: default attributes = CSRF header + edit capability required.
