@@ -1,5 +1,7 @@
 <?php
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /**
  * @var array<string, mixed> $props
  * @var array<string, mixed> $attrs
@@ -10,6 +12,7 @@
  * @var ?\Bfforms\Embed\EmbedHints $hints set when embed mode is styled with UIkit
  * @var array{token: string, stamp: string, hidden: array<string, string>, captcha: ?\Bfforms\Submit\Captcha} $bridge
  * @var string $action submit route URL
+ * @var array{definition: ?string, title: string, url: ?string} $convert customizer only, Gravity Forms forms
  */
 
 $el = $this->el('div');
@@ -38,6 +41,18 @@ $button = $this->el('button', [
 ?>
 
 <?= $el($props, $attrs) ?>
+
+<?php if (!empty($convert)) : ?>
+<div class="uk-alert uk-alert-primary">
+    <?php if ($convert['definition'] !== null) : ?>
+    This form is now designed in the builder as "<?= $this->e($convert['title']) ?>". Replace this element with a <strong>Saved form</strong> element, choose "<?= $this->e($convert['title']) ?>", then save the page.
+    <?php if ($convert['url'] !== null) : ?><a href="<?= $this->e($convert['url']) ?>" target="_top">Edit form</a><?php endif ?>
+    <?php else : ?>
+    Design this Gravity Forms form in the builder: its fields become elements you can lay out freely, and changes stay in sync with Gravity Forms.
+    <?php if ($convert['url'] !== null) : ?><a class="uk-button uk-button-default uk-button-small" href="<?= $this->e($convert['url']) ?>" target="_top">Convert</a><?php endif ?>
+    <?php endif ?>
+</div>
+<?php endif ?>
 
 <?php if ($props['mode'] === 'embed') : ?>
 

@@ -1,5 +1,7 @@
 <?php
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /**
  * Renders one bound field with UIkit form classes. Every value that reaches the page goes
  * through $this->e() or HtmlElement::attrs (both htmlspecialchars).
@@ -40,8 +42,9 @@ if ($type === 'hidden') {
     return;
 }
 
-$size = $element['form_size'] ? " uk-form-{$element['form_size']}" : '';
-$style = $element['form_style'] ? " uk-form-{$element['form_style']}" : '';
+// Select props reach class attributes: only the values the settings offer.
+$size = in_array($element['form_size'] ?? '', ['small', 'large'], true) ? " uk-form-{$element['form_size']}" : '';
+$style = ($element['form_style'] ?? '') === 'blank' ? ' uk-form-blank' : '';
 
 $cell = $this->el('div', [
     'class' => [

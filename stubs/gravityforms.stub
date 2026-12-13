@@ -9,12 +9,23 @@ class GFAPI
     /** @return array<string, mixed>|false */
     public static function get_form(int $form_id): array|false {}
 
+    /** @param array<string, mixed> $form_meta */
+    public static function add_form(array $form_meta, bool $accessible = true): int|WP_Error {}
+
+    /** @param array<string, mixed> $form */
+    public static function update_form(array $form, ?int $form_id = null): true|WP_Error {}
+
     /**
      * @param array<string, mixed> $input_values
      * @param array<string, mixed> $field_values
      * @return array<string, mixed>|WP_Error
      */
     public static function submit_form(int $form_id, array $input_values, array $field_values = [], int $target_page = 0, int $source_page = 1, int $initiated_by = 2): array|WP_Error {}
+}
+
+class GFForms
+{
+    public static string $version = '';
 }
 
 class GFFormsModel
@@ -24,3 +35,9 @@ class GFFormsModel
 
 /** @param array<string, mixed>|null $field_values */
 function gravity_form(int|string $id, bool $display_title = true, bool $display_description = true, bool $display_inactive = false, ?array $field_values = null, bool $ajax = false, int $tabindex = 0, bool $echo = true, string $form_theme = '', string $style_settings = ''): string|false|null {}
+
+class GFCommon
+{
+    /** @param string|list<string> $caps */
+    public static function current_user_can_any(string|array $caps): bool {}
+}

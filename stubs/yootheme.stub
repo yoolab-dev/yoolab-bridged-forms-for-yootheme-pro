@@ -28,6 +28,9 @@ class Request
     public function getHeaderLine(string $name): string {}
 
     public function getUri(): \Psr\Http\Message\UriInterface {}
+
+    /** @return array<string, mixed> */
+    public function getQueryParams(): array {}
 }
 
 class Response
@@ -37,6 +40,9 @@ class Response
     public function withStatus(int $code, string $reasonPhrase = ''): static {}
 
     public function withRedirect(string $url, int $status = 302): static {}
+
+    /** @param string|list<string> $value */
+    public function withHeader(string $name, string|array $value): static {}
 }
 
 namespace YOOtheme;

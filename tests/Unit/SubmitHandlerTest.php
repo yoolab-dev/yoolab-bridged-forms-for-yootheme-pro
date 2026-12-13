@@ -48,7 +48,7 @@ function post(Signer $signer, array $overrides = [], string $formId = '556'): ar
 {
     return array_replace([
         '_bf_form' => $signer->signBinding(new Binding('cf7', $formId, 'key1')),
-        '_bf_t' => $signer->signTime(NOW - 10),
+        '_bf_t' => $signer->signTime(NOW - 10, new Binding('cf7', $formId, 'key1')),
         '_bf_hp' => '',
         'f' => [
             'your-name' => 'Ada',
@@ -136,11 +136,46 @@ it('rejects a forged, missing or foreign binding', function (array $overrides) {
 
 it('rejects submissions faster than the minimum fill time or without a valid stamp', function (?int $age) {
     [$handler, $source, $signer] = handlerFixture();
-    $stamp = $age === null ? 'forged.token' : $signer->signTime(NOW - $age);
+    $stamp = $age === null ? 'forged.token' : $signer->signTime(NOW - $age, new Binding('cf7', '556', 'key1'));
     $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW));
 
     expect($result->status)->toBe('error')->and($source->submitted)->toBeNull();
 })->with(['instant' => 0, 'two seconds' => 2, 'forged' => null]);
+
+it('refuses a stamp issued for another form', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $stamp = $signer->signTime(NOW - 10, new Binding('cf7', '999', 'key1'));
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW));
+
+    expect($result->status)->toBe('error')->and($source->submitted)->toBeNull();
+});
+
+it('refuses an expired stamp, except from the static export Worker', function (bool $forwarded, bool $replay, bool $accepted) {
+    [$handler, $source, $signer, $log] = handlerFixture();
+    $stamp = $signer->signTime(NOW - SubmitHandler::MAX_AGE_SECONDS - 1, new Binding('cf7', '556', 'key1'));
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW, $replay, [], $forwarded));
+
+    expect($source->submitted !== null)->toBe($accepted)
+        ->and(in_array('bfforms.submit.expired', array_column(array_column($log->getArrayCopy(), 1), 'event'), true))->toBe(!$accepted);
+})->with([
+    'live visitor' => [false, false, false],
+    'forwarded' => [true, false, true],
+    'replay' => [false, true, true],
+]);
+
+it('counts IPv6 visitors by their /64 network', function () {
+    expect(SubmitHandler::network('2001:db8:1:2:aaaa::1'))->toBe('2001:db8:1:2::/64')
+        ->and(SubmitHandler::network('2001:db8:1:2:ffff:ffff:ffff:fffe'))->toBe('2001:db8:1:2::/64')
+        ->and(SubmitHandler::network('198.51.100.7'))->toBe('198.51.100.7')
+        ->and(SubmitHandler::network(''))->toBe('');
+});
+
+it('counts an IPv4-mapped IPv6 address (dual-stack socket) as its IPv4 address, not as ::/64', function () {
+    expect(SubmitHandler::network('::ffff:203.0.113.7'))->toBe('203.0.113.7')
+        ->and(SubmitHandler::network('::ffff:198.51.100.8'))->toBe('198.51.100.8')
+        ->and(\Bfforms\Forward\TrustedProxies::parse('10.0.0.0/8')->contains('::ffff:10.1.2.3'))->toBeTrue()
+        ->and(\Bfforms\Forward\TrustedProxies::parse('10.0.0.0/8')->contains('::ffff:11.1.2.3'))->toBeFalse();
+});
 
 it('rate-limits per hashed IP and form, without storing the IP', function () {
     [$handler, $source, $signer, $log, $limiter] = handlerFixture(allow: false);
@@ -210,4 +245,17 @@ it('normalises PHP\'s $_FILES[f] shape, single and multiple, and drops empty slo
         ->and($files['one'][0]->toPhp())->toBe(['name' => 'a.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/1', 'error' => 0, 'size' => 10])
         ->and(array_map(fn($f) => [$f->name, $f->error], $files['many']))->toBe([['b.png', 0], ['c.png', UPLOAD_ERR_INI_SIZE]])
         ->and(Bfforms\Submit\UploadedFile::fromPhp([]))->toBe([]);
+});
+
+it('answers a plugin failure generically and logs no message text', function () {
+    [$handler, $source, $signer, $log] = handlerFixture();
+    $source->throw = new RuntimeException('Duplicate entry ada@example.com for key email', 1062);
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '1.2.3.4', NOW));
+    $entry = array_values(array_filter($log->getArrayCopy(), fn($e) => ($e[1]['event'] ?? '') === 'bfforms.submit.plugin_error'))[0];
+
+    expect($result->status)->toBe('error')
+        ->and($result->message)->not->toContain('ada@example.com')
+        ->and($entry[1])->toMatchArray(['exception' => RuntimeException::class, 'code' => 1062])
+        ->and($entry[1]['at'])->toMatch('/^SubmitHandlerTest\.php:\d+$/')
+        ->and(json_encode($log->getArrayCopy()))->not->toContain('ada@example.com');
 });

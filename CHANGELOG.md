@@ -4,6 +4,77 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.2.0] - 2026-12-13
+
+Upgrading from 0.1.0 keeps every Bridged Form element, its binding and settings. Pages cached
+before the update may answer "sent too quickly" once (see Security).
+
+### Added
+
+- **Design forms in the builder (Gravity Forms):** a **Form** element whose rows, columns and
+  **Form field** elements become a Gravity Forms form on save, kept in step on every save (field
+  ids kept, unmodelled Gravity Forms settings untouched). **Page break** makes it multi-page; the
+  conditional logic set in Gravity Forms runs in the browser too.
+- **Shared form definitions:** *Appearance → Forms* lists each form with its Gravity Forms form and
+  the pages that place it; create a form there, or import an existing Gravity Forms form. Place it
+  anywhere with the **Saved form** element.
+- **Two-way sync rules:** the builder wins when a field changed in both places, with a notice of the
+  replaced value; fields deleted in the builder are listed as unplaced, with *Place* to bring them
+  back; a Gravity Forms setting the builder cannot show keeps a **Plugin field** placeholder.
+- **Convert** button on the 0.1.0 Bridged Form element: imports its Gravity Forms form as a design.
+- Writing to a Gravity Forms form needs Gravity Forms' own create/edit capability, and a form
+  belongs to the one design that created or imported it (another layout cannot overwrite it).
+- Front-end scripts carry a content hash in `?ver=`, so a cache never serves an old copy.
+
+### Changed
+
+- **Licence:** MIT instead of GPL-2.0-or-later, for the source and both packages. Release 0.1.0
+  keeps its GPL-2.0-or-later grant.
+- **PHP 8.3 or newer** (was 8.1, end of life). WordPress shows it as "Requires PHP: 8.3"; the
+  Joomla package refuses to install on older PHP or on Joomla below 5.4 (new installer script).
+- **Joomla:** the plugin is a namespaced service-provider plugin (`services/provider.php`) instead
+  of the legacy `PlgSystemBfforms` class, which Joomla 7 removes; it loads after YOOtheme whatever
+  the plugin order. The manifest names an update server, and each build writes its update feed
+  (`bfforms-joomla-update.xml`, with the zip's SHA-512) to publish next to the release.
+- **WordPress:** the header declares `Update URI` (an unrelated plugin named `bfforms` on
+  WordPress.org can never be offered as an update), `Plugin URI` and `License URI`. Admin strings
+  are translatable (text domain `bfforms`).
+- Deleting the plugin on WordPress removes its technical data (definitions index, rate-limit
+  counters). Form definitions stay, since layouts may point to them, and so do the forms and
+  entries in the form plugin.
+- `SECURITY.md` names the plugin checks the bridge replaces with its own (WPForms, Convert Forms,
+  static exports).
+- Release zips are reproducible (file times from the commit, sorted entries) and come with
+  `SHA256SUMS`.
+- **Element picker:** the Bridged Form element moved from "Basic" to its own **Yoolab** section, where
+  all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
+- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+  Joomla manifest, which showed no author before.
+
+### Security
+
+- **Render stamp:** the signed fill-time stamp is now bound to its form and expires after two days,
+  so a stamp scraped from one page no longer works on every form forever. Pages served from a cache
+  fetch a fresh stamp on first use; static-export submissions are exempt (they carry the export
+  time). Pages cached before the update show "sent too quickly" once and work after a reload.
+- **Rate limit:** IPv6 visitors are counted per /64 network. New `BFFORMS_TRUSTED_PROXIES`
+  (constant or environment variable) reads the visitor address behind a reverse proxy instead of
+  putting every visitor in the proxy's bucket.
+- **Gravity Forms:** logged-in visitors' submissions carry a WordPress nonce, so another site can no
+  longer submit a form as the signed-in user (Gravity Forms has no token of its own).
+- **WPForms uploads:** a "modern" upload field's file is checked (field extensions, WordPress type
+  check) before it is written to WPForms' tmp folder; staged files are removed even after a fatal.
+- **Rate limit (WordPress):** counted atomically, so parallel posts cannot pass the limit. Joomla
+  logs a warning when its cache cannot hold the counter (the limit is then off).
+- **Rate limit on dual-stack servers:** an IPv4 visitor reported as an IPv4-mapped IPv6 address
+  (`::ffff:a.b.c.d`) is counted by its own address; before, all of them shared one bucket, so one
+  visitor could block a form for every IPv4 visitor. Trusted proxies match such addresses too.
+- **Import:** *Appearance → Forms* lists Gravity Forms forms for import only to users who may edit
+  them, and an import that fails leaves no form owned by a design that does not exist.
+- Builder style and size settings are printed only from their allowed values.
+
 ## [0.1.0] - 2026-12-11
 
 First release.

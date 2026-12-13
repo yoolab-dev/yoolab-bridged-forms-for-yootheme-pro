@@ -6,6 +6,9 @@ namespace Bfforms\Controller;
 
 use Bfforms\Forward\ClientAddress;
 use Bfforms\Forward\ForwardTrust;
+use Bfforms\Forward\TrustedProxies;
+use Bfforms\Submit\RateLimiter;
+use Bfforms\Submit\Signer;
 use Bfforms\Submit\SubmitHandler;
 use Bfforms\Submit\SubmitInput;
 use Bfforms\Submit\SubmitResult;
@@ -24,7 +27,25 @@ final class SubmitController
         private readonly SubmitHandler $handler,
         private readonly ForwardTrust $trust,
         private readonly \Closure $log,
+        private readonly Signer $signer,
+        private readonly ?TrustedProxies $proxies = null,
+        private readonly ?RateLimiter $limiter = null,
     ) {}
+
+    /**
+     * A fresh render stamp for a form whose page came from a cache (bfforms.js asks when the
+     * page is old). Public like the submit route: it hands out nothing a page load does not.
+     */
+    public function stamp(Request $request, Response $response): Response
+    {
+        $response = $response->withHeader('Cache-Control', 'no-store, private');
+        $token = $request->getQueryParams()['b'] ?? null;
+        $binding = is_string($token) ? $this->signer->verifyBinding($token) : null;
+
+        return $binding !== null
+            ? $response->withJson(['stamp' => $this->signer->signTime(time(), $binding)])
+            : $response->withJson(['error' => 'Unknown form.'], 400);
+    }
 
     public function submit(Request $request, Response $response): Response
     {
@@ -36,10 +57,14 @@ final class SubmitController
             $request->getHeaderLine(ForwardTrust::HEADER),
             $request->getHeaderLine('X-Forwarded-For'),
             $this->trust,
+            $this->proxies,
         );
         if ($client === null) {
             // A wrong secret is the Worker's misconfiguration (or a probe): refuse before any check.
-            ($this->log)('error', ['event' => 'bfforms.forward.secret_rejected']);
+            // Logged at most 10 times per 10 minutes, so a probe cannot flood the log.
+            if ($this->limiter === null || $this->limiter->hit('log|forward.secret_rejected')) {
+                ($this->log)('warning', ['event' => 'bfforms.forward.secret_rejected']);
+            }
 
             return $response->withJson(SubmitResult::error('Forward secret rejected.')->toArray(), 401);
         }
@@ -48,7 +73,7 @@ final class SubmitController
         // Files: PHP's own `$_FILES['f']` (adapters hand the temporary files to the plugin, which
         // checks is_uploaded_file() and moves them itself).
         $files = is_array($_FILES['f'] ?? null) ? $_FILES['f'] : [];
-        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time(), $replay, $files));
+        $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time(), $replay, $files, $client['forwarded']));
 
         if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
             return $response->withJson($result->toArray(), $result->httpStatus());

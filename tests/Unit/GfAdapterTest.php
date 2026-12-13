@@ -208,3 +208,21 @@ it('throws FormNotFound for an unknown form', function () {
         ->and(fn() => $adapter->submit('9', [], []))->toThrow(FormNotFound::class)
         ->and(fn() => $adapter->embedMarkup('9'))->toThrow(FormNotFound::class);
 });
+
+it('prints a nonce for logged-in visitors and refuses a submission without it', function () {
+    $form = ['title' => 'Signed in', 'fields' => [['id' => 1, 'type' => 'text', 'label' => 'Name']]];
+    $guest = gfsource(['1' => $form]);
+    $member = gfsource(['1' => $form]);
+    $member->nonce = 'n0nce';
+
+    expect((new GfAdapter($guest))->renderExtras('1')->hidden)->toBe([])
+        ->and((new GfAdapter($member))->renderExtras('1')->hidden)->toBe([GfAdapter::NONCE_FIELD => 'n0nce'])
+        ->and((new GfAdapter($member))->tokenFields())->toBe([GfAdapter::NONCE_FIELD]);
+
+    $refused = (new GfAdapter($member))->submit('1', ['1' => 'Ada'], [GfAdapter::NONCE_FIELD => 'forged']);
+    expect($refused->status)->toBe('error')->and($member->submitted)->toBeNull();
+
+    (new GfAdapter($member))->submit('1', ['1' => 'Ada'], [GfAdapter::NONCE_FIELD => 'n0nce']);
+    (new GfAdapter($guest))->submit('1', ['1' => 'Ada'], []);
+    expect($member->submitted)->not->toBeNull()->and($guest->submitted)->not->toBeNull();
+});

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Submit;
 
+use Bfforms\Forward\TrustedProxies;
 use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\UnknownProvider;
@@ -18,6 +19,9 @@ use Bfforms\Schema\Field;
 final class SubmitHandler
 {
     public const MIN_FILL_SECONDS = 3;
+
+    /** Longest a render stamp stays valid (two days: covers a visitor who leaves a tab open). */
+    public const MAX_AGE_SECONDS = 172_800;
 
     public const MAX_VALUE_LENGTH = 65535;
 
@@ -58,14 +62,21 @@ final class SubmitHandler
             return SubmitResult::sent();
         }
 
-        $renderedAt = $this->signer->verifyTime($input->timeToken);
+        $renderedAt = $this->signer->verifyTime($input->timeToken, $binding);
         if ($renderedAt === null || $input->now - $renderedAt < self::MIN_FILL_SECONDS) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.too_fast']);
 
             return SubmitResult::error('The form was sent too quickly. Wait a moment and try again.');
         }
+        // A stamp cannot be reused forever. Cached pages stay usable: bfforms.js fetches a fresh
+        // stamp when the page is old. Static pages carry the export time (forwarded: exempt).
+        if (!$input->forwarded && $input->now - $renderedAt > self::MAX_AGE_SECONDS) {
+            ($this->log)('info', $context + ['event' => 'bfforms.submit.expired']);
 
-        $bucket = hash('sha256', $input->clientIp . '|' . $binding->provider . '|' . $binding->formId);
+            return SubmitResult::error('This page has expired. Reload it and try again.');
+        }
+
+        $bucket = hash('sha256', self::network($input->clientIp) . '|' . $binding->provider . '|' . $binding->formId);
         if ($input->replay) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
         } elseif (!$this->limiter->hit($bucket)) {
@@ -88,7 +99,9 @@ final class SubmitHandler
 
             return SubmitResult::error('This form is no longer available.');
         } catch (\Throwable $e) {
-            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error', 'exception' => $e::class, 'error' => $e->getMessage()]);
+            // Class, code and throw site only: a plugin's message may quote submitted values.
+            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error', 'exception' => $e::class,
+                'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
 
             return SubmitResult::error('The form could not be sent. Please try again later.');
         }
@@ -96,6 +109,21 @@ final class SubmitHandler
         ($this->log)($result->status === SubmitResult::ERROR ? 'warning' : 'info', $context + ['event' => 'bfforms.submit', 'status' => $result->status]);
 
         return $result;
+    }
+
+    /**
+     * The address a rate-limit bucket counts: IPv4 as is, IPv6 by its /64 network (one
+     * subscriber usually holds a whole /64, so per-address buckets are free to rotate). An
+     * IPv4-mapped IPv6 address counts as its IPv4 address, not as the shared `::/64`.
+     */
+    public static function network(string $ip): string
+    {
+        $packed = TrustedProxies::pack($ip);
+        if ($packed === false) {
+            return $ip;
+        }
+
+        return strlen($packed) === 16 ? inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64' : (string) inet_ntop($packed);
     }
 
     /**

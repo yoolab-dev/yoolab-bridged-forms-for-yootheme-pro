@@ -5,14 +5,22 @@ declare(strict_types=1);
 namespace Bfforms\WordPress;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Builder\DefinitionStore;
+use Bfforms\Builder\FormWriter;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
+use Bfforms\WordPress\Definitions\AdminPage;
+use Bfforms\WordPress\Definitions\WpDefinitionStore;
 use Bfforms\WordPress\Cf7\WpCf7Source;
 use Bfforms\WordPress\Gf\GfAdapter;
+use Bfforms\WordPress\Gf\GfFormWriter;
+use Bfforms\WordPress\Gf\WpGfFormGateway;
 use Bfforms\WordPress\Gf\WpGfSource;
 use Bfforms\WordPress\Wpforms\WpformsAdapter;
 use Bfforms\WordPress\Wpforms\WpWpformsSource;
+
+defined('ABSPATH') || defined('_JEXEC') || exit();
 
 // Only on WordPress: the Joomla plugin never ships this module, but guard anyway.
 if (!function_exists('add_action')) {
@@ -20,6 +28,17 @@ if (!function_exists('add_action')) {
 }
 
 return [
+    'actions' => [
+        // Shared form definitions (spec §7.1).
+        'init' => [WpDefinitionStore::class => ['@register', 5]],
+        'admin_menu' => [AdminPage::class => '@register'],
+    ],
+
+    'services' => [
+        WpDefinitionStore::class => fn(): WpDefinitionStore => new WpDefinitionStore(),
+        AdminPage::class => fn(WpDefinitionStore $store, FormWriter $writer): AdminPage => new AdminPage($store, $writer),
+    ],
+
     'extend' => [
         AdapterRegistry::class => function (AdapterRegistry $registry): void {
             $registry->add(new Cf7Adapter(new WpCf7Source()));
@@ -30,5 +49,10 @@ return [
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
         // Static export (forward mode): the exporter connector's secret, when it is installed.
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
+        // Builder-first forms (PoC): stored in Gravity Forms.
+        FormWriter::class => fn(): FormWriter => new GfFormWriter(new WpGfFormGateway()),
+        // The same instance as WpDefinitionStore, so per-request lookups are shared with the admin
+        // page (an extender's first argument is the service it replaces, not a dependency).
+        DefinitionStore::class => fn(): DefinitionStore => \YOOtheme\app(WpDefinitionStore::class),
     ],
 ];

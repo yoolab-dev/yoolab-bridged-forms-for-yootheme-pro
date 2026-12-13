@@ -79,5 +79,18 @@ function gfsource(array $forms, bool $active = true): GfSource
         {
             return 'There was a problem with your submission. Please review the fields below.';
         }
+
+        /** What hiddenFields() prints and the only token verifyToken() accepts (null: a guest). */
+        public ?string $nonce = null;
+
+        public function hiddenFields(string $formId): array
+        {
+            return $this->nonce !== null ? [\Bfforms\WordPress\Gf\GfAdapter::NONCE_FIELD => $this->nonce] : [];
+        }
+
+        public function verifyToken(string $formId, string $token): bool
+        {
+            return $this->nonce === null || hash_equals($this->nonce, $token);
+        }
     };
 }

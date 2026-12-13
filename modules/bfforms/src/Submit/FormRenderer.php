@@ -32,9 +32,11 @@ final class FormRenderer
             return null;
         }
 
+        $binding = new Binding($provider, $formId, $key);
+
         return [
-            'token' => $this->signer->signBinding(new Binding($provider, $formId, $key)),
-            'stamp' => $this->signer->signTime($now),
+            'token' => $this->signer->signBinding($binding),
+            'stamp' => $this->signer->signTime($now, $binding),
             'hidden' => $extras->hidden,
             'captcha' => $extras->captcha,
         ];

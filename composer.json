@@ -2,9 +2,9 @@
     "name": "bfforms/bfforms",
     "description": "YOOtheme Pro form bridge: the builder renders the form with UIkit, an existing form plugin (Contact Form 7, Gravity Forms, Convert Forms…) processes it.",
     "type": "project",
-    "license": "GPL-2.0-or-later",
+    "license": "MIT",
     "require": {
-        "php": ">=8.1"
+        "php": ">=8.3"
     },
     "require-dev": {
         "laravel/pint": "1.32.3",
@@ -28,10 +28,12 @@
         "fix": "taskset -c 0-7 pint",
         "analyse": "taskset -c 0-7 phpstan analyse --memory-limit=1G",
         "test": "taskset -c 0-7 pest --testsuite=Unit",
+        "test-js": "taskset -c 0-7 node --test tests/js/*.test.mjs",
         "check": [
             "@lint",
             "@analyse",
-            "@test"
+            "@test",
+            "@test-js"
         ]
     },
     "config": {

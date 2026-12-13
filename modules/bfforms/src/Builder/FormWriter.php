@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\Builder;
+
+/**
+ * Writes a builder-first form into its form plugin and reads the plugin's current core values
+ * back (PoC). One implementation per plugin, registered by the CMS module.
+ */
+interface FormWriter
+{
+    /** Provider id of the adapter that processes the submissions (AdapterRegistry). */
+    public function provider(): string;
+
+    /**
+     * Creates the plugin form when $formId is empty, then makes its fields match the layout:
+     * new elements become new fields, core props follow Canvas::merge, page breaks become the
+     * plugin's pages. Writes the field id, merged core props and snapshot back into each node.
+     * Plugin fields with no element are kept (their entries hold data). Throws when the current
+     * user lacks the plugin's own permission, or when the form belongs to another layout ($owner
+     * is the canvas' form key, recorded in the plugin form on creation or import).
+     *
+     * @param list<array{node: \stdClass, page: int}> $fields
+     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>}
+     *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won
+     */
+    public function sync(string $formId, string $title, array $fields, string $owner): array;
+
+    /** Records $owner (a canvas' form key) as the layout allowed to write a plugin form (import). */
+    public function claim(string $formId, string $owner): void;
+
+    /** @return array<string, mixed>|null the plugin's current core values of one field */
+    public function read(string $formId, string $fieldId): ?array;
+
+    /** @return list<array{id: string, title: string}> the plugin's forms the current user may import (edit) */
+    public function forms(): array;
+
+    /**
+     * One plugin form as pages of fields (kind '' = not modelled by the builder), for import.
+     *
+     * @return array{title: string, pages: list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>>}|null
+     */
+    public function describe(string $formId): ?array;
+
+    /**
+     * Show/hide rule of one field, for the browser (spec §7.5), or null when it has none or uses
+     * something the browser cannot evaluate (the field then stays visible; the plugin decides).
+     *
+     * @return array{action: 'show'|'hide', match: 'all'|'any', rules: list<array{field: string, op: string, value: string}>}|null
+     */
+    public function logic(string $formId, string $fieldId): ?array;
+
+    /** Admin URL of the form in the plugin's own editor ('' when there is none). */
+    public function editUrl(string $formId): string;
+}

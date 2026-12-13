@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms;
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /*
  * Form element: the layout lives here (YOOtheme/UIkit), the processing in the bound form
  * plugin. `form` holds only the binding — never plugin config or secrets (spec §5, §8).
@@ -11,7 +13,7 @@ namespace Bfforms;
 return [
     'name' => 'bfforms_form',
     'title' => 'Bridged Form',
-    'group' => 'basic',
+    'group' => 'yoolab',
     'icon' => '${url:images/icon.svg}',
     'iconSmall' => '${url:images/iconSmall.svg}',
     'element' => true,
@@ -45,6 +47,20 @@ return [
         'render' => function ($node) {
             $form = (array) ($node->props['form'] ?? []);
 
+            // Customizer: a Gravity Forms form can move to the builder-first model (spec §7.7).
+            $writer = \YOOtheme\app(\Bfforms\Builder\FormWriter::class);
+            $formId = (string) ($form['id'] ?? '');
+            if ($formId !== '' && $writer->provider() !== '' && ($form['provider'] ?? '') === $writer->provider()
+                && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
+                $store = \YOOtheme\app(\Bfforms\Builder\DefinitionStore::class);
+                $definition = $store->definitionFor($formId);
+                $node->convert = [
+                    'definition' => $definition,
+                    'title' => $definition !== null ? (string) (array_column($store->all(), 'title', 'id')[$definition] ?? '') : '',
+                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl($formId),
+                ];
+            }
+
             if (($node->props['mode'] ?? 'bridge') === 'embed') {
                 $styled = ($node->props['embed_style'] ?? 'uikit') === 'uikit';
                 $embed = \YOOtheme\app(\Bfforms\Catalog\FormCatalog::class)->embed(
@@ -64,10 +80,7 @@ return [
 
                 if ($styled) {
                     $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
-                    $metadata->set('script:bfforms-embed', [
-                        'src' => \YOOtheme\Path::get('../../assets/js/bfforms-embed.js', __DIR__),
-                        'type' => 'module',
-                    ]);
+                    $metadata->set('script:bfforms-embed', Assets::module('../../assets/js/bfforms-embed.js', __DIR__));
                     // The plugin's response box is mirrored into our uk-alert (bfforms-embed.js);
                     // its own visible copy is hidden. Its screen-reader live region is kept.
                     $metadata->set('style:bfforms-embed', '[data-bfforms-embed] [data-bfforms-response-hidden]{display:none!important}[data-bfforms-embed] label.uk-form-label br{display:none}');
@@ -91,10 +104,7 @@ return [
             }
             $node->action = \YOOtheme\Url::route('bfforms/submit');
 
-            \YOOtheme\app(\YOOtheme\Metadata::class)->set('script:bfforms', [
-                'src' => \YOOtheme\Path::get('../../assets/js/bfforms.js', __DIR__),
-                'type' => 'module',
-            ]);
+            \YOOtheme\app(\YOOtheme\Metadata::class)->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
 
             return true;
         },
