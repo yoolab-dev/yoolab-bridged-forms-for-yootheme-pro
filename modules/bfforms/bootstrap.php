@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\NoFormWriter;
 use Bfforms\Catalog\FormCatalog;
 use Bfforms\Controller\AdminController;
 use Bfforms\Controller\SubmitController;
@@ -45,6 +47,8 @@ return [
         AdapterRegistry::class => fn(): AdapterRegistry => new AdapterRegistry(),
         RateLimiter::class => fn(): RateLimiter => new NoRateLimit(),
         ForwardTrust::class => fn(): ForwardTrust => new NoForwardTrust(),
+        // Builder-first forms (PoC): the CMS module binds the writer of a supported form plugin.
+        FormWriter::class => fn(): FormWriter => new NoFormWriter(),
 
         Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),
         FormCatalog::class => fn(AdapterRegistry $registry): FormCatalog => new FormCatalog($registry),

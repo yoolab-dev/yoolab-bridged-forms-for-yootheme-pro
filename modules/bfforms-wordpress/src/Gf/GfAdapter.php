@@ -44,7 +44,7 @@ final class GfAdapter implements AdapterInterface
     ];
 
     /** Fields with no input (layout only). */
-    private const IGNORED = ['html', 'section', 'honeypot', 'submit'];
+    private const IGNORED = ['html', 'section', 'honeypot', 'submit', 'page'];
 
     /** Why a type cannot be bridged; anything else not mapped gets a generic reason. */
     private const UNSUPPORTED_REASONS = [

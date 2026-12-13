@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms;
+
+use Bfforms\Builder\Canvas;
+
+/*
+ * Page break (PoC) inside a Form: fields after it go on the next Gravity Forms page, and the
+ * visitor sees one step at a time (bfforms-steps.js). Put it in its own row: a step is the run
+ * of the Form's rows between two breaks.
+ */
+return [
+    'name' => Canvas::BREAK,
+    'title' => 'Page break',
+    'group' => 'yoolab',
+    'icon' => '${url:images/icon.svg}',
+    'iconSmall' => '${url:images/iconSmall.svg}',
+    'element' => true,
+    'width' => 300,
+    'defaults' => ['title' => ''],
+    'templates' => ['render' => __DIR__ . '/templates/template.php'],
+    'fields' => [
+        'title' => ['label' => 'Step title', 'description' => 'Optional, shown in the builder only for now.'],
+        'name' => '${builder.name}',
+        'status' => '${builder.status}',
+        'id' => '${builder.id}',
+        'class' => '${builder.cls}',
+        'attributes' => '${builder.attrs}',
+        'css' => ['label' => 'CSS', 'type' => 'editor', 'editor' => 'code', 'mode' => 'css'],
+        'transform' => '${builder.transform}',
+        'source' => '${builder.source}',
+    ],
+    'fieldset' => [
+        'default' => [
+            'type' => 'tabs',
+            'fields' => [
+                ['title' => 'Content', 'fields' => ['title']],
+                '${builder.advanced}',
+            ],
+        ],
+    ],
+];

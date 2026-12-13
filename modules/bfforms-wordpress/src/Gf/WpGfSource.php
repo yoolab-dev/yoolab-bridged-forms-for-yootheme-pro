@@ -41,7 +41,8 @@ final class WpGfSource implements GfSource
 
     public function html(string $formId): ?string
     {
-        if ($this->form($formId) === null) {
+        $form = $this->form($formId);
+        if ($form === null) {
             return null;
         }
 
@@ -56,7 +57,8 @@ final class WpGfSource implements GfSource
 
     public function submit(string $formId, array $inputs, array $files = []): ?array
     {
-        if ($this->form($formId) === null) {
+        $form = $this->form($formId);
+        if ($form === null) {
             return null;
         }
         // GF's upload field reads $_FILES itself (is_uploaded_file, its own type/size rules,
@@ -64,7 +66,13 @@ final class WpGfSource implements GfSource
         $savedFiles = $_FILES;
         $_FILES = $files;
         try {
-            $result = \GFAPI::submit_form((int) $formId, $inputs);
+            // A multi-page form validates every page and saves the entry only when the source
+            // page is the last one (GFFormDisplay::validate); the bridge always sends all pages.
+            $last = 1;
+            foreach ($form['fields'] as $field) {
+                $last = max($last, (int) ($field['pageNumber'] ?? 1));
+            }
+            $result = \GFAPI::submit_form((int) $formId, $inputs, [], 0, $last);
         } finally {
             $_FILES = $savedFiles;
         }

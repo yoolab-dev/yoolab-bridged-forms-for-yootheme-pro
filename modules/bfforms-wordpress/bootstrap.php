@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Bfforms\WordPress;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Builder\FormWriter;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
 use Bfforms\WordPress\Cf7\WpCf7Source;
 use Bfforms\WordPress\Gf\GfAdapter;
+use Bfforms\WordPress\Gf\GfFormWriter;
 use Bfforms\WordPress\Gf\WpGfSource;
 use Bfforms\WordPress\Wpforms\WpformsAdapter;
 use Bfforms\WordPress\Wpforms\WpWpformsSource;
@@ -30,5 +32,7 @@ return [
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
         // Static export (forward mode): the exporter connector's secret, when it is installed.
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
+        // Builder-first forms (PoC): stored in Gravity Forms.
+        FormWriter::class => fn(): FormWriter => new GfFormWriter(),
     ],
 ];

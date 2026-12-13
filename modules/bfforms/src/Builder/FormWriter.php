@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\Builder;
+
+/**
+ * Writes a builder-first form into its form plugin and reads the plugin's current core values
+ * back (PoC). One implementation per plugin, registered by the CMS module.
+ */
+interface FormWriter
+{
+    /** Provider id of the adapter that processes the submissions (AdapterRegistry). */
+    public function provider(): string;
+
+    /**
+     * Creates the plugin form when $formId is empty, then makes its fields match the layout:
+     * new elements become new fields, core props follow Canvas::merge, page breaks become the
+     * plugin's pages. Writes the field id, merged core props and snapshot back into each node.
+     * Plugin fields with no element are kept (their entries hold data).
+     *
+     * @param list<array{node: \stdClass, page: int}> $fields
+     * @return array{id: string, unplaced: list<string>} form id, labels of fields with no element
+     */
+    public function sync(string $formId, string $title, array $fields): array;
+
+    /** @return array<string, mixed>|null the plugin's current core values of one field */
+    public function read(string $formId, string $fieldId): ?array;
+}
