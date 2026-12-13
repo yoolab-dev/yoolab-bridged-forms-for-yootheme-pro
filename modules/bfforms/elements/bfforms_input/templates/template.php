@@ -70,6 +70,12 @@ $parts = $kind === 'name'
     ]
     : [[]];
 
+// Show/hide rule from the plugin, evaluated in the browser (bfforms-logic.js).
+$logic = \YOOtheme\app(\Bfforms\Builder\FormWriter::class)->logic((string) ($canvas['form_id'] ?? ''), (string) $props['field_id']);
+if ($logic !== null && !$isCustomizer) {
+    $attrs['data-bfforms-logic'] = json_encode($logic, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+}
+
 echo '<div' . $this->attrs($attrs) . '>';
 if ($kind === 'name') {
     echo '<div class="uk-grid-small" uk-grid>';

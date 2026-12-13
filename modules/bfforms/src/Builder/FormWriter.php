@@ -38,6 +38,14 @@ interface FormWriter
      */
     public function describe(string $formId): ?array;
 
+    /**
+     * Show/hide rule of one field, for the browser (spec §7.5), or null when it has none or uses
+     * something the browser cannot evaluate (the field then stays visible; the plugin decides).
+     *
+     * @return array{action: 'show'|'hide', match: 'all'|'any', rules: list<array{field: string, op: string, value: string}>}|null
+     */
+    public function logic(string $formId, string $fieldId): ?array;
+
     /** Admin URL of the form in the plugin's own editor ('' when there is none). */
     public function editUrl(string $formId): string;
 }

@@ -89,6 +89,7 @@ return [
             $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
             $metadata->set('script:bfforms', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms.js', __DIR__), 'type' => 'module']);
             $metadata->set('script:bfforms-steps', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms-steps.js', __DIR__), 'type' => 'module']);
+            $metadata->set('script:bfforms-logic', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms-logic.js', __DIR__), 'type' => 'module']);
 
             return true;
         },

@@ -34,6 +34,9 @@ final class GfFormWriter implements FormWriter
         'file' => 'fileupload',
     ];
 
+    /** GF rule operators the browser evaluates (bfforms-logic.js); any other leaves the field visible. */
+    private const LOGIC_OPS = ['is', 'isnot', '>', '<', 'contains', 'starts_with', 'ends_with'];
+
     /** @var array<string, array<string, mixed>|null> */
     private array $cache = [];
 
@@ -171,6 +174,48 @@ final class GfFormWriter implements FormWriter
         }
 
         return null;
+    }
+
+    public function logic(string $formId, string $fieldId): ?array
+    {
+        $form = $formId !== '' && $fieldId !== '' ? $this->load($formId) : null;
+        foreach ($form['fields'] ?? [] as $f) {
+            if ((string) $f['id'] === $fieldId) {
+                return self::logicOf($f);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * GF `conditionalLogic` → the browser's rule (null: none, disabled, or not evaluable).
+     *
+     * @param array<string, mixed> $field GF field
+     * @return array{action: 'show'|'hide', match: 'all'|'any', rules: list<array{field: string, op: string, value: string}>}|null
+     */
+    public static function logicOf(array $field): ?array
+    {
+        $logic = $field['conditionalLogic'] ?? null;
+        if (!is_array($logic) || !is_array($logic['rules'] ?? null) || $logic['rules'] === []) {
+            return null;
+        }
+        $rules = [];
+        foreach ($logic['rules'] as $rule) {
+            $op = is_array($rule) ? (string) ($rule['operator'] ?? '') : '';
+            $source = is_array($rule) ? (string) ($rule['fieldId'] ?? '') : '';
+            // Only rules on another field's value (not entry meta such as "created_by").
+            if (!in_array($op, self::LOGIC_OPS, true) || !preg_match('/^\d+(\.\d+)?$/', $source)) {
+                return null;
+            }
+            $rules[] = ['field' => $source, 'op' => $op, 'value' => (string) ($rule['value'] ?? '')];
+        }
+
+        return [
+            'action' => ($logic['actionType'] ?? 'show') === 'hide' ? 'hide' : 'show',
+            'match' => ($logic['logicType'] ?? 'all') === 'any' ? 'any' : 'all',
+            'rules' => $rules,
+        ];
     }
 
     public function forms(): array
