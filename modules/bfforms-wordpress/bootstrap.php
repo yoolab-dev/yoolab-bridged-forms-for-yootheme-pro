@@ -20,6 +20,8 @@ use Bfforms\WordPress\Gf\GfFormWriter;
 use Bfforms\WordPress\Gf\WpGfFormGateway;
 use Bfforms\WordPress\Gf\WpGfSource;
 use Bfforms\WordPress\Wpforms\WpformsAdapter;
+use Bfforms\WordPress\Wpforms\WpformsFormWriter;
+use Bfforms\WordPress\Wpforms\WpWpformsFormGateway;
 use Bfforms\WordPress\Wpforms\WpWpformsSource;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
@@ -51,10 +53,11 @@ return [
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
         // Static export (forward mode): the exporter connector's secret, when it is installed.
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
-        // Builder-first forms: stored in Gravity Forms or Contact Form 7, one plugin per form.
+        // Builder-first forms: stored in Gravity Forms, Contact Form 7 or WPForms, one plugin per form.
         FormWriters::class => fn(): FormWriters => new FormWriters(
             new GfFormWriter(new WpGfFormGateway()),
             new Cf7FormWriter(new WpCf7FormGateway()),
+            new WpformsFormWriter(new WpWpformsFormGateway()),
         ),
         // The same instance as WpDefinitionStore, so per-request lookups are shared with the admin
         // page (an extender's first argument is the service it replaces, not a dependency).

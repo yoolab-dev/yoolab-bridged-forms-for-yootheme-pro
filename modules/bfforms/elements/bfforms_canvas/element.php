@@ -15,7 +15,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  * columns, next to any other element; page breaks (bfforms_pagebreak) split it into steps.
  *
  * Saving the layout creates/updates the plugin form (save transform → FormWriter, one plugin per
- * form: Gravity Forms or Contact Form 7); the plugin processes the submissions through the existing bridge (signed binding, submit route).
+ * form: Gravity Forms, Contact Form 7 or WPForms); the plugin processes the submissions through the existing bridge (signed binding, submit route).
  */
 return [
     'name' => Canvas::TYPE,

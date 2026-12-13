@@ -25,6 +25,8 @@ function wpforms_sanitize_svg_file(string $file_path, string $file_name = ''): b
 class WPForms_Main
 {
     public function obj(string $name): mixed {}
+
+    public function is_pro(): bool {}
 }
 
 class WPForms_Form_Handler
@@ -34,7 +36,24 @@ class WPForms_Form_Handler
      * @return WP_Post|list<WP_Post>|array<string, mixed>|false
      */
     public function get(int|string|false $id = '', array $args = []): mixed {}
+
+    /**
+     * @param array<string, mixed> $args
+     * @param array<string, mixed> $data
+     * @return false|int|WP_Error
+     */
+    public function add(string $title = '', array $args = [], array $data = []): mixed {}
+
+    /**
+     * @param array<string, mixed> $data
+     * @param array<string, mixed> $args
+     * @return int|false
+     */
+    public function update(int|string $form_id = '', array $data = [], array $args = []): int|false {}
 }
+
+/** @param string|list<string> $caps */
+function wpforms_current_user_can(string|array $caps = [], int $id = 0): bool {}
 
 class WPForms_Process
 {
