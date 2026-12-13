@@ -18,7 +18,7 @@ $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustom
 
 if ($canvas === null || ($props['field_id'] ?? '') === '') {
     if ($isCustomizer) {
-        $why = $canvas === null ? 'Place this field inside a Form element.' : 'Save to create this field in Gravity Forms.';
+        $why = $canvas === null ? 'Place this field inside a Form element.' : 'Save to create this field in the form plugin.';
         echo '<div' . $this->attrs($attrs) . '><div class="uk-placeholder uk-padding-small uk-margin-remove">'
             . $this->e((string) ($props['label'] ?? '')) . ' — ' . $this->e($why) . '</div></div>';
     }
@@ -27,13 +27,15 @@ if ($canvas === null || ($props['field_id'] ?? '') === '') {
 }
 
 $kind = (string) ($props['field_kind'] ?? 'text');
+$writer = \YOOtheme\app(\Bfforms\Builder\FormWriters::class)->current($canvas);
+$choiceText = $writer->postsChoiceText();
 $choices = [];
 foreach (preg_split('/\R/', (string) ($props['field_choices_text'] ?? '')) ?: [] as $line) {
     if (trim($line) === '') {
         continue;
     }
     [$text, $value] = array_pad(array_map('trim', explode('|', $line, 2)), 2, null);
-    $choices[] = ['label' => $text, 'value' => $value ?? $text, 'selected' => false];
+    $choices[] = ['label' => $text, 'value' => $choiceText ? $text : ($value ?? $text), 'selected' => false];
 }
 
 // The field template prefixes DOM ids with the form key: distinct per Form, so two Forms on one
@@ -75,7 +77,7 @@ $parts = $kind === 'name'
     : [[]];
 
 // Show/hide rule from the plugin, evaluated in the browser (bfforms-logic.js).
-$logic = \YOOtheme\app(\Bfforms\Builder\FormWriter::class)->logic((string) ($canvas['form_id'] ?? ''), (string) $props['field_id']);
+$logic = $writer->logic((string) ($canvas['form_id'] ?? ''), (string) $props['field_id']);
 if ($logic !== null && !$isCustomizer) {
     $attrs['data-bfforms-logic'] = json_encode($logic, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 }

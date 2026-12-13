@@ -13,6 +13,18 @@ interface FormWriter
     /** Provider id of the adapter that processes the submissions (AdapterRegistry). */
     public function provider(): string;
 
+    /** Name of the form plugin, shown in the builder ("Gravity Forms"). */
+    public function label(): string;
+
+    /** The form plugin is installed and active. */
+    public function active(): bool;
+
+    /**
+     * A choice posts its text, not its value (Contact Form 7: the value after `|` is used in the
+     * mail only, and the plugin checks that the posted text is one of the choices).
+     */
+    public function postsChoiceText(): bool;
+
     /**
      * Creates the plugin form when $formId is empty, then makes its fields match the layout:
      * new elements become new fields, core props follow Canvas::merge, page breaks become the

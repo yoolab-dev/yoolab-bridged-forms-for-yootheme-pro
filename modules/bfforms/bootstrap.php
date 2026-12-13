@@ -6,9 +6,8 @@ namespace Bfforms;
 
 use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Builder\DefinitionStore;
-use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\NoDefinitionStore;
-use Bfforms\Builder\NoFormWriter;
 use Bfforms\Catalog\FormCatalog;
 use Bfforms\Controller\AdminController;
 use Bfforms\Controller\SubmitController;
@@ -45,10 +44,10 @@ return [
     'extend' => [
         Builder::class => function (Builder $builder): void {
             // Builder-first elements write into a form plugin: registered only where a FormWriter
-            // exists (Gravity Forms on WordPress). Elsewhere (Joomla today) saving them could only
+            // exists (Gravity Forms, Contact Form 7 on WordPress). Elsewhere (Joomla today) saving them could only
             // fail, so the picker offers the 0.1.0 Bridged Form alone.
             $builderFirst = ['bfforms_canvas', 'bfforms_input', 'bfforms_native', 'bfforms_pagebreak', 'bfforms_form_ref'];
-            $hasWriter = \YOOtheme\app(FormWriter::class)->provider() !== '';
+            $hasWriter = \YOOtheme\app(FormWriters::class)->any();
             foreach (glob(__DIR__ . '/elements/*/element.php') ?: [] as $file) {
                 if ($hasWriter || !in_array(basename(dirname($file)), $builderFirst, true)) {
                     $builder->addTypePath($file);
@@ -63,7 +62,7 @@ return [
         RateLimiter::class => fn(): RateLimiter => new NoRateLimit(),
         ForwardTrust::class => fn(): ForwardTrust => new NoForwardTrust(),
         // Builder-first forms (PoC): the CMS module binds the writer of a supported form plugin.
-        FormWriter::class => fn(): FormWriter => new NoFormWriter(),
+        FormWriters::class => fn(): FormWriters => new FormWriters(),
         DefinitionStore::class => fn(): DefinitionStore => new NoDefinitionStore(),
 
         Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),

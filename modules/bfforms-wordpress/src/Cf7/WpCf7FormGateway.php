@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\WordPress\Cf7;
+
+/**
+ * Writes Contact Form 7 forms through wpcf7_save_contact_form(), the function CF7's own editor
+ * and REST API use (sanitising and hooks included). Read against CF7 6.2.6.
+ */
+final class WpCf7FormGateway implements Cf7FormGateway
+{
+    private const OWNER = '_bfforms_owner';
+
+    public function version(): ?string
+    {
+        if (!class_exists(\WPCF7_ContactForm::class) || !\defined('WPCF7_VERSION')) {
+            return null;
+        }
+
+        return (string) \constant('WPCF7_VERSION');
+    }
+
+    public function get(int $formId): ?array
+    {
+        if ($this->version() === null) {
+            return null;
+        }
+        $form = \WPCF7_ContactForm::get_instance($formId);
+        if (!$form instanceof \WPCF7_ContactForm) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $form->id(),
+            'title' => (string) $form->title(),
+            'form' => (string) $form->prop('form'),
+            'owner' => (string) get_post_meta((int) $form->id(), self::OWNER, true),
+        ];
+    }
+
+    public function all(): array
+    {
+        if ($this->version() === null) {
+            return [];
+        }
+        $forms = [];
+        foreach (\WPCF7_ContactForm::find(['posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC']) as $form) {
+            $forms[] = ['id' => (string) $form->id(), 'title' => (string) $form->title()];
+        }
+
+        return $forms;
+    }
+
+    public function create(string $title, string $form, array $mail, string $owner): int
+    {
+        $defaults = class_exists(\WPCF7_ContactFormTemplate::class) ? (array) \WPCF7_ContactFormTemplate::get_default('mail') : [];
+        $saved = wpcf7_save_contact_form([
+            'id' => -1,
+            'title' => $title,
+            'form' => $form,
+            'mail' => $mail + $defaults,
+        ]);
+        if (!$saved instanceof \WPCF7_ContactForm || (int) $saved->id() <= 0) {
+            throw new \RuntimeException('bfforms: Contact Form 7 did not save the new form');
+        }
+        update_post_meta((int) $saved->id(), self::OWNER, $owner);
+
+        return (int) $saved->id();
+    }
+
+    public function update(int $formId, string $form): void
+    {
+        $saved = wpcf7_save_contact_form(['id' => $formId, 'form' => $form]);
+        if (!$saved instanceof \WPCF7_ContactForm) {
+            throw new \RuntimeException("bfforms: Contact Form 7 did not save form {$formId}");
+        }
+    }
+
+    public function claim(int $formId, string $owner): void
+    {
+        update_post_meta($formId, self::OWNER, $owner);
+    }
+
+    public function canCreate(): bool
+    {
+        return current_user_can('wpcf7_edit_contact_forms');
+    }
+
+    public function canEdit(int $formId): bool
+    {
+        return current_user_can('wpcf7_edit_contact_form', $formId);
+    }
+}

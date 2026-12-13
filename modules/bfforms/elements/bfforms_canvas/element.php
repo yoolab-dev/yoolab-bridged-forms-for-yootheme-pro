@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
-use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\FormWriters;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
@@ -14,8 +14,8 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  * its content is a nested builder layout. Form fields (bfforms_input) go in any of its rows and
  * columns, next to any other element; page breaks (bfforms_pagebreak) split it into steps.
  *
- * Saving the layout creates/updates the Gravity Forms form (save transform → FormWriter); GF
- * processes the submissions through the existing bridge (signed binding, submit route).
+ * Saving the layout creates/updates the plugin form (save transform → FormWriter, one plugin per
+ * form: Gravity Forms or Contact Form 7); the plugin processes the submissions through the existing bridge (signed binding, submit route).
  */
 return [
     'name' => Canvas::TYPE,
@@ -29,6 +29,7 @@ return [
     'width' => 500,
     'defaults' => [
         'title' => '',
+        'provider' => '',
         'form_id' => '',
         'form_key' => '',
         'label_layout' => 'stacked',
@@ -51,17 +52,24 @@ return [
             if (Canvas::ancestor($params['path'] ?? []) !== null) {
                 return;
             }
-            $writer = \YOOtheme\app(FormWriter::class);
+            $writers = \YOOtheme\app(FormWriters::class);
             $fields = Canvas::fields($node);
             if ($fields === [] && ($node->props['form_id'] ?? '') === '') {
                 return;
             }
+            $provider = $writers->providerOf((array) $node->props);
+            if ($writers->current((array) $node->props)->provider() !== $provider) {
+                // Another plugin picked (spec 0.3.0 D1): a new form there; the old one stays.
+                Canvas::unbind($node, $fields);
+            }
+            $writer = $writers->get($provider);
             if (($node->props['form_key'] ?? '') === '') {
                 $node->props['form_key'] = bin2hex(random_bytes(8));
             }
             try {
                 $result = $writer->sync((string) ($node->props['form_id'] ?? ''), (string) ($node->props['title'] ?? ''), $fields, (string) $node->props['form_key']);
                 $node->props['form_id'] = $result['id'];
+                $node->props['synced_provider'] = $writer->provider();
                 $node->props['sync_overwritten'] = $result['overwritten'];
                 $unplaced = $result['unplaced'];
                 // "Place unplaced fields": plugin fields with no element become elements in a new
@@ -79,14 +87,14 @@ return [
             } catch (\Throwable $e) {
                 // The layout still saves; the builder preview shows the error.
                 $node->props['sync_error'] = $e->getMessage();
-                Log::write('error', ['event' => 'bfforms.canvas.sync_failed', 'form_id' => (string) ($node->props['form_id'] ?? ''), 'error' => $e->getMessage()]);
+                Log::write('error', ['event' => 'bfforms.canvas.sync_failed', 'provider' => $writer->provider(), 'form_id' => (string) ($node->props['form_id'] ?? ''), 'error' => $e->getMessage()]);
             }
         },
         'render' => function ($node, array $params = []) {
             if (Canvas::ancestor($params['path'] ?? []) !== null) {
                 return false;
             }
-            $writer = \YOOtheme\app(FormWriter::class);
+            $writer = \YOOtheme\app(FormWriters::class)->current((array) $node->props);
             $node->bridge = \YOOtheme\app(\Bfforms\Submit\FormRenderer::class)->prepare(
                 $writer->provider(),
                 (string) ($node->props['form_id'] ?? ''),
@@ -95,6 +103,7 @@ return [
             );
             $node->action = \YOOtheme\Url::route('bfforms/submit');
             $node->editUrl = $writer->editUrl((string) ($node->props['form_id'] ?? ''));
+            $node->pluginName = $writer->label();
             $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
             $metadata->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
             $metadata->set('script:bfforms-steps', Assets::module('../../assets/js/bfforms-steps.js', __DIR__));
@@ -106,7 +115,13 @@ return [
     'fields' => [
         'title' => [
             'label' => 'Form name',
-            'description' => 'Name of the Gravity Forms form created when you save. Fields, page breaks and their main options are kept in sync both ways; edit everything else (conditional logic, notifications, confirmations) in Gravity Forms.',
+            'description' => 'Name of the form created in the form plugin when you save. Fields, page breaks and their main options are kept in sync both ways; edit everything else (conditional logic, notifications, mail, confirmations) in the plugin.',
+        ],
+        'provider' => [
+            'label' => 'Form plugin',
+            'description' => 'The plugin that stores this form and processes its submissions. Picking another plugin creates a new form there on the next save; the old one is kept.',
+            'type' => 'select',
+            'options' => ['Automatic' => ''] + \YOOtheme\app(FormWriters::class)->options(),
         ],
         'content' => [
             'label' => 'Content',
@@ -115,14 +130,14 @@ return [
         ],
         'message_success' => [
             'label' => 'Success message',
-            'description' => 'Leave empty to show the Gravity Forms confirmation.',
+            'description' => 'Leave empty to show the confirmation set in the form plugin.',
             'type' => 'textarea',
             'attrs' => ['rows' => 3],
         ],
         'adopt_unplaced' => [
             'type' => 'checkbox',
-            'text' => 'On the next save, add the fields that exist only in Gravity Forms to this layout',
-            'description' => 'They are added in a new row at the end. A field of a type the builder does not design becomes a Plugin field: it keeps its place, and is edited in Gravity Forms.',
+            'text' => 'On the next save, add the fields that exist only in the form plugin to this layout',
+            'description' => 'They are added in a new row at the end. A field of a type the builder does not design becomes a Plugin field: it keeps its place, and is edited in the plugin.',
         ],
         'label_layout' => [
             'label' => 'Labels',
@@ -163,7 +178,7 @@ return [
         'default' => [
             'type' => 'tabs',
             'fields' => [
-                ['title' => 'Content', 'fields' => ['title', 'content', 'message_success', 'adopt_unplaced']],
+                ['title' => 'Content', 'fields' => ['title', 'provider', 'content', 'message_success', 'adopt_unplaced']],
                 [
                     'title' => 'Settings',
                     'fields' => [

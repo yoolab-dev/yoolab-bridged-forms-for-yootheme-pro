@@ -9,7 +9,8 @@ use Bfforms\Builder\Canvas;
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
 /*
- * Page break (PoC) inside a Form: fields after it go on the next Gravity Forms page, and the
+ * Page break (PoC) inside a Form: fields after it go on the next page (a Gravity Forms page; a
+ * browser step only for Contact Form 7), and the
  * visitor sees one step at a time (bfforms-steps.js). Put it in its own row: a step is the run
  * of the Form's rows between two breaks.
  */

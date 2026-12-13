@@ -55,6 +55,21 @@ final class GfFormWriter implements FormWriter
         return 'gf';
     }
 
+    public function label(): string
+    {
+        return 'Gravity Forms';
+    }
+
+    public function postsChoiceText(): bool
+    {
+        return false;
+    }
+
+    public function active(): bool
+    {
+        return $this->gf->version() !== null;
+    }
+
     public function editUrl(string $formId): string
     {
         return ctype_digit($formId) ? admin_url('admin.php?page=gf_edit_forms&id=' . $formId) : '';

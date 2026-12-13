@@ -6,7 +6,9 @@ namespace Bfforms\WordPress;
 
 use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Builder\DefinitionStore;
-use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\FormWriters;
+use Bfforms\WordPress\Cf7\Cf7FormWriter;
+use Bfforms\WordPress\Cf7\WpCf7FormGateway;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
@@ -36,7 +38,7 @@ return [
 
     'services' => [
         WpDefinitionStore::class => fn(): WpDefinitionStore => new WpDefinitionStore(),
-        AdminPage::class => fn(WpDefinitionStore $store, FormWriter $writer): AdminPage => new AdminPage($store, $writer),
+        AdminPage::class => fn(WpDefinitionStore $store, FormWriters $writers): AdminPage => new AdminPage($store, $writers->get(FormWriters::LEGACY)),
     ],
 
     'extend' => [
@@ -49,8 +51,11 @@ return [
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
         // Static export (forward mode): the exporter connector's secret, when it is installed.
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
-        // Builder-first forms (PoC): stored in Gravity Forms.
-        FormWriter::class => fn(): FormWriter => new GfFormWriter(new WpGfFormGateway()),
+        // Builder-first forms: stored in Gravity Forms or Contact Form 7, one plugin per form.
+        FormWriters::class => fn(): FormWriters => new FormWriters(
+            new GfFormWriter(new WpGfFormGateway()),
+            new Cf7FormWriter(new WpCf7FormGateway()),
+        ),
         // The same instance as WpDefinitionStore, so per-request lookups are shared with the admin
         // page (an extender's first argument is the service it replaces, not a dependency).
         DefinitionStore::class => fn(): DefinitionStore => \YOOtheme\app(WpDefinitionStore::class),

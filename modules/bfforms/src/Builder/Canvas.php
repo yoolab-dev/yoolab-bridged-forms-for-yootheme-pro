@@ -65,6 +65,24 @@ final class Canvas
         return $node;
     }
 
+    /**
+     * Unlinks a Form from its plugin form before the first save into another plugin (spec 0.3.0
+     * D1): no form id, and fields with no plugin id or snapshot, so the next sync creates them
+     * all there. The builder's values are kept; the old plugin form is left as it is.
+     *
+     * @param list<array{node: \stdClass, page: int}> $fields
+     */
+    public static function unbind(\stdClass $canvas, array $fields): void
+    {
+        $canvas->props['form_id'] = '';
+        unset($canvas->props['sync_unplaced'], $canvas->props['sync_overwritten']);
+        foreach ($fields as ['node' => $node]) {
+            if (($node->type ?? '') === self::INPUT) {
+                unset($node->props['field_id'], $node->props[self::SNAPSHOT]);
+            }
+        }
+    }
+
     /** A row with one column holding the given elements. */
     public static function row(\stdClass ...$children): \stdClass
     {
