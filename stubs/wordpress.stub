@@ -82,6 +82,9 @@ function check_admin_referer(int|string $action = -1, string $query_arg = '_wpno
 function current_user_can(string $capability, mixed ...$args): bool {}
 function esc_html(string $text): string {}
 function esc_attr(string $text): string {}
+/** @param array<string, mixed> $args */
+function add_query_arg(array $args, string $url = ''): string {}
+function wp_validate_redirect(string $location, string $fallback_url = ''): string {}
 function esc_url(string $url): string {}
 /** @param string|int|array<string, mixed> $args */
 function wp_die(string $message = '', string|int $title = '', string|array|int $args = []): never {}

@@ -17,7 +17,7 @@ final class AdminPage
 {
     public const SLUG = 'bfforms-forms';
     private const ACTION = 'bfforms_new_form';
-    private const IMPORT = 'bfforms_import_form';
+    public const IMPORT = 'bfforms_import_form';
 
     public function __construct(private readonly WpDefinitionStore $store, private readonly FormWriter $writer) {}
 
@@ -31,6 +31,17 @@ final class AdminPage
 
     public function handlePost(): void
     {
+        // "Convert" on a 0.1.0 element (customizer): a signed GET link, see WpDefinitionStore::importUrl.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['bfforms_import'])) {
+            check_admin_referer(self::IMPORT);
+            if (!current_user_can('edit_theme_options')) {
+                wp_die(esc_html('Sorry, you are not allowed to import forms.'), 403);
+            }
+            $return = wp_validate_redirect(rawurldecode(wp_unslash((string) ($_GET['bfforms_return'] ?? ''))), '');
+            $this->import(sanitize_text_field(wp_unslash((string) $_GET['bfforms_import'])), $return);
+
+            return;
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             return;
         }
@@ -52,12 +63,12 @@ final class AdminPage
         exit;
     }
 
-    private function import(string $formId): void
+    private function import(string $formId, string $return = ''): void
     {
         $linked = $this->store->linked();
         if (isset($linked[$formId])) {
             // Already designed in the builder: open that definition instead of a second one.
-            wp_safe_redirect((string) $this->store->editUrl($linked[$formId], $this->url()));
+            wp_safe_redirect((string) $this->store->editUrl($linked[$formId], $return !== '' ? $return : $this->url()));
             exit;
         }
         $form = ctype_digit($formId) ? $this->writer->describe($formId) : null;
@@ -68,7 +79,7 @@ final class AdminPage
         Log::write('info', ['event' => 'bfforms.definition.imported', 'definition' => $id, 'form_id' => $formId,
             'fields' => array_sum(array_map('count', $form['pages'])), 'pages' => count($form['pages'])]);
 
-        wp_safe_redirect((string) $this->store->editUrl((string) $id, $this->url()));
+        wp_safe_redirect((string) $this->store->editUrl((string) $id, $return !== '' ? $return : $this->url()));
         exit;
     }
 

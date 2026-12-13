@@ -21,4 +21,14 @@ final class NoDefinitionStore implements DefinitionStore
     {
         return null;
     }
+
+    public function definitionFor(string $formId): ?string
+    {
+        return null;
+    }
+
+    public function importUrl(string $formId): ?string
+    {
+        return null;
+    }
 }

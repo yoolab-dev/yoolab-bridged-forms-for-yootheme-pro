@@ -45,6 +45,20 @@ return [
         'render' => function ($node) {
             $form = (array) ($node->props['form'] ?? []);
 
+            // Customizer: a Gravity Forms form can move to the builder-first model (spec §7.7).
+            $writer = \YOOtheme\app(\Bfforms\Builder\FormWriter::class);
+            $formId = (string) ($form['id'] ?? '');
+            if ($formId !== '' && $writer->provider() !== '' && ($form['provider'] ?? '') === $writer->provider()
+                && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
+                $store = \YOOtheme\app(\Bfforms\Builder\DefinitionStore::class);
+                $definition = $store->definitionFor($formId);
+                $node->convert = [
+                    'definition' => $definition,
+                    'title' => $definition !== null ? (string) (array_column($store->all(), 'title', 'id')[$definition] ?? '') : '',
+                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl($formId),
+                ];
+            }
+
             if (($node->props['mode'] ?? 'bridge') === 'embed') {
                 $styled = ($node->props['embed_style'] ?? 'uikit') === 'uikit';
                 $embed = \YOOtheme\app(\Bfforms\Catalog\FormCatalog::class)->embed(

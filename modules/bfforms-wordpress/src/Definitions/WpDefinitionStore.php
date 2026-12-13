@@ -66,14 +66,43 @@ final class WpDefinitionStore implements DefinitionStore
         }
         $params = ['site' => (string) get_permalink($post), 'section' => 'builder'];
         // Opened from a page's preview: come back to that page's builder.
-        if ($return === '' && is_singular() && ($current = get_queried_object_id()) !== $post->ID) {
-            $return = Url::route('customizer', ['site' => (string) get_permalink($current), 'section' => 'builder']);
+        if ($return === '' && $post->ID !== get_queried_object_id()) {
+            $return = $this->currentBuilder();
         }
         if ($return !== '') {
             $params['return'] = $return;
         }
 
         return Url::route('customizer', $params);
+    }
+
+    public function definitionFor(string $formId): ?string
+    {
+        return $formId !== '' ? ($this->linked()[$formId] ?? null) : null;
+    }
+
+    public function importUrl(string $formId): ?string
+    {
+        if (!ctype_digit($formId) || !current_user_can('edit_theme_options')) {
+            return null;
+        }
+        $args = ['page' => AdminPage::SLUG, 'bfforms_import' => $formId];
+        if (($return = $this->currentBuilder()) !== '') {
+            $args['bfforms_return'] = rawurlencode($return);
+        }
+
+        // Raw URL (wp_nonce_url() returns it HTML-escaped; templates escape once).
+        $args['_wpnonce'] = wp_create_nonce(AdminPage::IMPORT);
+
+        return add_query_arg($args, admin_url('themes.php'));
+    }
+
+    /** Customizer URL of the page being previewed ('' outside a singular page). */
+    private function currentBuilder(): string
+    {
+        return is_singular() && ($current = get_queried_object_id()) > 0
+            ? Url::route('customizer', ['site' => (string) get_permalink($current), 'section' => 'builder'])
+            : '';
     }
 
     /** Creates a definition with an empty Form canvas named like the form. */
