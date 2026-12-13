@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Bfforms\WordPress;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Builder\DefinitionStore;
 use Bfforms\Builder\FormWriter;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
+use Bfforms\WordPress\Definitions\AdminPage;
+use Bfforms\WordPress\Definitions\WpDefinitionStore;
 use Bfforms\WordPress\Cf7\WpCf7Source;
 use Bfforms\WordPress\Gf\GfAdapter;
 use Bfforms\WordPress\Gf\GfFormWriter;
@@ -22,6 +25,17 @@ if (!function_exists('add_action')) {
 }
 
 return [
+    'actions' => [
+        // Shared form definitions (spec §7.1).
+        'init' => [WpDefinitionStore::class => ['@register', 5]],
+        'admin_menu' => [AdminPage::class => '@register'],
+    ],
+
+    'services' => [
+        WpDefinitionStore::class => fn(): WpDefinitionStore => new WpDefinitionStore(),
+        AdminPage::class => fn(WpDefinitionStore $store): AdminPage => new AdminPage($store),
+    ],
+
     'extend' => [
         AdapterRegistry::class => function (AdapterRegistry $registry): void {
             $registry->add(new Cf7Adapter(new WpCf7Source()));
@@ -34,5 +48,6 @@ return [
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
         // Builder-first forms (PoC): stored in Gravity Forms.
         FormWriter::class => fn(): FormWriter => new GfFormWriter(),
+        DefinitionStore::class => fn(): DefinitionStore => new WpDefinitionStore(),
     ],
 ];

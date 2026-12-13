@@ -22,6 +22,37 @@ final class Canvas
     public const CORE = ['label', 'field_required', 'field_placeholder', 'field_choices_text'];
     public const SNAPSHOT = '_bf_snap';
 
+    public const REF = 'bfforms_form_ref';
+
+    /**
+     * Content of a new definition: one section, row and column holding an empty Form canvas, so
+     * the builder opens ready to add fields.
+     */
+    public static function starter(string $title): string
+    {
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title], 'children' => []];
+        $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
+            ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
+        ]]]];
+
+        return '<!-- ' . json_encode($layout, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ' -->';
+    }
+
+    /** The first Form canvas of a layout, in document order. */
+    public static function find(object $node): ?object
+    {
+        if (($node->type ?? '') === self::TYPE) {
+            return $node;
+        }
+        foreach ((array) ($node->children ?? []) as $child) {
+            if (is_object($child) && ($found = self::find($child)) !== null) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
     /** @var list<array<string, mixed>> canvas props, innermost last, while a canvas renders */
     private static array $stack = [];
 

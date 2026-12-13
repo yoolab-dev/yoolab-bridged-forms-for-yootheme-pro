@@ -14,6 +14,8 @@ use Bfforms\Builder\FormWriter;
  */
 final class GfFormWriter implements FormWriter
 {
+    public const MIN_VERSION = '3.0';
+
     /** Element field kind → GF field type. */
     private const TYPES = [
         'text' => 'text',
@@ -39,8 +41,12 @@ final class GfFormWriter implements FormWriter
 
     public function sync(string $formId, string $title, array $fields): array
     {
-        if (!class_exists(\GFAPI::class)) {
+        if (!class_exists(\GFAPI::class) || !class_exists(\GFForms::class)) {
             throw new \RuntimeException('bfforms: Gravity Forms is not active');
+        }
+        // Builder-first supports Gravity Forms 3.x only (spec §15, user decision 2026-12-12).
+        if (version_compare(\GFForms::$version, self::MIN_VERSION, '<')) {
+            throw new \RuntimeException(sprintf('bfforms: Gravity Forms %s or later is required to design forms in the builder (found %s)', self::MIN_VERSION, \GFForms::$version));
         }
         $form = $formId !== '' ? $this->load($formId) : null;
         if ($form === null) {

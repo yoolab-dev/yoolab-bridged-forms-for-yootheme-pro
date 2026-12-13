@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Adapter\AdapterRegistry;
+use Bfforms\Builder\DefinitionStore;
 use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\NoDefinitionStore;
 use Bfforms\Builder\NoFormWriter;
 use Bfforms\Catalog\FormCatalog;
 use Bfforms\Controller\AdminController;
@@ -49,6 +51,7 @@ return [
         ForwardTrust::class => fn(): ForwardTrust => new NoForwardTrust(),
         // Builder-first forms (PoC): the CMS module binds the writer of a supported form plugin.
         FormWriter::class => fn(): FormWriter => new NoFormWriter(),
+        DefinitionStore::class => fn(): DefinitionStore => new NoDefinitionStore(),
 
         Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),
         FormCatalog::class => fn(AdapterRegistry $registry): FormCatalog => new FormCatalog($registry),

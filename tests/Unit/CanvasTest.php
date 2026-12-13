@@ -69,3 +69,23 @@ it('keeps the render stack balanced', function () {
     Canvas::pop();
     expect(Canvas::current())->toBeNull();
 });
+
+it('starts a definition with one empty Form canvas named like the form', function () {
+    $content = Canvas::starter('Contact "us"');
+    expect($content)->toStartWith('<!-- {')->toEndWith('} -->');
+
+    $layout = json_decode(substr($content, 5, -4));
+    $canvas = Canvas::find($layout);
+
+    expect($canvas->type)->toBe('bfforms_canvas')
+        ->and($canvas->props->title)->toBe('Contact "us"')
+        ->and(Canvas::fields($canvas))->toBe([]);
+});
+
+it('finds the first Form canvas of a layout, or none', function () {
+    $first = node('bfforms_canvas', ['title' => 'A']);
+    $layout = node('layout', [], [node('section', [], [node('row', [], [node('column', [], [node('text'), $first])])]), node('bfforms_canvas', ['title' => 'B'])]);
+
+    expect(Canvas::find($layout))->toBe($first)
+        ->and(Canvas::find(node('layout', [], [node('text')])))->toBeNull();
+});

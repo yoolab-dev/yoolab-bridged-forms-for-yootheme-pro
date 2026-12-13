@@ -59,4 +59,43 @@ class WP_Post
     public string $post_title;
     public string $post_content;
     public string $post_status;
+    public string $post_type;
+}
+
+// Builder-first forms: shared definitions (Definitions/*).
+/** @param array<string, mixed> $args */
+function register_post_type(string $post_type, array $args = []): object {}
+/**
+ * @param array<string, mixed> $args
+ * @return list<WP_Post>
+ */
+function get_posts(array $args = []): array {}
+function get_permalink(int|WP_Post $post = 0, bool $leavename = false): string|false {}
+function get_queried_object_id(): int {}
+/** @param string|list<string> $post_types */
+function is_singular(string|array $post_types = ''): bool {}
+/** @param array<string, mixed> $postarr */
+function wp_insert_post(array $postarr, bool $wp_error = false, bool $fire_after_hooks = true): int|WP_Error {}
+function add_theme_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', ?int $position = null): string|false {}
+function add_action(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): true {}
+function check_admin_referer(int|string $action = -1, string $query_arg = '_wpnonce'): int|false {}
+function current_user_can(string $capability, mixed ...$args): bool {}
+function esc_html(string $text): string {}
+function esc_url(string $url): string {}
+/** @param string|int|array<string, mixed> $args */
+function wp_die(string $message = '', string|int $title = '', string|array|int $args = []): never {}
+function wp_unslash(mixed $value): mixed {}
+function wp_safe_redirect(string $location, int $status = 302, string|false $x_redirect_by = 'WordPress'): bool {}
+function wp_nonce_field(int|string $action = -1, string $name = '_wpnonce', bool $referer = true, bool $display = true): string {}
+/** @param array<string, string>|string $other_attributes */
+function submit_button(string $text = '', string $type = 'primary', string $name = 'submit', bool $wrap = true, array|string $other_attributes = ''): void {}
+function admin_url(string $path = '', string $scheme = 'admin'): string {}
+
+class wpdb
+{
+    public string $posts;
+    public function esc_like(string $text): string {}
+    public function prepare(string $query, mixed ...$args): string {}
+    /** @return list<string> */
+    public function get_col(?string $query = null, int $x = 0): array {}
 }
