@@ -81,6 +81,7 @@ function add_action(string $hook_name, callable $callback, int $priority = 10, i
 function check_admin_referer(int|string $action = -1, string $query_arg = '_wpnonce'): int|false {}
 function current_user_can(string $capability, mixed ...$args): bool {}
 function esc_html(string $text): string {}
+function esc_attr(string $text): string {}
 function esc_url(string $url): string {}
 /** @param string|int|array<string, mixed> $args */
 function wp_die(string $message = '', string|int $title = '', string|array|int $args = []): never {}

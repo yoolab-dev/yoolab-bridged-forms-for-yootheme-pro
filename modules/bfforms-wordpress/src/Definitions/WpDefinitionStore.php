@@ -93,6 +93,48 @@ final class WpDefinitionStore implements DefinitionStore
     }
 
     /**
+     * Imports a plugin form as a definition (spec §7.6); the layout comes from Canvas::imported.
+     *
+     * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
+     */
+    public function import(string $title, string $formId, array $pages): int
+    {
+        $id = wp_insert_post([
+            'post_type' => self::TYPE,
+            'post_status' => 'private',
+            'post_title' => $title,
+            'post_content' => wp_slash(Canvas::imported($title, $formId, $pages)),
+        ], true);
+        if ($id instanceof \WP_Error) {
+            throw new \RuntimeException("bfforms: could not import form {$formId}: " . $id->get_error_message());
+        }
+
+        return $id;
+    }
+
+    /**
+     * Plugin form ids already designed by a definition (a form belongs to one definition only:
+     * two layouts syncing into one form would overwrite each other).
+     *
+     * @return array<string, string> plugin form id => definition id
+     */
+    public function linked(): array
+    {
+        $out = [];
+        foreach ($this->all() as ['id' => $id]) {
+            $json = $this->layout($id);
+            $layout = $json !== null ? json_decode($json) : null;
+            $canvas = is_object($layout) ? Canvas::find($layout) : null;
+            $formId = (string) ($canvas->props->form_id ?? '');
+            if ($formId !== '') {
+                $out[$formId] = $id;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Pages and posts that place a definition (search in their builder layout).
      *
      * @return list<\WP_Post>

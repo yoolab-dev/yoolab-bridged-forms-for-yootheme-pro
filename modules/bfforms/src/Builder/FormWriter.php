@@ -20,13 +20,23 @@ interface FormWriter
      * Plugin fields with no element are kept (their entries hold data).
      *
      * @param list<array{node: \stdClass, page: int}> $fields
-     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>}
+     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>}
      *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won
      */
     public function sync(string $formId, string $title, array $fields): array;
 
     /** @return array<string, mixed>|null the plugin's current core values of one field */
     public function read(string $formId, string $fieldId): ?array;
+
+    /** @return list<array{id: string, title: string}> the plugin's forms, for import */
+    public function forms(): array;
+
+    /**
+     * One plugin form as pages of fields (kind '' = not modelled by the builder), for import.
+     *
+     * @return array{title: string, pages: list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>>}|null
+     */
+    public function describe(string $formId): ?array;
 
     /** Admin URL of the form in the plugin's own editor ('' when there is none). */
     public function editUrl(string $formId): string;

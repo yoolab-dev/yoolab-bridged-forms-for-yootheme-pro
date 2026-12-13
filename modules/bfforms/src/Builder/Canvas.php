@@ -17,6 +17,8 @@ final class Canvas
     public const TYPE = 'bfforms_canvas';
     public const INPUT = 'bfforms_input';
     public const BREAK = 'bfforms_pagebreak';
+    /** Plugin field: a plugin field the builder does not model, kept at its place (spec §7.2). */
+    public const NATIVE = 'bfforms_native';
 
     /** Core props edited on both sides; `_bf_snap` holds their values at the last sync. */
     public const CORE = [
@@ -35,6 +37,71 @@ final class Canvas
     public static function starter(string $title): string
     {
         $canvas = ['type' => self::TYPE, 'props' => ['title' => $title], 'children' => []];
+        $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
+            ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
+        ]]]];
+
+        return '<!-- ' . json_encode($layout, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ' -->';
+    }
+
+    /**
+     * Element for one plugin field: a Form field when the builder models its kind (ids, core
+     * values and snapshot set, so the next sync sees it as synced), else a Plugin field.
+     *
+     * @param array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string} $field
+     */
+    public static function element(array $field): \stdClass
+    {
+        $node = new \stdClass();
+        if ($field['kind'] === '') {
+            $node->type = self::NATIVE;
+            $node->props = ['field_id' => $field['id'], 'label' => $field['label'], 'field_required' => $field['required'], 'plugin_type' => (string) ($field['type'] ?? '')];
+        } else {
+            $node->type = self::INPUT;
+            $node->props = ['field_kind' => $field['kind'], 'field_id' => $field['id']] + $field['core'] + [self::SNAPSHOT => self::encodeSnapshot($field['core'])];
+        }
+        self::autoName($node);
+
+        return $node;
+    }
+
+    /** A row with one column holding the given elements. */
+    public static function row(\stdClass ...$children): \stdClass
+    {
+        $column = new \stdClass();
+        $column->type = 'column';
+        $column->props = [];
+        $column->children = $children;
+        $row = new \stdClass();
+        $row->type = 'row';
+        $row->props = [];
+        $row->children = [$column];
+
+        return $row;
+    }
+
+    /**
+     * Content of a definition imported from a plugin form (spec §7.6): one row per field, a page
+     * break row between the plugin's pages. Values and snapshots come from the plugin, so the
+     * first save writes nothing back.
+     *
+     * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
+     */
+    public static function imported(string $title, string $formId, array $pages): string
+    {
+        $rows = [];
+        foreach ($pages as $i => $fields) {
+            if ($i > 0) {
+                $break = new \stdClass();
+                $break->type = self::BREAK;
+                $break->props = [];
+                $rows[] = self::row($break);
+            }
+            foreach ($fields as $field) {
+                $rows[] = self::row(self::element($field));
+            }
+        }
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'form_id' => $formId, 'form_key' => bin2hex(random_bytes(8))], 'children' => $rows];
         $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
             ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
         ]]]];
@@ -96,7 +163,7 @@ final class Canvas
                 $type = $child->type ?? '';
                 if ($type === self::BREAK) {
                     ++$page;
-                } elseif ($type === self::INPUT) {
+                } elseif ($type === self::INPUT || $type === self::NATIVE) {
                     $out[] = ['node' => $child, 'page' => $page];
                 } elseif ($type !== self::TYPE) {
                     $walk($child);

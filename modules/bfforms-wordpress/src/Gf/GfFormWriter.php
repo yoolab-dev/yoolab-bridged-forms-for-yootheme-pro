@@ -94,6 +94,21 @@ final class GfFormWriter implements FormWriter
                     'nextButton' => ['type' => 'text', 'text' => 'Next'], 'previousButton' => ['type' => 'text', 'text' => 'Previous']];
             }
             $props = $node->props;
+            if (($node->type ?? '') === Canvas::NATIVE) {
+                // Plugin field: the GF field moves with its element, untouched otherwise.
+                $gfId = (string) ($props['field_id'] ?? '');
+                if (!isset($existing[$gfId])) {
+                    $node->props['sync_missing'] = true;
+                    continue;
+                }
+                $field = $existing[$gfId];
+                unset($existing[$gfId]);
+                $field['pageNumber'] = $page;
+                $out[] = $field;
+                $node->props = ['label' => trim(strip_tags((string) ($field['label'] ?? ''))), 'field_required' => !empty($field['isRequired']), 'plugin_type' => (string) ($field['type'] ?? '')] + $node->props;
+                unset($node->props['sync_missing']);
+                continue;
+            }
             $kind = (string) ($props['field_kind'] ?? 'text');
             $type = self::TYPES[$kind] ?? 'text';
             $gfId = (string) ($props['field_id'] ?? '');
@@ -122,19 +137,11 @@ final class GfFormWriter implements FormWriter
         }
 
         // Fields edited in GF with no element: kept on the last page so their entries keep data.
-        $kinds = array_flip(self::TYPES);
         $unplaced = [];
         foreach ($existing as $f) {
             $f['pageNumber'] = $page;
             $out[] = $f;
-            $unplaced[] = [
-                'id' => (string) $f['id'],
-                'label' => trim(strip_tags((string) ($f['label'] ?? ''))) ?: (string) $f['id'],
-                'required' => !empty($f['isRequired']),
-                // Empty: a GF field type the builder does not model (placed later as a Plugin field).
-                'kind' => (string) ($kinds[(string) ($f['type'] ?? '')] ?? ''),
-                'core' => self::core($f),
-            ];
+            $unplaced[] = self::describeField($f);
         }
 
         $form['fields'] = $out;
@@ -164,6 +171,56 @@ final class GfFormWriter implements FormWriter
         }
 
         return null;
+    }
+
+    public function forms(): array
+    {
+        if (!class_exists(\GFAPI::class)) {
+            return [];
+        }
+        $out = [];
+        foreach (\GFAPI::get_forms(true, false, 'title') as $form) {
+            $out[] = ['id' => (string) $form['id'], 'title' => (string) $form['title']];
+        }
+
+        return $out;
+    }
+
+    public function describe(string $formId): ?array
+    {
+        $form = $formId !== '' ? $this->load($formId) : null;
+        if ($form === null) {
+            return null;
+        }
+        $pages = [[]];
+        foreach ((array) ($form['fields'] ?? []) as $f) {
+            if (($f['type'] ?? '') === 'page') {
+                $pages[] = [];
+            } else {
+                $pages[array_key_last($pages)][] = self::describeField($f);
+            }
+        }
+
+        return ['title' => (string) ($form['title'] ?? ''), 'pages' => $pages];
+    }
+
+    /**
+     * @param array<string, mixed> $f GF field
+     * @return array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}
+     */
+    private static function describeField(array $f): array
+    {
+        $type = (string) ($f['type'] ?? '');
+
+        return [
+            'id' => (string) $f['id'],
+            'label' => trim(strip_tags((string) ($f['label'] ?? ''))) ?: (string) $f['id'],
+            'required' => !empty($f['isRequired']),
+            // Empty: a GF field type the builder does not model (becomes a Plugin field).
+            'kind' => (string) (array_flip(self::TYPES)[$type] ?? ''),
+            'core' => self::core($f),
+            'type' => $type,
+        ];
     }
 
     private static function show(mixed $v): string
@@ -282,7 +339,9 @@ final class GfFormWriter implements FormWriter
             $field['dateFormat'] ??= 'ymd_dash';
         }
 
-        if (in_array($kind, ['select', 'radio', 'checkbox'], true)) {
+        // Choices unchanged: keep GF's own arrays (price, pre-selection, inputs) untouched.
+        $sameChoices = isset($field['choices']) && self::core($field)['field_choices_text'] === (string) ($values['field_choices_text'] ?? '');
+        if (in_array($kind, ['select', 'radio', 'checkbox'], true) && !$sameChoices) {
             $choices = [];
             $valued = false;
             foreach (preg_split('/\R/', (string) ($values['field_choices_text'] ?? '')) ?: [] as $line) {

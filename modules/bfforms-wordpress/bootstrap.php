@@ -33,7 +33,7 @@ return [
 
     'services' => [
         WpDefinitionStore::class => fn(): WpDefinitionStore => new WpDefinitionStore(),
-        AdminPage::class => fn(WpDefinitionStore $store): AdminPage => new AdminPage($store),
+        AdminPage::class => fn(WpDefinitionStore $store, FormWriter $writer): AdminPage => new AdminPage($store, $writer),
     ],
 
     'extend' => [

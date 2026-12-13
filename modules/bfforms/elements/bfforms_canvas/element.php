@@ -58,34 +58,13 @@ return [
                 $node->props['form_id'] = $result['id'];
                 $node->props['sync_overwritten'] = $result['overwritten'];
                 $unplaced = $result['unplaced'];
-                // "Place unplaced fields": plugin fields with no element become Form field elements
-                // in a new row at the end (ids and snapshot set, so the next sync sees them as synced).
+                // "Place unplaced fields": plugin fields with no element become elements in a new
+                // row at the end (Form field, or Plugin field for a kind the builder does not model).
                 if (!empty($node->props['adopt_unplaced'])) {
-                    $adopted = [];
-                    $left = [];
-                    foreach ($unplaced as $u) {
-                        if ($u['kind'] === '') {
-                            $left[] = $u;
-                            continue;
-                        }
-                        $field = new \stdClass();
-                        $field->type = Canvas::INPUT;
-                        $field->props = ['field_kind' => $u['kind'], 'field_id' => $u['id']] + $u['core'] + [Canvas::SNAPSHOT => Canvas::encodeSnapshot($u['core'])];
-                        Canvas::autoName($field);
-                        $adopted[] = $field;
+                    if ($unplaced !== []) {
+                        $node->children[] = Canvas::row(...array_map(Canvas::element(...), $unplaced));
                     }
-                    if ($adopted !== []) {
-                        $column = new \stdClass();
-                        $column->type = 'column';
-                        $column->props = [];
-                        $column->children = $adopted;
-                        $row = new \stdClass();
-                        $row->type = 'row';
-                        $row->props = [];
-                        $row->children = [$column];
-                        $node->children[] = $row;
-                    }
-                    $unplaced = $left;
+                    $unplaced = [];
                     unset($node->props['adopt_unplaced']);
                 }
                 $node->props['sync_unplaced'] = $unplaced;
@@ -133,7 +112,7 @@ return [
         'adopt_unplaced' => [
             'type' => 'checkbox',
             'text' => 'On the next save, add the fields that exist only in Gravity Forms to this layout',
-            'description' => 'They are added in a new row at the end. Fields of a type the builder does not design yet stay listed.',
+            'description' => 'They are added in a new row at the end. A field of a type the builder does not design becomes a Plugin field: it keeps its place, and is edited in Gravity Forms.',
         ],
         'label_layout' => [
             'label' => 'Labels',

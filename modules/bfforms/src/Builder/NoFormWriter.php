@@ -22,6 +22,16 @@ final class NoFormWriter implements FormWriter
         return null;
     }
 
+    public function forms(): array
+    {
+        return [];
+    }
+
+    public function describe(string $formId): ?array
+    {
+        return null;
+    }
+
     public function editUrl(string $formId): string
     {
         return '';
