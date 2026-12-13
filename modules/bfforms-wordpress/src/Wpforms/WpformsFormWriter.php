@@ -160,7 +160,7 @@ final class WpformsFormWriter implements FormWriter
             $kind = (string) ($props['field_kind'] ?? 'text');
             $type = self::TYPES[$kind] ?? 'text';
             $wfId = (string) ($props['field_id'] ?? '');
-            $current = isset($existing[$wfId]) && ($existing[$wfId]['type'] ?? '') === $type ? $existing[$wfId] : null;
+            $current = isset($existing[$wfId]) && self::fits($existing[$wfId], $type) ? $existing[$wfId] : null;
             $merged = Canvas::merge($props, $current !== null ? self::core($current) : []);
             $values = $merged['values'];
             foreach ($merged['conflicts'] as $key => $pair) {
@@ -407,9 +407,30 @@ final class WpformsFormWriter implements FormWriter
         ];
     }
 
+    /**
+     * The WPForms field can hold the element's kind as it is: same type, or a Name field in
+     * WPForms' "simple" format (one input) under a Text element.
+     *
+     * @param array<string, mixed> $f
+     */
+    private static function fits(array $f, string $type): bool
+    {
+        return ($f['type'] ?? '') === $type || ($type === 'text' && self::simpleName($f));
+    }
+
+    /** @param array<string, mixed> $f */
+    private static function simpleName(array $f): bool
+    {
+        return ($f['type'] ?? '') === 'name' && (string) ($f['format'] ?? '') === 'simple';
+    }
+
     /** @param array<string, mixed> $f */
     private static function kindOf(array $f): string
     {
+        if (self::simpleName($f)) {
+            // One input: a Text element; the WPForms field stays a Name field.
+            return 'text';
+        }
         $type = (string) ($f['type'] ?? '');
         $kind = (string) (array_flip(self::TYPES)[$type] ?? '');
         $choices = is_array($f['choices'] ?? null) ? $f['choices'] : [];
@@ -452,7 +473,8 @@ final class WpformsFormWriter implements FormWriter
         return [
             'label' => $type === 'gdpr-checkbox' ? (string) (reset($choices)['label'] ?? $f['label'] ?? '') : (string) ($f['label'] ?? ''),
             'field_required' => self::required($f),
-            'field_placeholder' => in_array($type, ['text', 'email', 'phone', 'url', 'textarea', 'number', 'select'], true) ? (string) ($f['placeholder'] ?? '') : '',
+            'field_placeholder' => self::simpleName($f) ? (string) ($f['simple_placeholder'] ?? '')
+                : (in_array($type, ['text', 'email', 'phone', 'url', 'textarea', 'number', 'select'], true) ? (string) ($f['placeholder'] ?? '') : ''),
             'field_choices_text' => implode("\n", $lines),
             'field_default' => $type === 'hidden' ? (string) ($f['default_value'] ?? '') : '',
             'field_accept_text' => $file ? self::extensions((string) ($f['extensions'] ?? '')) : '',
@@ -515,6 +537,11 @@ final class WpformsFormWriter implements FormWriter
                 $field['style'] ??= 'classic';
                 $field['max_file_number'] = '1';
             }
+
+            return $field;
+        }
+        if (self::simpleName($field)) {
+            $field['simple_placeholder'] = (string) ($values['field_placeholder'] ?? '');
 
             return $field;
         }

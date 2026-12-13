@@ -250,7 +250,7 @@ it('describes a WPForms form by page, with fields it does not model as Plugin fi
 
     $pages = (new WpformsFormWriter($wpf))->describe('7')['pages'];
 
-    expect(array_map(fn($p) => array_map(fn($f) => $f['id'] . '=' . $f['kind'], $p), $pages))->toBe([['1=', '2=email'], ['4=', '5=', '6=']])
+    expect(array_map(fn($p) => array_map(fn($f) => $f['id'] . '=' . $f['kind'], $p), $pages))->toBe([['1=text', '2=email'], ['4=', '5=', '6=']])
         ->and($pages[0][1]['required'])->toBeTrue();
 });
 
@@ -271,4 +271,21 @@ it('moves a Plugin field with its element and claims a form on import', function
         ->and(array_keys($wpf->forms[7]['data']['fields']))->toBe([8, 6])
         ->and($wpf->forms[7]['data']['fields']['6']['code'])->toBe('<b>hi</b>')
         ->and($native->props['plugin_type'])->toBe('html');
+});
+
+it('models a simple-format Name as a text input without changing its WPForms type', function () {
+    $wpf = fakeWpformsWriter([7 => ['id' => 7, 'title' => 'T', 'owner' => 'k', 'data' => ['field_id' => '2', 'fields' => [
+        '1' => ['id' => '1', 'type' => 'name', 'format' => 'simple', 'label' => 'Name', 'required' => '1', 'simple_placeholder' => 'Jane', 'css' => 'x'],
+    ]]]]);
+    $writer = new WpformsFormWriter($wpf);
+
+    expect($writer->read('7', '1'))->toMatchArray(['label' => 'Name', 'field_required' => true, 'field_placeholder' => 'Jane']);
+
+    $name = wpfwInput('text', ['label' => 'Full name', 'field_id' => '1', 'field_required' => true, 'field_placeholder' => 'Your name']);
+    $writer->sync('7', 'T', wpfwFields([$name]), 'k');
+    $f = $wpf->forms[7]['data']['fields']['1'];
+
+    expect($f)->toMatchArray(['type' => 'name', 'format' => 'simple', 'label' => 'Full name', 'required' => '1', 'simple_placeholder' => 'Your name', 'css' => 'x'])
+        ->and($f)->not->toHaveKey('placeholder')
+        ->and($writer->describe('7')['pages'][0][0]['kind'])->toBe('text');
 });
