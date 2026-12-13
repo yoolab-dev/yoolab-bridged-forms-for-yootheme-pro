@@ -10,7 +10,8 @@ namespace Bfforms\Submit;
  *
  * - the binding (provider + form id + element key): a visitor cannot point an element at
  *   another form or provider;
- * - the render time, for the minimum fill time check.
+ * - the render time, bound to that binding, for the minimum fill time and maximum age checks
+ *   (a stamp scraped from one form is useless on another).
  *
  * Only ids are signed, never plugin config. HMAC-SHA256 with the site secret.
  */
@@ -46,16 +47,21 @@ final class Signer
         return new Binding($provider, $formId, $key);
     }
 
-    public function signTime(int $timestamp): string
+    public function signTime(int $timestamp, Binding $binding): string
     {
-        return $this->sign('t', (string) $timestamp);
+        return $this->sign('t', json_encode([$timestamp, $binding->provider, $binding->formId, $binding->key], JSON_THROW_ON_ERROR));
     }
 
-    public function verifyTime(string $token): ?int
+    /** The signed time, or null when the token is forged or was issued for another binding. */
+    public function verifyTime(string $token, Binding $binding): ?int
     {
         $payload = $this->verify('t', $token);
+        $data = $payload !== null ? json_decode($payload, true) : null;
+        if (!is_array($data) || $data !== [$data[0] ?? null, $binding->provider, $binding->formId, $binding->key] || !is_int($data[0]) || $data[0] < 0) {
+            return null;
+        }
 
-        return $payload !== null && ctype_digit($payload) ? (int) $payload : null;
+        return $data[0];
     }
 
     private function sign(string $purpose, string $payload): string

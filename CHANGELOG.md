@@ -13,6 +13,16 @@ All notable changes to this project are documented here. The format follows
 - **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
   Joomla manifest, which showed no author before.
 
+### Security
+
+- **Render stamp:** the signed fill-time stamp is now bound to its form and expires after two days,
+  so a stamp scraped from one page no longer works on every form forever. Pages served from a cache
+  fetch a fresh stamp on first use; static-export submissions are exempt (they carry the export
+  time). Pages cached before the update show "sent too quickly" once and work after a reload.
+- **Rate limit:** IPv6 visitors are counted per /64 network. New `BFFORMS_TRUSTED_PROXIES`
+  (constant or environment variable) reads the visitor address behind a reverse proxy instead of
+  putting every visitor in the proxy's bucket.
+
 ## [0.1.0] - 2026-12-11
 
 First release.

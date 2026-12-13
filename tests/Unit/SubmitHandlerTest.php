@@ -48,7 +48,7 @@ function post(Signer $signer, array $overrides = [], string $formId = '556'): ar
 {
     return array_replace([
         '_bf_form' => $signer->signBinding(new Binding('cf7', $formId, 'key1')),
-        '_bf_t' => $signer->signTime(NOW - 10),
+        '_bf_t' => $signer->signTime(NOW - 10, new Binding('cf7', $formId, 'key1')),
         '_bf_hp' => '',
         'f' => [
             'your-name' => 'Ada',
@@ -136,11 +136,39 @@ it('rejects a forged, missing or foreign binding', function (array $overrides) {
 
 it('rejects submissions faster than the minimum fill time or without a valid stamp', function (?int $age) {
     [$handler, $source, $signer] = handlerFixture();
-    $stamp = $age === null ? 'forged.token' : $signer->signTime(NOW - $age);
+    $stamp = $age === null ? 'forged.token' : $signer->signTime(NOW - $age, new Binding('cf7', '556', 'key1'));
     $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW));
 
     expect($result->status)->toBe('error')->and($source->submitted)->toBeNull();
 })->with(['instant' => 0, 'two seconds' => 2, 'forged' => null]);
+
+it('refuses a stamp issued for another form', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $stamp = $signer->signTime(NOW - 10, new Binding('cf7', '999', 'key1'));
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW));
+
+    expect($result->status)->toBe('error')->and($source->submitted)->toBeNull();
+});
+
+it('refuses an expired stamp, except from the static export Worker', function (bool $forwarded, bool $replay, bool $accepted) {
+    [$handler, $source, $signer, $log] = handlerFixture();
+    $stamp = $signer->signTime(NOW - SubmitHandler::MAX_AGE_SECONDS - 1, new Binding('cf7', '556', 'key1'));
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, ['_bf_t' => $stamp]), '1.2.3.4', NOW, $replay, [], $forwarded));
+
+    expect($source->submitted !== null)->toBe($accepted)
+        ->and(in_array('bfforms.submit.expired', array_column(array_column($log->getArrayCopy(), 1), 'event'), true))->toBe(!$accepted);
+})->with([
+    'live visitor' => [false, false, false],
+    'forwarded' => [true, false, true],
+    'replay' => [false, true, true],
+]);
+
+it('counts IPv6 visitors by their /64 network', function () {
+    expect(SubmitHandler::network('2001:db8:1:2:aaaa::1'))->toBe('2001:db8:1:2::/64')
+        ->and(SubmitHandler::network('2001:db8:1:2:ffff:ffff:ffff:fffe'))->toBe('2001:db8:1:2::/64')
+        ->and(SubmitHandler::network('198.51.100.7'))->toBe('198.51.100.7')
+        ->and(SubmitHandler::network(''))->toBe('');
+});
 
 it('rate-limits per hashed IP and form, without storing the IP', function () {
     [$handler, $source, $signer, $log, $limiter] = handlerFixture(allow: false);

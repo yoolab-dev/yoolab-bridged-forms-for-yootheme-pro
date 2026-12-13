@@ -18,6 +18,7 @@ use Bfforms\Listener\LoadCustomizerScript;
 use Bfforms\Submit\FormRenderer;
 use Bfforms\Submit\NoRateLimit;
 use Bfforms\Submit\RateLimiter;
+use Bfforms\Forward\TrustedProxies;
 use Bfforms\Submit\Signer;
 use Bfforms\Submit\SubmitHandler;
 use YOOtheme\Builder;
@@ -32,6 +33,8 @@ return [
         ['post', '/bfforms/schema', AdminController::class . '@schema'],
         // Public: visitors submit here. Trust comes from the signed binding, not a session.
         ['post', '/bfforms/submit', SubmitController::class . '@submit', ['csrf' => false, 'allowed' => true]],
+        // Fresh render stamp for pages served from a cache (bfforms.js derives it from the action).
+        ['get', '/bfforms/stamp', SubmitController::class . '@stamp', ['csrf' => false, 'allowed' => true]],
     ],
 
     'events' => [
@@ -59,7 +62,7 @@ return [
         SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...)),
 
         AdminController::class => fn(FormCatalog $catalog): AdminController => new AdminController($catalog),
-        SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust): SubmitController => new SubmitController($handler, $trust, Log::write(...)),
+        SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust, Signer $signer): SubmitController => new SubmitController($handler, $trust, Log::write(...), $signer, TrustedProxies::fromEnvironment()),
         LoadCustomizerScript::class => fn(Metadata $metadata): LoadCustomizerScript => new LoadCustomizerScript($metadata),
     ],
 ];

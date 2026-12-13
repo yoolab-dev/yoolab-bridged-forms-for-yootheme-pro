@@ -86,6 +86,10 @@ function bind(form) {
         else if (outcome) showStatus(status, 'error', Object.hasOwn(FALLBACK, outcome) ? FALLBACK[outcome] : FALLBACK.error);
     }
 
+    // Pages served from a cache carry an old render stamp, which the server refuses after two
+    // days: on the first interaction, swap in a fresh one when the stamp is over an hour old.
+    form.addEventListener('focusin', () => refreshStamp(form), { once: true });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (button?.disabled) return;
@@ -125,4 +129,40 @@ function bind(form) {
     });
 }
 
-for (const form of document.querySelectorAll('form[data-bfforms="v1"]')) bind(form);
+const STAMP_MAX_AGE = 3600;
+
+/** Age in seconds of a signed `_bf_t` stamp (its payload is readable JSON: [time, …]). */
+export function stampAge(token, now = Date.now() / 1000) {
+    try {
+        const [time] = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+        return Number.isInteger(time) ? now - time : Infinity;
+    } catch {
+        return Infinity;
+    }
+}
+
+/** The stamp route next to the submit route; null for the static export's Worker action. */
+export function stampUrl(action) {
+    const url = action.replace(/bfforms(\/|%2F)submit/i, 'bfforms$1stamp');
+    return url === action ? null : url;
+}
+
+async function refreshStamp(form) {
+    const stamp = form.querySelector('input[name="_bf_t"]');
+    const binding = form.querySelector('input[name="_bf_form"]');
+    const url = stampUrl(form.action);
+    if (!stamp || !binding || !url || stampAge(stamp.value) < STAMP_MAX_AGE) return;
+    try {
+        const target = new URL(url, window.location.href);
+        target.searchParams.set('b', binding.value);
+        const response = await fetch(target, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const result = await response.json();
+        if (typeof result.stamp === 'string') stamp.value = result.stamp;
+    } catch {
+        // Keep the old stamp: the server answers with a clear "reload" message if it expired.
+    }
+}
+
+if (typeof document !== 'undefined') {
+    for (const form of document.querySelectorAll('form[data-bfforms="v1"]')) bind(form);
+}

@@ -24,13 +24,16 @@ final class SubmitInput
         // rate-limited the visitor on intake and stores no IP, so the limiter is skipped.
         public readonly bool $replay = false,
         public readonly array $files = [],
+        // Posted by the static-export Worker (verified forward secret): the page carries the
+        // export time, so the stamp's maximum age does not apply.
+        public readonly bool $forwarded = false,
     ) {}
 
     /**
      * @param array<mixed> $post
      * @param array<mixed> $files `$_FILES['f']` as PHP builds it
      */
-    public static function fromPost(array $post, string $clientIp, int $now, bool $replay = false, array $files = []): self
+    public static function fromPost(array $post, string $clientIp, int $now, bool $replay = false, array $files = [], bool $forwarded = false): self
     {
         $str = static fn(string $k): string => is_string($post[$k] ?? null) ? $post[$k] : '';
 
@@ -44,6 +47,7 @@ final class SubmitInput
             $now,
             $replay,
             UploadedFile::fromPhp($files),
+            $forwarded || $replay,
         );
     }
 }

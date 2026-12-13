@@ -19,6 +19,9 @@ final class SubmitHandler
 {
     public const MIN_FILL_SECONDS = 3;
 
+    /** Longest a render stamp stays valid (two days: covers a visitor who leaves a tab open). */
+    public const MAX_AGE_SECONDS = 172_800;
+
     public const MAX_VALUE_LENGTH = 65535;
 
     public const MAX_CHOICES = 200;
@@ -58,14 +61,21 @@ final class SubmitHandler
             return SubmitResult::sent();
         }
 
-        $renderedAt = $this->signer->verifyTime($input->timeToken);
+        $renderedAt = $this->signer->verifyTime($input->timeToken, $binding);
         if ($renderedAt === null || $input->now - $renderedAt < self::MIN_FILL_SECONDS) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.too_fast']);
 
             return SubmitResult::error('The form was sent too quickly. Wait a moment and try again.');
         }
+        // A stamp cannot be reused forever. Cached pages stay usable: bfforms.js fetches a fresh
+        // stamp when the page is old. Static pages carry the export time (forwarded: exempt).
+        if (!$input->forwarded && $input->now - $renderedAt > self::MAX_AGE_SECONDS) {
+            ($this->log)('info', $context + ['event' => 'bfforms.submit.expired']);
 
-        $bucket = hash('sha256', $input->clientIp . '|' . $binding->provider . '|' . $binding->formId);
+            return SubmitResult::error('This page has expired. Reload it and try again.');
+        }
+
+        $bucket = hash('sha256', self::network($input->clientIp) . '|' . $binding->provider . '|' . $binding->formId);
         if ($input->replay) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
         } elseif (!$this->limiter->hit($bucket)) {
@@ -96,6 +106,17 @@ final class SubmitHandler
         ($this->log)($result->status === SubmitResult::ERROR ? 'warning' : 'info', $context + ['event' => 'bfforms.submit', 'status' => $result->status]);
 
         return $result;
+    }
+
+    /**
+     * The address a rate-limit bucket counts: IPv4 as is, IPv6 by its /64 network (one
+     * subscriber usually holds a whole /64, so per-address buckets are free to rotate).
+     */
+    public static function network(string $ip): string
+    {
+        $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? inet_pton($ip) : false;
+
+        return $packed !== false ? inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64' : $ip;
     }
 
     /**
