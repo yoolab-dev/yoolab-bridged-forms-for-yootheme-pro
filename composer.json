@@ -2,7 +2,7 @@
     "name": "bfforms/bfforms",
     "description": "YOOtheme Pro form bridge: the builder renders the form with UIkit, an existing form plugin (Contact Form 7, Gravity Forms, Convert Forms…) processes it.",
     "type": "project",
-    "license": "GPL-2.0-or-later",
+    "license": "MIT",
     "require": {
         "php": ">=8.3"
     },

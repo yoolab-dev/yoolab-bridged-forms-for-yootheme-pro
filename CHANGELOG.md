@@ -8,8 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Licence:** MIT instead of GPL-2.0-or-later, for the source and both packages. Release 0.1.0
+  keeps its GPL-2.0-or-later grant.
 - **PHP 8.3 or newer** (was 8.1, end of life). WordPress shows it as "Requires PHP: 8.3"; the
-  Joomla package refuses to install on older PHP (new installer script).
+  Joomla package refuses to install on older PHP or on Joomla below 5.4 (new installer script).
+- **Joomla:** the plugin is a namespaced service-provider plugin (`services/provider.php`) instead
+  of the legacy `PlgSystemBfforms` class, which Joomla 7 removes; it loads after YOOtheme whatever
+  the plugin order. The manifest names an update server, and each build writes its update feed
+  (`bfforms-joomla-update.xml`, with the zip's SHA-512) to publish next to the release.
+- **WordPress:** the header declares `Update URI` (an unrelated plugin named `bfforms` on
+  WordPress.org can never be offered as an update), `Plugin URI` and `License URI`. Admin strings
+  are translatable (text domain `bfforms`).
+- Deleting the plugin on WordPress removes its technical data (definitions index, rate-limit
+  counters). Form definitions stay, since layouts may point to them, and so do the forms and
+  entries in the form plugin.
+- `SECURITY.md` names the plugin checks the bridge replaces with its own (WPForms, Convert Forms,
+  static exports).
 - Release zips are reproducible (file times from the commit, sorted entries) and come with
   `SHA256SUMS`.
 - **Element picker:** the Bridged Form element moved from "Basic" to its own **Yoolab** section, where

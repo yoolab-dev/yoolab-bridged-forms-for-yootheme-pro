@@ -13,15 +13,31 @@ unless you ask otherwise.
 ## Scope notes
 
 - **The form plugin stays in charge.** Validation, spam filters, nonces, mail and entries run in
-  the bound plugin (Contact Form 7, Gravity Forms, WPForms or Convert Forms). The bridge never switches one of its checks off; a way
-  to submit that skips a plugin check is a vulnerability.
+  the bound plugin (Contact Form 7, Gravity Forms, WPForms or Convert Forms). The bridge switches
+  off only the checks listed below, for its own call only, each replaced by one of ours; any other
+  way to submit that skips a plugin check is a vulnerability.
+  - **WPForms:** the admin-ajax-only rule for AJAX forms (the bridge is its own endpoint) and the
+    signed render time (WPForms' markup is not printed; our signed stamp and 3-second minimum
+    apply instead). A redirect confirmation becomes a message instead of `exit`.
+  - **Convert Forms:** honeypot v2 and time-to-submit read values its script adds after page load;
+    the bridge declares its own honeypot name and runs its own honeypot and minimum fill time.
+    Joomla's form token, which Convert Forms checks in a controller the bridge does not use, is
+    checked by the bridge on the token it printed.
+  - **Static exports:** the fill-time and maximum-age checks of the stamp do not apply to posts
+    forwarded or replayed by the exporter's Worker with the forward secret (the stamp is the
+    export's); Turnstile and the plugin's own checks carry the protection there.
 - **Public submit route** (`bfforms/submit`, no session CSRF by design):
   - the target form comes from a token signed with the site secret (HMAC-SHA256), so a visitor
     cannot retarget an element to another form or plugin;
   - only fields in the plugin's current schema, plus a fixed list of plugin token fields
     (nonce, captcha response), reach the plugin;
-  - honeypot, 3-second minimum fill time and a per-IP+form rate limit (IP stored only as a hash);
+  - honeypot, a signed render stamp bound to the form (3-second minimum fill time, 2-day maximum
+    age) and a per-IP+form rate limit (IP stored only as a hash, IPv6 per /64);
   - the no-JavaScript redirect only goes back to a same-origin `Referer`.
+- **Public stamp route** (`bfforms/stamp`, GET): returns a fresh render stamp for a signed binding
+  only, `Cache-Control: no-store`; it grants nothing beyond what the page already printed.
+- **Client address:** `X-Forwarded-For` is read only from proxies listed in
+  `BFFORMS_TRUSTED_PROXIES`, or with the exporter's forward secret.
 - **Builder routes** (`bfforms/forms`, `bfforms/schema`) require YOOtheme's CSRF header and, on
   WordPress, the `edit_theme_options` capability.
 - **Output:** every plugin value and message is escaped in PHP templates and inserted as text in

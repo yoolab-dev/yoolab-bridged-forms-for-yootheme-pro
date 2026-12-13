@@ -43,6 +43,10 @@ function update_post_meta(int $post_id, string $meta_key, mixed $meta_value, mix
 function delete_post_meta(int $post_id, string $meta_key, mixed $meta_value = ''): bool {}
 
 function __(string $text, string $domain = 'default'): string {}
+function esc_html__(string $text, string $domain = 'default'): string {}
+function esc_attr__(string $text, string $domain = 'default'): string {}
+/** @param array<string, mixed> $allowed */
+function wp_kses(string $content, array $allowed): string {}
 
 function wp_json_encode(mixed $value, int $flags = 0, int $depth = 512): string|false {}
 

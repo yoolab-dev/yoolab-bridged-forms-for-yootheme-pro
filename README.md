@@ -7,7 +7,7 @@ entries and add-ons stay the plugin's job.
 
 - **Status:** 0.1.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
-- **Licence:** GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
+- **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
 ## Install
 
@@ -73,7 +73,8 @@ YOOtheme Pro is commercial software and is not part of this repository; never co
 
 ## License
 
-GPL-2.0-or-later. See `LICENSE` and `NOTICE`.
+MIT (GPL-compatible, so it can be combined with WordPress and Joomla); see `LICENSE` and `NOTICE`.
+Release 0.1.0 was published under GPL-2.0-or-later and stays available under it.
 
 ---
 

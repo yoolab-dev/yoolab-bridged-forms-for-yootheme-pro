@@ -1,5 +1,7 @@
 <?php
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /**
  * Form field (PoC): maps the element's props onto the bridged field template, so builder-first
  * fields render exactly like synced ones (same names f[<id>], error containers, UIkit classes).

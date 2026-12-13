@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds installable packages into dist/: bfforms-wordpress-<version>.zip,
-# bfforms-joomla-<version>.zip and, with target "all", SHA256SUMS. Replaces the Starter Plugin's
+# bfforms-joomla-<version>.zip, the Joomla update feed bfforms-joomla-update.xml and, with target
+# "all", SHA256SUMS. Replaces the Starter Plugin's
 # Taskfile (no go-task needed).
 # Reproducible: dates and file times come from the last commit and entries are sorted, so the
 # same commit gives the same zip bytes.
@@ -63,12 +64,47 @@ stage() {
     echo "build: $zip"
 }
 
+# update_xml: the Joomla update feed for this version (manifest <updateservers>). Published as a
+# release asset, so ".../releases/latest/download/bfforms-joomla-update.xml" always names the newest.
+# The minimums match build/joomla/script.php.
+update_xml() {
+    local zip="bfforms-joomla-$version.zip"
+    local sha
+    sha="$(sha512sum "$dist/$zip" | cut -d' ' -f1)"
+    cat > "$dist/bfforms-joomla-update.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<updates>
+    <update>
+        <name>System - Bridged Forms for YOOtheme Pro</name>
+        <description>Bridged Forms for YOOtheme Pro $version</description>
+        <element>bfforms</element>
+        <type>plugin</type>
+        <folder>system</folder>
+        <client>site</client>
+        <version>$version</version>
+        <infourl title="Release notes">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/tag/v$version</infourl>
+        <downloads>
+            <downloadurl type="full" format="zip">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
+        </downloads>
+        <sha512>$sha</sha512>
+        <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
+        <php_minimum>8.3</php_minimum>
+    </update>
+</updates>
+XML
+    echo "build: $dist/bfforms-joomla-update.xml"
+}
+
 case "$target" in
     wordpress) stage wordpress bfforms bfforms-wordpress ;;
-    joomla) stage joomla bfforms bfforms-joomla ;;
+    joomla)
+        stage joomla bfforms bfforms-joomla
+        update_xml
+        ;;
     all)
         stage wordpress bfforms bfforms-wordpress
         stage joomla bfforms bfforms-joomla
+        update_xml
         (cd "$dist" && sha256sum bfforms-*-"$version".zip > SHA256SUMS)
         echo "build: $dist/SHA256SUMS"
         ;;

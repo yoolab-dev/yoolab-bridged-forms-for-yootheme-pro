@@ -1,5 +1,7 @@
 <?php
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /**
  * @var array<string, mixed> $props
  * @var array<string, mixed> $attrs

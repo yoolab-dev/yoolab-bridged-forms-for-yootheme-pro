@@ -1,5 +1,7 @@
 <?php
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /**
  * Builder-first form (PoC): a <form> around the canvas' own layout. Field elements inside read
  * this form's settings through Canvas::current() (they sit rows and columns deep, where render

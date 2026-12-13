@@ -1,5 +1,7 @@
 <?php
 
+defined('ABSPATH') || defined('_JEXEC') || exit();
+
 /**
  * Renders one bound field with UIkit form classes. Every value that reaches the page goes
  * through $this->e() or HtmlElement::attrs (both htmlspecialchars).

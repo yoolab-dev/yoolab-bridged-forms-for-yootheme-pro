@@ -7,11 +7,19 @@
     <version>{{VERSION}}</version>
     <description>Design forms in the YOOtheme Pro builder; an existing form extension keeps processing them.</description>
     <creationDate>{{DATE}}</creationDate>
-    <license>GPL-2.0-or-later</license>
+    <license>MIT</license>
+    <namespace path="src">Joomla\Plugin\System\Bfforms</namespace>
     <scriptfile>script.php</scriptfile>
     <files>
-        <filename plugin="bfforms">bfforms.php</filename>
+        <folder plugin="bfforms">services</folder>
+        <folder>src</folder>
         <folder>modules</folder>
         <folder>vendor</folder>
+        <filename>script.php</filename>
+        <filename>LICENSE</filename>
+        <filename>NOTICE</filename>
     </files>
+    <updateservers>
+        <server type="extension" name="Bridged Forms for YOOtheme Pro">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/latest/download/bfforms-joomla-update.xml</server>
+    </updateservers>
 </extension>
