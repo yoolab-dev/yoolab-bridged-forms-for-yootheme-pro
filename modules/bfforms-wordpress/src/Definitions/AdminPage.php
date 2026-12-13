@@ -9,7 +9,7 @@ use Bfforms\Log;
 
 /**
  * Appearance → Forms: the shared form definitions (spec §7.1). Lists each form with its plugin
- * form (Gravity Forms or Contact Form 7) and the pages that place it; creates a form in a chosen
+ * form (Gravity Forms, Contact Form 7 or WPForms) and the pages that place it; creates a form in a chosen
  * plugin, or imports a plugin form, and opens it in the builder.
  */
 final class AdminPage
@@ -105,7 +105,7 @@ final class AdminPage
     {
         echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__('Forms', 'bfforms') . '</h1>';
         echo '<p>' . wp_kses(
-            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms or Contact Form 7); entries, mail and notifications stay in that plugin.', 'bfforms'),
+            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms, Contact Form 7 or WPForms); entries, mail and notifications stay in that plugin.', 'bfforms'),
             ['strong' => []],
         ) . '</p>';
 
@@ -125,7 +125,7 @@ final class AdminPage
         }
         submit_button(__('New form', 'bfforms'), 'primary', 'submit', false);
         if ($active === []) {
-            echo '<p class="description">' . esc_html__('Activate Gravity Forms or Contact Form 7 to save forms designed here.', 'bfforms') . '</p>';
+            echo '<p class="description">' . esc_html__('Activate Gravity Forms, Contact Form 7 or WPForms to save forms designed here.', 'bfforms') . '</p>';
         }
         echo '</form>';
 
