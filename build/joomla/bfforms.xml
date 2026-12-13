@@ -8,6 +8,7 @@
     <description>Design forms in the YOOtheme Pro builder; an existing form extension keeps processing them.</description>
     <creationDate>{{DATE}}</creationDate>
     <license>GPL-2.0-or-later</license>
+    <scriptfile>script.php</scriptfile>
     <files>
         <filename plugin="bfforms">bfforms.php</filename>
         <folder>modules</folder>

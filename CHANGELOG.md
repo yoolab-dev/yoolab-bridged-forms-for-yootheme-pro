@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **PHP 8.3 or newer** (was 8.1, end of life). WordPress shows it as "Requires PHP: 8.3"; the
+  Joomla package refuses to install on older PHP (new installer script).
+- Release zips are reproducible (file times from the commit, sorted entries) and come with
+  `SHA256SUMS`.
 - **Element picker:** the Bridged Form element moved from "Basic" to its own **Yoolab** section, where
   all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
 - **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the

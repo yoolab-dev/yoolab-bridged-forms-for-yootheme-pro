@@ -58,7 +58,7 @@ stubs/                       signatures of YOOtheme / Joomla / form plugin class
 
 ## Develop
 
-Requires PHP ≥ 8.1 and Composer.
+Requires PHP ≥ 8.3 and Composer.
 
 ```bash
 composer install
@@ -74,3 +74,8 @@ YOOtheme Pro is commercial software and is not part of this repository; never co
 ## License
 
 GPL-2.0-or-later. See `LICENSE` and `NOTICE`.
+
+---
+
+Independent project, not affiliated with or endorsed by YOOtheme GmbH. YOOtheme and YOOtheme Pro
+are trademarks of YOOtheme GmbH.

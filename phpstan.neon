@@ -1,5 +1,7 @@
 parameters:
     level: 8
+    # The PHP floor (composer's platform is the CI PHP, 8.4.x): newer syntax fails the analysis.
+    phpVersion: 80300
     paths:
         - modules/bfforms/src
         - modules/bfforms-wordpress/src
