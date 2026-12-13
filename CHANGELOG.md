@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+Upgrading from 0.1.0 keeps every Bridged Form element, its binding and settings. Pages cached
+before the update may answer "sent too quickly" once (see Security).
+
+### Added
+
+- **Design forms in the builder (Gravity Forms):** a **Form** element whose rows, columns and
+  **Form field** elements become a Gravity Forms form on save, kept in step on every save (field
+  ids kept, unmodelled Gravity Forms settings untouched). **Page break** makes it multi-page; the
+  conditional logic set in Gravity Forms runs in the browser too.
+- **Shared form definitions:** *Appearance → Forms* lists each form with its Gravity Forms form and
+  the pages that place it; create a form there, or import an existing Gravity Forms form. Place it
+  anywhere with the **Saved form** element.
+- **Two-way sync rules:** the builder wins when a field changed in both places, with a notice of the
+  replaced value; fields deleted in the builder are listed as unplaced, with *Place* to bring them
+  back; a Gravity Forms setting the builder cannot show keeps a **Plugin field** placeholder.
+- **Convert** button on the 0.1.0 Bridged Form element: imports its Gravity Forms form as a design.
+- Writing to a Gravity Forms form needs Gravity Forms' own create/edit capability, and a form
+  belongs to the one design that created or imported it (another layout cannot overwrite it).
+- Front-end scripts carry a content hash in `?ver=`, so a cache never serves an old copy.
+
 ### Changed
 
 - **Licence:** MIT instead of GPL-2.0-or-later, for the source and both packages. Release 0.1.0
@@ -46,6 +68,12 @@ All notable changes to this project are documented here. The format follows
   check) before it is written to WPForms' tmp folder; staged files are removed even after a fatal.
 - **Rate limit (WordPress):** counted atomically, so parallel posts cannot pass the limit. Joomla
   logs a warning when its cache cannot hold the counter (the limit is then off).
+- **Rate limit on dual-stack servers:** an IPv4 visitor reported as an IPv4-mapped IPv6 address
+  (`::ffff:a.b.c.d`) is counted by its own address; before, all of them shared one bucket, so one
+  visitor could block a form for every IPv4 visitor. Trusted proxies match such addresses too.
+- **Import:** *Appearance → Forms* lists Gravity Forms forms for import only to users who may edit
+  them, and an import that fails leaves no form owned by a design that does not exist.
+- Builder style and size settings are printed only from their allowed values.
 
 ## [0.1.0] - 2026-12-11
 

@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.1.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0.
+- **Status:** 0.2.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.53 or newer), PHP 8.3 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -16,6 +16,37 @@ entries and add-ons stay the plugin's job.
    Extensions*, then enable *System - Bridged Forms for YOOtheme Pro*.
 3. In the YOOtheme builder, add a **Bridged Form** element, pick a form of your form plugin and
    click **Sync fields**. Each field becomes a child element you can resize and relabel.
+
+## Design a form in the builder (Gravity Forms, WordPress)
+
+New in 0.2.0: build the whole form in YOOtheme, the way you lay out a page, and let the plugin
+create and keep its Gravity Forms form in step. The layout belongs to YOOtheme; behaviour you set
+in Gravity Forms (notifications, confirmations, feeds, extra field settings) stays there.
+
+1. *Appearance → Forms*: **New form** opens an empty form in the builder; **Import** turns an
+   existing Gravity Forms form into a design (one element per field, by page).
+2. In the builder, the **Form** element holds rows, columns and any builder element. Add
+   **Form field** elements for the inputs (Text, Email, Phone, Website, Paragraph, Number,
+   Drop-down, Radio buttons, Checkboxes, Consent, Date, Name, File upload, Hidden) and **Page
+   break** for a multi-page form. Every Yoolab element is grouped in the picker's *Yoolab* section.
+3. Save the layout: the Gravity Forms form is created on the first save and updated on every save
+   (labels, required, choices, placeholders, order, pages). Field ids are kept, so entries and
+   feeds stay attached. Settings the builder does not model are left untouched.
+4. Place the same form on any page with the **Saved form** element.
+
+Two-way rules: a field edited in both places keeps the builder's value and the builder shows which
+Gravity Forms value it replaced. A field deleted in the builder stays in Gravity Forms and is listed
+as *unplaced*; *Place* puts a Gravity Forms field back on the canvas. Conditional logic set in
+Gravity Forms runs in the browser too (show/hide, all/any, is/is not/greater/less/contains…), and
+Gravity Forms applies it again on submit. Only the user who may edit Gravity Forms forms can make a
+layout write to one, and a form belongs to the one design that created or imported it.
+
+An old **Bridged Form** element (0.1.0) has a **Convert** button that imports its Gravity Forms form
+as a design; swap the element for a Saved form when you are ready (nothing is rewritten for you).
+
+| Works | Not yet |
+|---|---|
+| Gravity Forms 3.x; multi-page; conditional logic; file, name, consent and hidden fields; static export (forward, queue, replay) | Contact Form 7, WPForms and Convert Forms (use the Bridged Form element); Joomla |
 
 Choose *Bridge* mode (the builder renders the fields) or *Embed* mode (the plugin's own markup,
 restyled with UIkit) per element. A form with a field the bridge cannot render is shown with the
@@ -38,7 +69,7 @@ reason, and works in Embed mode.
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
 
-Tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + CF7 6.2.6, Gravity Forms 3.2.2 and WPForms Pro 2.0.5.3, and on Joomla 6.2.2 + Convert Forms 5.2.7 Free; the static export (forward, queue and replay) was run end to end with all four.
+0.2.0 was tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + Gravity Forms 3.2.2 (builder-first forms: design, sync, import, multi-page, conditional logic, submit; clean install, uninstall and upgrade from 0.1.0) and on Joomla 6.2.2 (clean install, upgrade from 0.1.0, uninstall); the static export of builder-first forms (forward, queue and replay) was run end to end. 0.1.0 was tested with CF7 6.2.6, WPForms Pro 2.0.5.3 and Convert Forms 5.2.7 Free, whose adapters did not change in behaviour.
 
 Front-end events bubble from the `<form>`: `bfforms:sent` (`detail.key`) and `bfforms:failed`
 (`detail.key`, `detail.status`). Use them in a Builder Popups "page event" trigger, analytics, etc.
@@ -63,7 +94,7 @@ Requires PHP ≥ 8.3 and Composer.
 ```bash
 composer install
 composer check            # pint --test, phpstan (level 8), pest
-bin/build.sh all 0.1.0    # dist/bfforms-{wordpress,joomla}-0.1.0.zip
+bin/build.sh all 0.2.0    # dist/bfforms-{wordpress,joomla}-0.2.0.zip, the Joomla update feed, SHA256SUMS
 ```
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header
