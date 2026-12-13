@@ -49,6 +49,8 @@ return [
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
         // Builder-first forms (PoC): stored in Gravity Forms.
         FormWriter::class => fn(): FormWriter => new GfFormWriter(new WpGfFormGateway()),
-        DefinitionStore::class => fn(): DefinitionStore => new WpDefinitionStore(),
+        // The same instance as WpDefinitionStore, so per-request lookups are shared with the admin
+        // page (an extender's first argument is the service it replaces, not a dependency).
+        DefinitionStore::class => fn(): DefinitionStore => \YOOtheme\app(WpDefinitionStore::class),
     ],
 ];

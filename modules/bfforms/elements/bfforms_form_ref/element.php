@@ -13,10 +13,12 @@ use Bfforms\Builder\DefinitionStore;
  * as this node's child while the page renders (preload, render context only: never written into
  * the page on save, never shown in the page's builder tree). Same pattern as the Global Block PoC.
  */
-$store = \YOOtheme\app(DefinitionStore::class);
 $options = ['Pick a form' => ''];
-foreach ($store->all() as ['id' => $id, 'title' => $title]) {
-    $options["{$title} (#{$id})"] = $id;
+// The picker list is only needed in the customizer; element.php also loads on visitor requests.
+if (\YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
+    foreach (\YOOtheme\app(DefinitionStore::class)->all() as ['id' => $id, 'title' => $title]) {
+        $options["{$title} (#{$id})"] = $id;
+    }
 }
 
 return [

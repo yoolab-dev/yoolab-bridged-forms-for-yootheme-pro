@@ -42,6 +42,19 @@ it('starts the next page at a row holding a break, keeping the rest of that row 
         ->toBe([['A', 1], ['B', 2], ['C', 2], ['D', 2]]);
 });
 
+it('lists the definitions a layout places', function () {
+    $layout = node('layout', [], [
+        node('section', [], [node('row', [], [node('column', [], [
+            node('bfforms_form_ref', ['definition' => '12']),
+            node('bfforms_form_ref', ['definition' => '']),
+            node('headline', ['definition' => '99']),
+        ])])]),
+        (object) ['type' => 'bfforms_form_ref', 'props' => (object) ['definition' => '7']],
+    ]);
+
+    expect(Canvas::references($layout))->toBe(['12', '7']);
+});
+
 it('finds the nearest Form among the ancestors', function () {
     $form = node('bfforms_canvas', ['form_id' => '7']);
 

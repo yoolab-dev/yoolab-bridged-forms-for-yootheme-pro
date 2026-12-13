@@ -125,6 +125,29 @@ final class Canvas
     }
 
     /**
+     * Definition ids placed by the Saved form elements of a layout, in document order.
+     *
+     * @return list<string>
+     */
+    public static function references(object $node): array
+    {
+        $out = [];
+        if (($node->type ?? '') === self::REF) {
+            $id = (string) (((array) ($node->props ?? []))['definition'] ?? '');
+            if ($id !== '') {
+                $out[] = $id;
+            }
+        }
+        foreach ((array) ($node->children ?? []) as $child) {
+            if (is_object($child)) {
+                array_push($out, ...self::references($child));
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Names a field element after its label in the builder tree (the tree shows `node.name`, else
      * the type title). A name the editor typed is never replaced: only an empty one, or the one this
      * method set before (remembered in `_bf_autoname`).

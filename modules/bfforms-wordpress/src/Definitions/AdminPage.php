@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Definitions;
 
-use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 use Bfforms\Log;
 
@@ -126,12 +125,14 @@ final class AdminPage
             return;
         }
 
+        $placements = $this->store->placements();
+        $formIds = $this->store->formIds();
         echo '<table class="widefat striped"><thead><tr><th>Form</th><th>Gravity Forms</th><th>Placed on</th><th></th></tr></thead><tbody>';
         foreach ($all as ['id' => $id, 'title' => $title]) {
-            $gfId = $this->gfFormId($id);
+            $gfId = $formIds[$id] ?? '';
             $pages = array_map(
                 static fn(\WP_Post $p): string => '<a href="' . esc_url((string) get_permalink($p)) . '">' . esc_html($p->post_title !== '' ? $p->post_title : '#' . $p->ID) . '</a>',
-                $this->store->usedBy($id),
+                $placements[$id] ?? [],
             );
             $gf = $gfId !== ''
                 ? '<a href="' . esc_url(admin_url('admin.php?page=gf_edit_forms&id=' . rawurlencode($gfId))) . '">#' . esc_html($gfId) . '</a>'
@@ -142,15 +143,6 @@ final class AdminPage
                 . esc_url((string) $this->store->editUrl($id, $this->url())) . '">Edit in builder</a></td></tr>';
         }
         echo '</tbody></table></div>';
-    }
-
-    private function gfFormId(string $id): string
-    {
-        $json = $this->store->layout($id);
-        $layout = $json !== null ? json_decode($json) : null;
-        $canvas = is_object($layout) ? Canvas::find($layout) : null;
-
-        return (string) ($canvas->props->form_id ?? '');
     }
 
     private function url(): string

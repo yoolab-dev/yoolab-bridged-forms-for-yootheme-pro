@@ -17,6 +17,18 @@ final class WpDefinitionStore implements DefinitionStore
 {
     public const TYPE = 'bfforms_form';
 
+    /** Post meta holding the plugin form id a definition designs (indexed on save). */
+    public const FORM_META = '_bfforms_form_id';
+
+    /** Option set once every definition saved before the index existed has been indexed. */
+    private const INDEXED = 'bfforms_definitions_indexed';
+
+    /** @var list<array{id: string, title: string}>|null */
+    private ?array $all = null;
+
+    /** @var array<string, string>|null definition id => plugin form id */
+    private ?array $formIds = null;
+
     /** Registered on `init`: private, never in menus, search, feeds or sitemaps. */
     public static function register(): void
     {
@@ -36,16 +48,50 @@ final class WpDefinitionStore implements DefinitionStore
             'map_meta_cap' => true,
             'supports' => ['title', 'editor', 'revisions'],
         ]);
+        // Every save (YOOtheme's builder saves through wp_update_post) refreshes the form id index.
+        add_action('save_post_' . self::TYPE, [self::class, 'index']);
+    }
+
+    /** Stores the plugin form id the definition's canvas syncs into (removed when it has none). */
+    public static function index(int $postId): void
+    {
+        $post = get_post($postId);
+        if (!$post instanceof \WP_Post || $post->post_type !== self::TYPE) {
+            return;
+        }
+        $formId = self::formIdOf($post->post_content);
+        if ($formId !== '') {
+            update_post_meta($postId, self::FORM_META, $formId);
+        } else {
+            delete_post_meta($postId, self::FORM_META);
+        }
+    }
+
+    /** Plugin form id of the Form canvas in a stored layout ('' when none). */
+    private static function formIdOf(string $content): string
+    {
+        $layout = preg_match('/<!--\s*(\{.*\})\s*-->/s', $content, $m) ? json_decode($m[1]) : null;
+        $canvas = is_object($layout) ? Canvas::find($layout) : null;
+
+        return (string) ($canvas->props->form_id ?? '');
     }
 
     public function all(): array
     {
-        $out = [];
-        foreach (get_posts(['post_type' => self::TYPE, 'post_status' => ['private', 'publish', 'draft'], 'numberposts' => 200, 'orderby' => 'date', 'order' => 'DESC']) as $post) {
-            $out[] = ['id' => (string) $post->ID, 'title' => $post->post_title !== '' ? $post->post_title : '#' . $post->ID];
+        if ($this->all === null) {
+            global $wpdb;
+            // Ids and titles only: no post content, meta or term caches.
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('private', 'publish', 'draft') ORDER BY post_date DESC, ID DESC",
+                self::TYPE,
+            ));
+            $this->all = [];
+            foreach ((array) $rows as $row) {
+                $this->all[] = ['id' => (string) $row->ID, 'title' => (string) $row->post_title !== '' ? (string) $row->post_title : '#' . $row->ID];
+            }
         }
 
-        return $out;
+        return $this->all;
     }
 
     public function layout(string $id): ?string
@@ -149,36 +195,74 @@ final class WpDefinitionStore implements DefinitionStore
      */
     public function linked(): array
     {
+        // Oldest first, so the newest wins if two definitions ever point at one form.
         $out = [];
-        foreach ($this->all() as ['id' => $id]) {
-            $json = $this->layout($id);
-            $layout = $json !== null ? json_decode($json) : null;
-            $canvas = is_object($layout) ? Canvas::find($layout) : null;
-            $formId = (string) ($canvas->props->form_id ?? '');
-            if ($formId !== '') {
-                $out[$formId] = $id;
-            }
+        foreach ($this->formIds() as $definition => $formId) {
+            $out[$formId] = (string) $definition;
         }
 
         return $out;
     }
 
     /**
-     * Pages and posts that place a definition (search in their builder layout).
+     * Plugin form id of every definition that has one.
      *
-     * @return list<\WP_Post>
+     * @return array<string, string> definition id => plugin form id, oldest definition first
      */
-    public function usedBy(string $id): array
+    public function formIds(): array
+    {
+        if ($this->formIds !== null) {
+            return $this->formIds;
+        }
+        if (!get_option(self::INDEXED)) {
+            // Definitions saved before the index existed: index them once.
+            foreach ($this->all() as ['id' => $id]) {
+                self::index((int) $id);
+            }
+            update_option(self::INDEXED, 1, false);
+        }
+        global $wpdb;
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT m.post_id, m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
+             WHERE m.meta_key = %s AND p.post_type = %s AND p.post_status IN ('private', 'publish', 'draft') ORDER BY p.post_date ASC, p.ID ASC",
+            self::FORM_META,
+            self::TYPE,
+        ));
+        $this->formIds = [];
+        foreach ((array) $rows as $row) {
+            $this->formIds[(string) $row->post_id] = (string) $row->meta_value;
+        }
+
+        return $this->formIds;
+    }
+
+    /**
+     * Pages and posts that place each definition, from one scan of the stored builder layouts.
+     *
+     * @return array<string, list<\WP_Post>> definition id => posts placing it
+     */
+    public function placements(): array
     {
         global $wpdb;
-        $like = '%' . $wpdb->esc_like('"definition":"' . $id . '"') . '%';
+        $like = '%' . $wpdb->esc_like('"type":"' . Canvas::REF . '"') . '%';
         $ids = $wpdb->get_col($wpdb->prepare(
             "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', %s) AND post_status <> 'trash' AND post_content LIKE %s",
             self::TYPE,
             $like,
         ));
+        $out = [];
+        foreach ($ids as $pid) {
+            $post = get_post((int) $pid);
+            $layout = $post instanceof \WP_Post && preg_match('/<!--\s*(\{.*\})\s*-->/s', $post->post_content, $m) ? json_decode($m[1]) : null;
+            if (!is_object($layout)) {
+                continue;
+            }
+            foreach (array_unique(Canvas::references($layout)) as $definition) {
+                $out[$definition][] = $post;
+            }
+        }
 
-        return array_values(array_filter(array_map(static fn($pid) => get_post((int) $pid), $ids)));
+        return $out;
     }
 
     public function find(string $id): ?\WP_Post
