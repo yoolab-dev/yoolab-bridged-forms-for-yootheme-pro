@@ -208,3 +208,25 @@ it('imports a dropdown date as a Plugin field', function () {
 
     expect($pages[0][1]['kind'])->toBe('');
 });
+
+it('converts a field in place when its kind changes in the builder', function () {
+    $form = richGfForm();
+    $form['fields'][2]['adminLabel'] = 'plan';
+    $form['fields'][2]['conditionalLogic'] = ['actionType' => 'show', 'logicType' => 'all', 'rules' => [['fieldId' => '2', 'operator' => 'is', 'value' => 'x']]];
+    $gf = fakeGf([1 => $form]);
+    $writer = new GfFormWriter($gf);
+    $fields = Canvas::fields(importedCanvas($writer, '1'));
+    $plan = array_values(array_filter($fields, fn($f) => ($f['node']->props['field_id'] ?? '') === '3'))[0]['node'];
+    $plan->props['field_kind'] = 'radio';
+
+    $result = $writer->sync('1', 'Rich', $fields, 'key-1');
+    $byId = array_column($gf->forms[1]['fields'], null, 'id');
+
+    expect(count($gf->forms[1]['fields']))->toBe(count($form['fields']))
+        ->and($byId[3]['type'])->toBe('radio')
+        ->and($byId[3]['adminLabel'])->toBe('plan')
+        ->and($byId[3]['conditionalLogic'])->toBe($form['fields'][2]['conditionalLogic'])
+        ->and($byId[3])->not->toHaveKey('placeholder')
+        ->and($plan->props['field_id'])->toBe('3')
+        ->and($result['unplaced'] ?? [])->toBe([]);
+});

@@ -19,6 +19,11 @@ final class GfFormWriter implements FormWriter
     public const MIN_VERSION = '3.0';
 
     /** Element field kind → GF field type. */
+    /** GF field settings that mean the same for every field type (kept when the kind changes). */
+    private const GENERIC = ['adminLabel' => 1, 'description' => 1, 'descriptionPlacement' => 1, 'labelPlacement' => 1,
+        'cssClass' => 1, 'visibility' => 1, 'conditionalLogic' => 1, 'errorMessage' => 1, 'inputName' => 1,
+        'allowsPrepopulate' => 1, 'noDuplicates' => 1, 'personalDataExport' => 1, 'personalDataErase' => 1];
+
     private const TYPES = [
         'text' => 'text',
         'email' => 'email',
@@ -141,6 +146,12 @@ final class GfFormWriter implements FormWriter
             $values = $merged['values'];
             foreach ($merged['conflicts'] as $key => $pair) {
                 $overwritten[] = ['field' => (string) ($values['label'] ?? $gfId), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
+            }
+            if ($current === null && isset($existing[$gfId])) {
+                // Kind changed in the builder: convert the GF field in place, so it keeps its id
+                // (entries, merge tags, feeds and other fields' logic still point at it). Only
+                // settings that mean the same for any type survive; the rest is rebuilt.
+                $current = ['type' => $type, 'id' => (int) $gfId] + array_intersect_key($existing[$gfId], self::GENERIC);
             }
             if ($current === null) {
                 $current = ['type' => $type, 'id' => $nextId++];

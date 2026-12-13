@@ -1,6 +1,7 @@
 // Builder-first forms (PoC): one step at a time when a Form holds page breaks.
-// A step is the run of the Form's top-level rows between two rows that hold a page break
-// (the server counts pages the same way: Canvas::fields). Next checks the visible fields with
+// A top-level row holding a page break starts the next step; the rest of that row belongs to the
+// new step, several breaks in one row count once and a break in the first row is ignored (the server counts pages the same way:
+// Canvas::fields). Next checks the visible fields with
 // the browser's own validation; the plugin still validates every page on the final submit, and
 // the step holding its first error is shown again.
 
@@ -10,12 +11,11 @@ function setup(form) {
 
     const steps = [[]];
     for (const row of box.children) {
-        if (row.querySelector('[data-bfforms-break]')) {
-            row.hidden = true;
-            steps.push([]);
-        } else {
-            steps[steps.length - 1].push(row);
-        }
+        const breaks = row.querySelectorAll('[data-bfforms-break]');
+        breaks.forEach((el) => { el.hidden = true; });
+        // A break in the first row has no step before it.
+        if (breaks.length && row !== box.firstElementChild) steps.push([]);
+        steps[steps.length - 1].push(row);
     }
     if (steps.length < 2) return;
 

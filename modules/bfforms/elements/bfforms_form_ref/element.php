@@ -49,6 +49,8 @@ return [
             }
             // Page-level override of the success message.
             if (($node->props['message_success'] ?? '') !== '') {
+                // Stored props may be missing or decoded as an empty array.
+                $canvas->props = (object) ($canvas->props ?? []);
                 $canvas->props->message_success = $node->props['message_success'];
             }
             $node->children = [$canvas];

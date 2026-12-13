@@ -27,6 +27,21 @@ it('lists fields in document order with the page set by the breaks before them',
         ->toBe([['A', 1], ['B', 1], ['C', 2], ['D', 2]]);
 });
 
+it('starts the next page at a row holding a break, keeping the rest of that row on it', function () {
+    $canvas = node('bfforms_canvas', [], [
+        // A break in the first row has no page before it.
+        node('row', [], [node('column', [], [node('bfforms_pagebreak'), node('bfforms_input', ['label' => 'A'])])]),
+        // A field beside a break belongs to the new page; two breaks in one row count once.
+        node('row', [], [node('column', [], [node('bfforms_input', ['label' => 'B']), node('bfforms_pagebreak')]), node('column', [], [node('bfforms_pagebreak')])]),
+        node('row', [], [node('column', [], [node('bfforms_input', ['label' => 'C'])])]),
+        // A nested Form's break is its own.
+        node('row', [], [node('column', [], [node('bfforms_canvas', [], [node('bfforms_pagebreak')]), node('bfforms_native', ['label' => 'D'])])]),
+    ]);
+
+    expect(array_map(fn($f) => [$f['node']->props['label'], $f['page']], Canvas::fields($canvas)))
+        ->toBe([['A', 1], ['B', 2], ['C', 2], ['D', 2]]);
+});
+
 it('finds the nearest Form among the ancestors', function () {
     $form = node('bfforms_canvas', ['form_id' => '7']);
 

@@ -147,7 +147,11 @@ final class Canvas
     private static array $stack = [];
 
     /**
-     * Field elements of a canvas in document order, each with its page (1 + page breaks before it).
+     * Field elements of a canvas in document order, each with its page.
+     *
+     * A top-level row holding a page break starts the next page; the rest of that row belongs to
+     * the new page, several breaks in one row count once, and a break in the first row is ignored. bfforms-steps.js splits the steps
+     * by the same rule, so the browser never hides a field the plugin expects on another page.
      *
      * @return list<array{node: \stdClass, page: int}>
      */
@@ -161,18 +165,46 @@ final class Canvas
                     continue;
                 }
                 $type = $child->type ?? '';
-                if ($type === self::BREAK) {
-                    ++$page;
-                } elseif ($type === self::INPUT || $type === self::NATIVE) {
+                if ($type === self::INPUT || $type === self::NATIVE) {
                     $out[] = ['node' => $child, 'page' => $page];
-                } elseif ($type !== self::TYPE) {
+                } elseif ($type !== self::TYPE && $type !== self::BREAK) {
                     $walk($child);
                 }
             }
         };
-        $walk($canvas);
+        $first = true;
+        foreach ((array) ($canvas->children ?? []) as $row) {
+            if (!$row instanceof \stdClass) {
+                continue;
+            }
+            // A break in the first row has no page before it.
+            if (!$first && self::hasBreak($row)) {
+                ++$page;
+            }
+            $first = false;
+            $walk((object) ['children' => [$row]]);
+        }
 
         return $out;
+    }
+
+    /** Whether a node is or holds a page break (a nested Form's breaks are its own). */
+    private static function hasBreak(\stdClass $node): bool
+    {
+        $type = $node->type ?? '';
+        if ($type === self::BREAK) {
+            return true;
+        }
+        if ($type === self::TYPE) {
+            return false;
+        }
+        foreach ((array) ($node->children ?? []) as $child) {
+            if ($child instanceof \stdClass && self::hasBreak($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
