@@ -34,9 +34,9 @@ final class Canvas
      * Content of a new definition: one section, row and column holding an empty Form canvas, so
      * the builder opens ready to add fields.
      */
-    public static function starter(string $title): string
+    public static function starter(string $title, string $provider = ''): string
     {
-        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title], 'children' => []];
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title] + ($provider !== '' ? ['provider' => $provider] : []), 'children' => []];
         $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
             ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
         ]]]];
@@ -105,7 +105,7 @@ final class Canvas
      *
      * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
      */
-    public static function imported(string $title, string $formId, array $pages, string $formKey): string
+    public static function imported(string $title, string $provider, string $formId, array $pages, string $formKey): string
     {
         $rows = [];
         foreach ($pages as $i => $fields) {
@@ -119,7 +119,7 @@ final class Canvas
                 $rows[] = self::row(self::element($field));
             }
         }
-        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'form_id' => $formId, 'form_key' => $formKey], 'children' => $rows];
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'provider' => $provider, 'synced_provider' => $provider, 'form_id' => $formId, 'form_key' => $formKey], 'children' => $rows];
         $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
             ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
         ]]]];

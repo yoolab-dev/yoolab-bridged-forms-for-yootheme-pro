@@ -20,11 +20,11 @@ interface DefinitionStore
     public function editUrl(string $id, string $return = ''): ?string;
 
     /** Definition that designs a plugin form, or null (a form belongs to one definition only). */
-    public function definitionFor(string $formId): ?string;
+    public function definitionFor(string $provider, string $formId): ?string;
 
     /**
      * Signed URL that imports a plugin form as a definition (or reuses the one designing it) and
      * opens it in the builder, coming back to the current page's builder; null when unavailable.
      */
-    public function importUrl(string $formId): ?string;
+    public function importUrl(string $provider, string $formId): ?string;
 }

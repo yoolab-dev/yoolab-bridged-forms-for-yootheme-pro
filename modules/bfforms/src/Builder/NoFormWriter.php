@@ -61,4 +61,9 @@ final class NoFormWriter implements FormWriter
     {
         return '';
     }
+
+    public function entriesUrl(string $formId): string
+    {
+        return '';
+    }
 }

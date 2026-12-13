@@ -121,6 +121,13 @@ it('starts a definition with one empty Form canvas named like the form', functio
         ->and(Canvas::fields($canvas))->toBe([]);
 });
 
+it('starts a definition bound to the plugin picked on the Forms screen, or to none', function () {
+    $canvas = fn(string $content) => Canvas::find(json_decode(substr($content, 5, -4)));
+
+    expect($canvas(Canvas::starter('A', 'cf7'))->props->provider)->toBe('cf7')
+        ->and(isset($canvas(Canvas::starter('A'))->props->provider))->toBeFalse();
+});
+
 it('finds the first Form canvas of a layout, or none', function () {
     $first = node('bfforms_canvas', ['title' => 'A']);
     $layout = node('layout', [], [node('section', [], [node('row', [], [node('column', [], [node('text'), $first])])]), node('bfforms_canvas', ['title' => 'B'])]);
@@ -146,7 +153,7 @@ it('names a field after its label in the builder tree, never over a name the edi
 
 it('imports a plugin form as rows, page breaks between pages, unmodelled fields as Plugin fields', function () {
     $core = ['label' => 'Email', 'field_required' => true, 'field_placeholder' => '', 'field_choices_text' => '', 'field_default' => '', 'field_accept_text' => '', 'field_maxmb' => '', 'field_multiple' => false, 'field_maxfiles' => ''];
-    $content = Canvas::imported('Survey', '7', [
+    $content = Canvas::imported('Survey', 'cf7', '7', [
         [['id' => '1', 'label' => 'Email', 'required' => true, 'kind' => 'email', 'core' => $core, 'type' => 'email']],
         [['id' => '3', 'label' => 'Items', 'required' => true, 'kind' => '', 'core' => [], 'type' => 'list']],
     ], 'k1');
@@ -155,6 +162,9 @@ it('imports a plugin form as rows, page breaks between pages, unmodelled fields 
 
     expect($canvas->props->form_id)->toBe('7')
         ->and($canvas->props->form_key)->toBe('k1')
+        // Bound to the plugin it came from, as if already synced with it.
+        ->and($canvas->props->provider)->toBe('cf7')
+        ->and($canvas->props->synced_provider)->toBe('cf7')
         ->and(count($canvas->children))->toBe(3)
         ->and($canvas->children[1]->children[0]->children[0]->type)->toBe('bfforms_pagebreak')
         ->and(array_map(fn($f) => [$f['node']->type, $f['page']], $fields))->toBe([['bfforms_input', 1], ['bfforms_native', 2]])

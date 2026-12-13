@@ -53,11 +53,11 @@ return [
                 && \YOOtheme\app(\Bfforms\Builder\FormWriters::class)->has(\Bfforms\Builder\FormWriters::LEGACY)
                 && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
                 $store = \YOOtheme\app(\Bfforms\Builder\DefinitionStore::class);
-                $definition = $store->definitionFor($formId);
+                $definition = $store->definitionFor(\Bfforms\Builder\FormWriters::LEGACY, $formId);
                 $node->convert = [
                     'definition' => $definition,
                     'title' => $definition !== null ? (string) (array_column($store->all(), 'title', 'id')[$definition] ?? '') : '',
-                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl($formId),
+                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl(\Bfforms\Builder\FormWriters::LEGACY, $formId),
                 ];
             }
 

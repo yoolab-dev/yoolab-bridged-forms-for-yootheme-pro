@@ -23,6 +23,35 @@ final class FormWriters
         }
     }
 
+    /**
+     * Reference to one plugin form, unique across plugins (`gf:5`, `cf7:1337`): two plugins may
+     * both have a form #5.
+     */
+    public static function ref(string $provider, string $formId): string
+    {
+        return $provider . ':' . $formId;
+    }
+
+    /**
+     * Inverse of ref(). A bare id is a Gravity Forms form (indexed before 0.3.0).
+     *
+     * @return array{0: string, 1: string} provider, form id
+     */
+    public static function parseRef(string $ref): array
+    {
+        if (preg_match('/^([a-z0-9]+):(.+)$/', $ref, $m)) {
+            return [$m[1], $m[2]];
+        }
+
+        return [self::LEGACY, $ref];
+    }
+
+    /** @return list<FormWriter> writers whose plugin is active, registration order */
+    public function active(): array
+    {
+        return array_values(array_filter($this->writers, static fn(FormWriter $w): bool => $w->active()));
+    }
+
     /** Some writer is registered (its plugin may still be inactive). */
     public function any(): bool
     {

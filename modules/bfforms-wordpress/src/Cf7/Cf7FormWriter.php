@@ -85,6 +85,12 @@ final class Cf7FormWriter implements FormWriter
         return ctype_digit($formId) ? admin_url('admin.php?page=wpcf7&post=' . $formId . '&action=edit') : '';
     }
 
+    public function entriesUrl(string $formId): string
+    {
+        // CF7 stores no entries; Flamingo (by CF7's author) does, when it is active.
+        return ctype_digit($formId) && $this->cf7->flamingo() ? admin_url('admin.php?page=flamingo_inbound') : '';
+    }
+
     public function sync(string $formId, string $title, array $fields, string $owner): array
     {
         $version = $this->cf7->version() ?? throw new \RuntimeException('bfforms: Contact Form 7 is not active');

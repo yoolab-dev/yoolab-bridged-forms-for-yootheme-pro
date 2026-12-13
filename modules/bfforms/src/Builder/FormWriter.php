@@ -65,4 +65,7 @@ interface FormWriter
 
     /** Admin URL of the form in the plugin's own editor ('' when there is none). */
     public function editUrl(string $formId): string;
+
+    /** Admin URL of the form's entries ('' when the plugin keeps none). */
+    public function entriesUrl(string $formId): string;
 }

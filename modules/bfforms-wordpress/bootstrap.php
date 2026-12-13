@@ -38,7 +38,7 @@ return [
 
     'services' => [
         WpDefinitionStore::class => fn(): WpDefinitionStore => new WpDefinitionStore(),
-        AdminPage::class => fn(WpDefinitionStore $store, FormWriters $writers): AdminPage => new AdminPage($store, $writers->get(FormWriters::LEGACY)),
+        AdminPage::class => fn(WpDefinitionStore $store, FormWriters $writers): AdminPage => new AdminPage($store, $writers),
     ],
 
     'extend' => [

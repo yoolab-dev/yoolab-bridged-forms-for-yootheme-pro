@@ -54,6 +54,11 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
             $this->forms[$formId]['owner'] = $owner;
         }
 
+        public function flamingo(): bool
+        {
+            return false;
+        }
+
         public function canCreate(): bool
         {
             return $this->create;
@@ -302,3 +307,10 @@ function fakeGfInactive(): Bfforms\WordPress\Gf\GfFormGateway
         }
     };
 }
+
+it('refers to plugin forms by plugin and id, a bare id being a Gravity Forms form', function () {
+    expect(FormWriters::ref('cf7', '5'))->toBe('cf7:5')
+        ->and(FormWriters::parseRef('cf7:5'))->toBe(['cf7', '5'])
+        ->and(FormWriters::parseRef('5'))->toBe(['gf', '5'])
+        ->and(array_map(fn($w) => $w->provider(), (new FormWriters(new GfFormWriter(fakeGfInactive()), new Cf7FormWriter(fakeCf7())))->active()))->toBe(['cf7']);
+});

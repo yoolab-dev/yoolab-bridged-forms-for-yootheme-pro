@@ -82,6 +82,11 @@ final class WpCf7FormGateway implements Cf7FormGateway
         update_post_meta($formId, self::OWNER, $owner);
     }
 
+    public function flamingo(): bool
+    {
+        return class_exists(\Flamingo_Inbound_Message::class);
+    }
+
     public function canCreate(): bool
     {
         return current_user_can('wpcf7_edit_contact_forms');

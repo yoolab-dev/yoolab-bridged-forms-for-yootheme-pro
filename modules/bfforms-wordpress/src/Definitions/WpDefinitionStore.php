@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms\WordPress\Definitions;
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\DefinitionStore;
 use YOOtheme\Url;
 
@@ -17,7 +18,10 @@ final class WpDefinitionStore implements DefinitionStore
 {
     public const TYPE = 'bfforms_form';
 
-    /** Post meta holding the plugin form id a definition designs (indexed on save). */
+    /**
+     * Post meta holding the plugin form a definition designs, as FormWriters::ref() (`cf7:1337`;
+     * a bare id, indexed before 0.3.0, is a Gravity Forms form). Indexed on save.
+     */
     public const FORM_META = '_bfforms_form_id';
 
     /** Option set once every definition saved before the index existed has been indexed. */
@@ -26,7 +30,7 @@ final class WpDefinitionStore implements DefinitionStore
     /** @var list<array{id: string, title: string}>|null */
     private ?array $all = null;
 
-    /** @var array<string, string>|null definition id => plugin form id */
+    /** @var array<string, string>|null definition id => plugin form ref */
     private ?array $formIds = null;
 
     /** Registered on `init`: private, never in menus, search, feeds or sitemaps. */
@@ -52,28 +56,33 @@ final class WpDefinitionStore implements DefinitionStore
         add_action('save_post_' . self::TYPE, [self::class, 'index']);
     }
 
-    /** Stores the plugin form id the definition's canvas syncs into (removed when it has none). */
+    /** Stores the plugin form the definition's canvas syncs into (removed when it has none). */
     public static function index(int $postId): void
     {
         $post = get_post($postId);
         if (!$post instanceof \WP_Post || $post->post_type !== self::TYPE) {
             return;
         }
-        $formId = self::formIdOf($post->post_content);
-        if ($formId !== '') {
-            update_post_meta($postId, self::FORM_META, $formId);
+        $ref = self::refOf($post->post_content);
+        if ($ref !== '') {
+            update_post_meta($postId, self::FORM_META, $ref);
         } else {
             delete_post_meta($postId, self::FORM_META);
         }
     }
 
-    /** Plugin form id of the Form canvas in a stored layout ('' when none). */
-    private static function formIdOf(string $content): string
+    /** Plugin form ref of the Form canvas in a stored layout ('' when none). */
+    private static function refOf(string $content): string
     {
         $layout = preg_match('/<!--\s*(\{.*\})\s*-->/s', $content, $m) ? json_decode($m[1]) : null;
         $canvas = is_object($layout) ? Canvas::find($layout) : null;
+        $formId = (string) ($canvas->props->form_id ?? '');
+        if ($formId === '') {
+            return '';
+        }
+        $provider = (string) ($canvas->props->synced_provider ?? '');
 
-        return (string) ($canvas->props->form_id ?? '');
+        return FormWriters::ref($provider !== '' ? $provider : FormWriters::LEGACY, $formId);
     }
 
     public function all(): array
@@ -122,17 +131,17 @@ final class WpDefinitionStore implements DefinitionStore
         return Url::route('customizer', $params);
     }
 
-    public function definitionFor(string $formId): ?string
+    public function definitionFor(string $provider, string $formId): ?string
     {
-        return $formId !== '' ? ($this->linked()[$formId] ?? null) : null;
+        return $formId !== '' ? ($this->linked()[FormWriters::ref($provider, $formId)] ?? null) : null;
     }
 
-    public function importUrl(string $formId): ?string
+    public function importUrl(string $provider, string $formId): ?string
     {
-        if (!ctype_digit($formId) || !current_user_can('edit_theme_options')) {
+        if (!ctype_digit($formId) || !preg_match('/^[a-z0-9]+$/', $provider) || !current_user_can('edit_theme_options')) {
             return null;
         }
-        $args = ['page' => AdminPage::SLUG, 'bfforms_import' => $formId];
+        $args = ['page' => AdminPage::SLUG, 'bfforms_import' => FormWriters::ref($provider, $formId)];
         if (($return = $this->currentBuilder()) !== '') {
             $args['bfforms_return'] = rawurlencode($return);
         }
@@ -151,14 +160,14 @@ final class WpDefinitionStore implements DefinitionStore
             : '';
     }
 
-    /** Creates a definition with an empty Form canvas named like the form. */
-    public function create(string $title): int
+    /** Creates a definition with an empty Form canvas named like the form, bound to $provider ('' = automatic). */
+    public function create(string $title, string $provider = ''): int
     {
         $id = wp_insert_post([
             'post_type' => self::TYPE,
             'post_status' => 'private',
             'post_title' => $title,
-            'post_content' => wp_slash(Canvas::starter($title)),
+            'post_content' => wp_slash(Canvas::starter($title, $provider)),
         ], true);
         if ($id instanceof \WP_Error) {
             throw new \RuntimeException('bfforms: could not create the form definition: ' . $id->get_error_message());
@@ -172,13 +181,13 @@ final class WpDefinitionStore implements DefinitionStore
      *
      * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
      */
-    public function import(string $title, string $formId, array $pages, string $formKey): int
+    public function import(string $title, string $provider, string $formId, array $pages, string $formKey): int
     {
         $id = wp_insert_post([
             'post_type' => self::TYPE,
             'post_status' => 'private',
             'post_title' => $title,
-            'post_content' => wp_slash(Canvas::imported($title, $formId, $pages, $formKey)),
+            'post_content' => wp_slash(Canvas::imported($title, $provider, $formId, $pages, $formKey)),
         ], true);
         if ($id instanceof \WP_Error) {
             throw new \RuntimeException("bfforms: could not import form {$formId}: " . $id->get_error_message());
@@ -191,23 +200,23 @@ final class WpDefinitionStore implements DefinitionStore
      * Plugin form ids already designed by a definition (a form belongs to one definition only:
      * two layouts syncing into one form would overwrite each other).
      *
-     * @return array<string, string> plugin form id => definition id
+     * @return array<string, string> plugin form ref (FormWriters::ref) => definition id
      */
     public function linked(): array
     {
         // Oldest first, so the newest wins if two definitions ever point at one form.
         $out = [];
-        foreach ($this->formIds() as $definition => $formId) {
-            $out[$formId] = (string) $definition;
+        foreach ($this->formIds() as $definition => $ref) {
+            $out[$ref] = (string) $definition;
         }
 
         return $out;
     }
 
     /**
-     * Plugin form id of every definition that has one.
+     * Plugin form of every definition that has one.
      *
-     * @return array<string, string> definition id => plugin form id, oldest definition first
+     * @return array<string, string> definition id => plugin form ref (FormWriters::ref), oldest definition first
      */
     public function formIds(): array
     {
@@ -230,7 +239,8 @@ final class WpDefinitionStore implements DefinitionStore
         ));
         $this->formIds = [];
         foreach ((array) $rows as $row) {
-            $this->formIds[(string) $row->post_id] = (string) $row->meta_value;
+            // A bare id was indexed before 0.3.0: a Gravity Forms form.
+            $this->formIds[(string) $row->post_id] = FormWriters::ref(...FormWriters::parseRef((string) $row->meta_value));
         }
 
         return $this->formIds;

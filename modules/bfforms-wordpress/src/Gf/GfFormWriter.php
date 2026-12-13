@@ -75,6 +75,11 @@ final class GfFormWriter implements FormWriter
         return ctype_digit($formId) ? admin_url('admin.php?page=gf_edit_forms&id=' . $formId) : '';
     }
 
+    public function entriesUrl(string $formId): string
+    {
+        return ctype_digit($formId) ? admin_url('admin.php?page=gf_entries&id=' . $formId) : '';
+    }
+
     public function __construct(private readonly GfFormGateway $gf) {}
 
     public function sync(string $formId, string $title, array $fields, string $owner): array

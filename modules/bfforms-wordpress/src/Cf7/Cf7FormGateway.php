@@ -33,6 +33,9 @@ interface Cf7FormGateway
     /** Records $owner (a canvas' form key) as the layout allowed to write the form. */
     public function claim(int $formId, string $owner): void;
 
+    /** Flamingo (stores CF7 submissions) is active. */
+    public function flamingo(): bool;
+
     /** The current user may create CF7 forms. */
     public function canCreate(): bool;
 

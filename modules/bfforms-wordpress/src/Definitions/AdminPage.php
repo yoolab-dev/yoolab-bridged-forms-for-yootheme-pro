@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Definitions;
 
-use Bfforms\Builder\FormWriter;
+use Bfforms\Builder\FormWriters;
 use Bfforms\Log;
 
 /**
- * Appearance → Forms: the shared form definitions (spec §7.1). Lists each form with its Gravity
- * Forms form and the pages that place it; creates a form, or imports a Gravity Forms form, and
- * opens it in the builder.
+ * Appearance → Forms: the shared form definitions (spec §7.1). Lists each form with its plugin
+ * form (Gravity Forms or Contact Form 7) and the pages that place it; creates a form in a chosen
+ * plugin, or imports a plugin form, and opens it in the builder.
  */
 final class AdminPage
 {
@@ -18,7 +18,7 @@ final class AdminPage
     private const ACTION = 'bfforms_new_form';
     public const IMPORT = 'bfforms_import_form';
 
-    public function __construct(private readonly WpDefinitionStore $store, private readonly FormWriter $writer) {}
+    public function __construct(private readonly WpDefinitionStore $store, private readonly FormWriters $writers) {}
 
     public function register(): void
     {
@@ -56,38 +56,45 @@ final class AdminPage
             return;
         }
         $title = sanitize_text_field(wp_unslash((string) ($_POST['bfforms_title'] ?? '')));
-        $id = $this->store->create($title !== '' ? $title : __('Untitled form', 'bfforms'));
-        Log::write('info', ['event' => 'bfforms.definition.created', 'definition' => $id]);
+        // Only a registered plugin; anything else leaves the choice to the first save (automatic).
+        $provider = sanitize_key(wp_unslash((string) ($_POST['bfforms_provider'] ?? '')));
+        $provider = $this->writers->has($provider) ? $provider : '';
+        $id = $this->store->create($title !== '' ? $title : __('Untitled form', 'bfforms'), $provider);
+        Log::write('info', ['event' => 'bfforms.definition.created', 'definition' => $id, 'provider' => $provider]);
 
         wp_safe_redirect((string) $this->store->editUrl((string) $id, $this->url()));
         exit;
     }
 
-    private function import(string $formId, string $return = ''): void
+    /** @param string $ref FormWriters::ref() of the plugin form (a bare id: Gravity Forms) */
+    private function import(string $ref, string $return = ''): void
     {
+        [$provider, $formId] = FormWriters::parseRef($ref);
+        $ref = FormWriters::ref($provider, $formId);
         $linked = $this->store->linked();
-        if (isset($linked[$formId])) {
+        if (isset($linked[$ref])) {
             // Already designed in the builder: open that definition instead of a second one.
-            wp_safe_redirect((string) $this->store->editUrl($linked[$formId], $return !== '' ? $return : $this->url()));
+            wp_safe_redirect((string) $this->store->editUrl($linked[$ref], $return !== '' ? $return : $this->url()));
             exit;
         }
-        $form = ctype_digit($formId) ? $this->writer->describe($formId) : null;
+        $writer = $this->writers->get($provider);
+        $form = $this->writers->has($provider) && ctype_digit($formId) ? $writer->describe($formId) : null;
         if ($form === null) {
-            wp_die(esc_html__('This Gravity Forms form does not exist.', 'bfforms'), 404);
+            wp_die(esc_html__('This form does not exist.', 'bfforms'), 404);
         }
-        // The new definition becomes the one layout allowed to write this GF form. It is created
-        // first, so a failed insert never leaves the form owned by a key no layout holds; a refused
-        // claim removes it again.
+        // The new definition becomes the one layout allowed to write this plugin form. It is
+        // created first, so a failed insert never leaves the form owned by a key no layout holds;
+        // a refused claim removes it again.
         $formKey = bin2hex(random_bytes(8));
-        $id = $this->store->import($form['title'] !== '' ? $form['title'] : sprintf(/* translators: %s: Gravity Forms form id */ __('Form %s', 'bfforms'), $formId), $formId, $form['pages'], $formKey);
+        $id = $this->store->import($form['title'] !== '' ? $form['title'] : sprintf(/* translators: %s: plugin form id */ __('Form %s', 'bfforms'), $formId), $provider, $formId, $form['pages'], $formKey);
         try {
-            $this->writer->claim($formId, $formKey);
+            $writer->claim($formId, $formKey);
         } catch (\RuntimeException $e) {
             wp_delete_post((int) $id, true);
-            Log::write('warning', ['event' => 'bfforms.definition.import_refused', 'form_id' => $formId, 'error' => $e->getMessage()]);
+            Log::write('warning', ['event' => 'bfforms.definition.import_refused', 'provider' => $provider, 'form_id' => $formId, 'error' => $e->getMessage()]);
             wp_die(esc_html(str_replace('bfforms: ', '', $e->getMessage())), 403);
         }
-        Log::write('info', ['event' => 'bfforms.definition.imported', 'definition' => $id, 'form_id' => $formId,
+        Log::write('info', ['event' => 'bfforms.definition.imported', 'definition' => $id, 'provider' => $provider, 'form_id' => $formId,
             'fields' => array_sum(array_map('count', $form['pages'])), 'pages' => count($form['pages'])]);
 
         wp_safe_redirect((string) $this->store->editUrl((string) $id, $return !== '' ? $return : $this->url()));
@@ -98,7 +105,7 @@ final class AdminPage
     {
         echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__('Forms', 'bfforms') . '</h1>';
         echo '<p>' . wp_kses(
-            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its Gravity Forms form; entries and notifications stay in Gravity Forms.', 'bfforms'),
+            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms or Contact Form 7); entries, mail and notifications stay in that plugin.', 'bfforms'),
             ['strong' => []],
         ) . '</p>';
 
@@ -106,22 +113,45 @@ final class AdminPage
         wp_nonce_field(self::ACTION);
         echo '<label for="bfforms-title" class="screen-reader-text">' . esc_html__('Form name', 'bfforms') . '</label>'
             . '<input id="bfforms-title" type="text" name="bfforms_title" class="regular-text" placeholder="' . esc_attr__('Form name', 'bfforms') . '" required> ';
+        $active = $this->writers->active();
+        if (count($active) > 1) {
+            echo '<label for="bfforms-provider" class="screen-reader-text">' . esc_html__('Form plugin', 'bfforms') . '</label><select id="bfforms-provider" name="bfforms_provider">';
+            foreach ($active as $writer) {
+                echo '<option value="' . esc_attr($writer->provider()) . '">' . esc_html($writer->label()) . '</option>';
+            }
+            echo '</select> ';
+        } elseif ($active !== []) {
+            echo '<input type="hidden" name="bfforms_provider" value="' . esc_attr($active[0]->provider()) . '">';
+        }
         submit_button(__('New form', 'bfforms'), 'primary', 'submit', false);
+        if ($active === []) {
+            echo '<p class="description">' . esc_html__('Activate Gravity Forms or Contact Form 7 to save forms designed here.', 'bfforms') . '</p>';
+        }
         echo '</form>';
 
-        // Gravity Forms forms not designed in the builder yet.
+        // Plugin forms not designed in the builder yet, grouped by plugin.
         $linked = $this->store->linked();
-        $importable = array_filter($this->writer->forms(), static fn(array $f): bool => !isset($linked[$f['id']]));
-        if ($importable !== []) {
+        $groups = [];
+        foreach ($active as $writer) {
+            $forms = array_filter($writer->forms(), static fn(array $f): bool => !isset($linked[FormWriters::ref($writer->provider(), $f['id'])]));
+            if ($forms !== []) {
+                $groups[] = [$writer, $forms];
+            }
+        }
+        if ($groups !== []) {
             echo '<form method="post" style="margin:1em 0">';
             wp_nonce_field(self::IMPORT);
-            echo '<label for="bfforms-import">' . esc_html__('Or import a Gravity Forms form:', 'bfforms') . '</label> <select id="bfforms-import" name="bfforms_import">';
-            foreach ($importable as $f) {
-                echo '<option value="' . esc_attr($f['id']) . '">' . esc_html($f['title'] . ' (#' . $f['id'] . ')') . '</option>';
+            echo '<label for="bfforms-import">' . esc_html__('Or import a plugin form:', 'bfforms') . '</label> <select id="bfforms-import" name="bfforms_import">';
+            foreach ($groups as [$writer, $forms]) {
+                echo '<optgroup label="' . esc_attr($writer->label()) . '">';
+                foreach ($forms as $f) {
+                    echo '<option value="' . esc_attr(FormWriters::ref($writer->provider(), $f['id'])) . '">' . esc_html($f['title'] . ' (#' . $f['id'] . ')') . '</option>';
+                }
+                echo '</optgroup>';
             }
             echo '</select> ';
             submit_button(__('Import', 'bfforms'), 'secondary', 'submit', false);
-            echo '<p class="description">' . esc_html__('Each field becomes an element in its own row, at its page; nothing changes in Gravity Forms until you edit and save the layout.', 'bfforms') . '</p></form>';
+            echo '<p class="description">' . esc_html__('Each field becomes an element in its own row, at its page; nothing changes in the plugin until you edit and save the layout.', 'bfforms') . '</p></form>';
         }
 
         $all = $this->store->all();
@@ -133,14 +163,19 @@ final class AdminPage
 
         $placements = $this->store->placements();
         $formIds = $this->store->formIds();
-        echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Form', 'bfforms') . '</th><th>' . esc_html__('Gravity Forms', 'bfforms')
+        echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Form', 'bfforms') . '</th><th>' . esc_html__('Form plugin', 'bfforms')
             . '</th><th>' . esc_html__('Placed on', 'bfforms') . '</th><th></th></tr></thead><tbody>';
         foreach ($all as ['id' => $id, 'title' => $title]) {
-            $gfId = $formIds[$id] ?? '';
+            $ref = $formIds[$id] ?? '';
             echo '<tr><td><strong>' . esc_html($title) . '</strong></td><td>';
-            if ($gfId !== '') {
-                echo '<a href="' . esc_url(admin_url('admin.php?page=gf_edit_forms&id=' . rawurlencode($gfId))) . '">#' . esc_html($gfId) . '</a> · '
-                    . '<a href="' . esc_url(admin_url('admin.php?page=gf_entries&id=' . rawurlencode($gfId))) . '">' . esc_html__('Entries', 'bfforms') . '</a>';
+            if ($ref !== '') {
+                [$provider, $formId] = FormWriters::parseRef($ref);
+                $writer = $this->writers->get($provider);
+                $name = $writer->label() !== '' ? $writer->label() : $provider;
+                $edit = $writer->editUrl($formId);
+                $entries = $writer->entriesUrl($formId);
+                echo esc_html($name) . ' ' . ($edit !== '' ? '<a href="' . esc_url($edit) . '">#' . esc_html($formId) . '</a>' : '#' . esc_html($formId))
+                    . ($entries !== '' ? ' · <a href="' . esc_url($entries) . '">' . esc_html__('Entries', 'bfforms') . '</a>' : '');
             } else {
                 echo '<em>' . esc_html__('created on first save', 'bfforms') . '</em>';
             }
