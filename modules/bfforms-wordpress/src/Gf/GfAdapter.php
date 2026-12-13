@@ -24,6 +24,9 @@ use Bfforms\Submit\UploadedFile;
  */
 final class GfAdapter implements AdapterInterface
 {
+    /** Hidden bridge field carrying the nonce checked for logged-in visitors (review S4). */
+    public const NONCE_FIELD = '_bf_gf_nonce';
+
     /** GF field types the bridge renders, mapped to bridge field types. */
     private const TYPE_MAP = [
         'text' => 'text',
@@ -121,12 +124,12 @@ final class GfAdapter implements AdapterInterface
     {
         $this->form($formId);
 
-        return new RenderExtras();
+        return new RenderExtras($this->source->hiddenFields($formId));
     }
 
     public function tokenFields(): array
     {
-        return [];
+        return [self::NONCE_FIELD];
     }
 
     public function getSchema(string $formId): FormSchema
@@ -145,6 +148,9 @@ final class GfAdapter implements AdapterInterface
     public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
     {
         $form = $this->form($formId);
+        if (!$this->source->verifyToken($formId, (string) ($tokens[self::NONCE_FIELD] ?? ''))) {
+            return SubmitResult::error('Your session has expired. Reload the page and try again.');
+        }
         // An upload field reads $_FILES['input_<id>']: one file, or (multiple files, GF 2.9.18+)
         // the list shape PHP builds for input_<id>[] — GF then skips its async uploader.
         $multi = [];

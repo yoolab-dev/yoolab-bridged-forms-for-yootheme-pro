@@ -22,6 +22,12 @@ All notable changes to this project are documented here. The format follows
 - **Rate limit:** IPv6 visitors are counted per /64 network. New `BFFORMS_TRUSTED_PROXIES`
   (constant or environment variable) reads the visitor address behind a reverse proxy instead of
   putting every visitor in the proxy's bucket.
+- **Gravity Forms:** logged-in visitors' submissions carry a WordPress nonce, so another site can no
+  longer submit a form as the signed-in user (Gravity Forms has no token of its own).
+- **WPForms uploads:** a "modern" upload field's file is checked (field extensions, WordPress type
+  check) before it is written to WPForms' tmp folder; staged files are removed even after a fatal.
+- **Rate limit (WordPress):** counted atomically, so parallel posts cannot pass the limit. Joomla
+  logs a warning when its cache cannot hold the counter (the limit is then off).
 
 ## [0.1.0] - 2026-12-11
 

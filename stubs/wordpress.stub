@@ -19,6 +19,11 @@ function wp_rand(int $min = 0, int $max = 0): int {}
  * @return array{ext: string|false, type: string|false}
  */
 function wp_check_filetype(string $filename, ?array $mimes = null): array {}
+/**
+ * @param array<string, string>|null $mimes
+ * @return array{ext: string|false, type: string|false, proper_filename: string|false}
+ */
+function wp_check_filetype_and_ext(string $file, string $filename, ?array $mimes = null): array {}
 
 function sanitize_file_name(string $filename): string {}
 
@@ -53,6 +58,7 @@ function remove_filter(string $hook_name, callable $callback, int $priority = 10
 function __return_true(): bool {}
 
 function wp_create_nonce(string|int $action = -1): string {}
+function wp_verify_nonce(string $nonce, string|int $action = -1): int|false {}
 
 function get_post(int|WP_Post|null $post = null, string $output = 'OBJECT', string $filter = 'raw'): ?WP_Post {}
 
@@ -101,8 +107,18 @@ function admin_url(string $path = '', string $scheme = 'admin'): string {}
 class wpdb
 {
     public string $posts;
+    public string $postmeta;
+    public string $options;
     public function esc_like(string $text): string {}
     public function prepare(string $query, mixed ...$args): string {}
     /** @return list<string> */
     public function get_col(?string $query = null, int $x = 0): array {}
+    public function query(string $query): int|bool {}
+    public function get_var(?string $query = null, int $x = 0, int $y = 0): ?string {}
+    /** @return list<object>|null */
+    public function get_results(?string $query = null, string $output = 'OBJECT'): ?array {}
 }
+
+function wp_using_ext_object_cache(?bool $using = null): bool {}
+function wp_cache_add(int|string $key, mixed $data, string $group = '', int $expire = 0): bool {}
+function wp_cache_incr(int|string $key, int $offset = 1, string $group = ''): int|false {}

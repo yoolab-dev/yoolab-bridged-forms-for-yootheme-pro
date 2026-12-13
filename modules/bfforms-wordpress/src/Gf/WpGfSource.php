@@ -87,4 +87,20 @@ final class WpGfSource implements GfSource
     {
         return __('There was a problem with your submission.', 'gravityforms') . ' ' . __('Please review the fields below.', 'gravityforms');
     }
+
+    public function hiddenFields(string $formId): array
+    {
+        // Logged-in visitors only: a nonce for guests would put a token for nobody in cached pages.
+        return is_user_logged_in() ? [GfAdapter::NONCE_FIELD => wp_create_nonce(self::nonceAction($formId))] : [];
+    }
+
+    public function verifyToken(string $formId, string $token): bool
+    {
+        return !is_user_logged_in() || wp_verify_nonce($token, self::nonceAction($formId)) !== false;
+    }
+
+    private static function nonceAction(string $formId): string
+    {
+        return 'bfforms_gf_' . $formId;
+    }
 }

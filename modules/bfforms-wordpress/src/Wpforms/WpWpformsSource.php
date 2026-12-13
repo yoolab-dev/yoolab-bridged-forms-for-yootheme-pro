@@ -148,12 +148,14 @@ final class WpWpformsSource implements WpformsSource
      * folder (index.html + .htaccess guarded), under a random name keeping the extension,
      * SVGs sanitised; the `$_POST` value lists them in the uploader's JSON shape. WPForms then
      * validates them (count, size, extension, real type, image dimensions) and moves them.
-     * Only real HTTP uploads are staged (is_uploaded_file).
+     * Only real HTTP uploads are staged (is_uploaded_file), and only after the extension passes
+     * the field's own list and WordPress' type check: nothing unexpected is ever written to disk.
      *
+     * @param array<string, mixed> $data the form's WPForms data
      * @param array<string, list<array{name: string, type: string, tmp_name: string, error: int, size: int}>> $modern
      * @return array{0: array<string, string>, 1: array<int, string>, 2: list<string>} $_POST values, errors by field id, staged paths
      */
-    private function stageModern(string $formId, array $modern): array
+    private function stageModern(string $formId, array $data, array $modern): array
     {
         $post = [];
         $errors = [];
@@ -178,7 +180,14 @@ final class WpWpformsSource implements WpformsSource
                 }
                 $name = sanitize_file_name($file['name']);
                 $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                if ($name === '' || $ext === '') {
+                $fields = is_array($data['fields'] ?? null) ? $data['fields'] : [];
+                $field = is_array($fields[$fieldId] ?? null) ? $fields[$fieldId] : [];
+                $allowed = array_values(array_filter(array_map(
+                    static fn(string $e): string => strtolower(trim($e, " .\t")),
+                    explode(',', is_string($field['extensions'] ?? null) ? $field['extensions'] : ''),
+                )));
+                $real = wp_check_filetype_and_ext($file['tmp_name'], $name);
+                if ($name === '' || $ext === '' || empty($real['ext']) || ($allowed !== [] && !in_array($ext, $allowed, true))) {
                     $errors[$fieldId] = 'File type is not allowed.';
                     continue;
                 }
@@ -227,7 +236,12 @@ final class WpWpformsSource implements WpformsSource
         if ($data === null) {
             return null;
         }
-        [$staged, $stageErrors, $tmpPaths] = $this->stageModern($formId, $modern);
+        [$staged, $stageErrors, $tmpPaths] = $this->stageModern($formId, $data, $modern);
+        // A fatal error inside WPForms skips the cleanup below: the shutdown pass still removes
+        // whatever WPForms did not move out of its tmp folder.
+        register_shutdown_function(static function () use ($tmpPaths): void {
+            self::unlinkAll($tmpPaths);
+        });
         if ($stageErrors !== []) {
             self::unlinkAll($tmpPaths);
 

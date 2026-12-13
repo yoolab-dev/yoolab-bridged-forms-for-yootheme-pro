@@ -47,4 +47,15 @@ interface GfSource
 
     /** GF's own summary for a failed validation, in the site's language. */
     public function invalidSummary(): string;
+
+    /**
+     * Hidden fields to print in the bridge form: a nonce for logged-in visitors (Gravity Forms has
+     * none, so a third-party page could otherwise submit a form as the signed-in user).
+     *
+     * @return array<string, string>
+     */
+    public function hiddenFields(string $formId): array;
+
+    /** Whether the posted nonce is valid; always true for guests (nothing to forge for them). */
+    public function verifyToken(string $formId, string $token): bool;
 }
