@@ -78,10 +78,7 @@ return [
 
                 if ($styled) {
                     $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
-                    $metadata->set('script:bfforms-embed', [
-                        'src' => \YOOtheme\Path::get('../../assets/js/bfforms-embed.js', __DIR__),
-                        'type' => 'module',
-                    ]);
+                    $metadata->set('script:bfforms-embed', Assets::module('../../assets/js/bfforms-embed.js', __DIR__));
                     // The plugin's response box is mirrored into our uk-alert (bfforms-embed.js);
                     // its own visible copy is hidden. Its screen-reader live region is kept.
                     $metadata->set('style:bfforms-embed', '[data-bfforms-embed] [data-bfforms-response-hidden]{display:none!important}[data-bfforms-embed] label.uk-form-label br{display:none}');
@@ -105,10 +102,7 @@ return [
             }
             $node->action = \YOOtheme\Url::route('bfforms/submit');
 
-            \YOOtheme\app(\YOOtheme\Metadata::class)->set('script:bfforms', [
-                'src' => \YOOtheme\Path::get('../../assets/js/bfforms.js', __DIR__),
-                'type' => 'module',
-            ]);
+            \YOOtheme\app(\YOOtheme\Metadata::class)->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
 
             return true;
         },

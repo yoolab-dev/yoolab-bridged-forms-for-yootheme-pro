@@ -87,9 +87,9 @@ return [
             $node->action = \YOOtheme\Url::route('bfforms/submit');
             $node->editUrl = $writer->editUrl((string) ($node->props['form_id'] ?? ''));
             $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
-            $metadata->set('script:bfforms', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms.js', __DIR__), 'type' => 'module']);
-            $metadata->set('script:bfforms-steps', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms-steps.js', __DIR__), 'type' => 'module']);
-            $metadata->set('script:bfforms-logic', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms-logic.js', __DIR__), 'type' => 'module']);
+            $metadata->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
+            $metadata->set('script:bfforms-steps', Assets::module('../../assets/js/bfforms-steps.js', __DIR__));
+            $metadata->set('script:bfforms-logic', Assets::module('../../assets/js/bfforms-logic.js', __DIR__));
 
             return true;
         },
