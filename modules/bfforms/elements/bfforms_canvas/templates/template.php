@@ -59,6 +59,7 @@ $button = static fn(string $style, string $type, string $label, array $extra = [
     $rows = static fn($list): array => array_map(static fn($r) => (array) $r, array_values((array) $list));
 $unplaced = $rows($props['sync_unplaced'] ?? []);
 $overwritten = $rows($props['sync_overwritten'] ?? []);
+$notices = array_values(array_filter(array_map(static fn($n) => is_string($n) ? $n : '', (array) ($props['sync_notices'] ?? []))));
 $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['required']));
 ?>
     <?php if ($overwritten !== []) : ?>
@@ -69,6 +70,9 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
         <?php endforeach ?></ul>
     </div>
     <?php endif ?>
+    <?php foreach ($notices as $notice) : ?>
+    <div class="uk-alert uk-alert-warning"><?= $this->e($notice) ?></div>
+    <?php endforeach ?>
     <?php if ($unplaced !== []) : ?>
     <div class="uk-alert <?= $blocking !== [] ? 'uk-alert-danger' : 'uk-alert-warning' ?>">
         Fields only in <?= $this->e($plugin) ?> (not in this layout, kept in the plugin form):

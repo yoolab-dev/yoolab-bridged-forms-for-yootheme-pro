@@ -36,7 +36,24 @@ final class WpCf7FormGateway implements Cf7FormGateway
             'title' => (string) $form->title(),
             'form' => (string) $form->prop('form'),
             'owner' => (string) get_post_meta((int) $form->id(), self::OWNER, true),
+            'mail' => self::mailText($form),
         ];
+    }
+
+    private static function mailText(\WPCF7_ContactForm $form): string
+    {
+        $text = '';
+        foreach (['mail', 'mail_2'] as $prop) {
+            $mail = $form->prop($prop);
+            if (!is_array($mail) || ($prop === 'mail_2' && empty($mail['active']))) {
+                continue;
+            }
+            foreach (['subject', 'sender', 'recipient', 'body', 'additional_headers', 'attachments'] as $key) {
+                $text .= "\n" . (is_string($mail[$key] ?? null) ? $mail[$key] : '');
+            }
+        }
+
+        return $text;
     }
 
     public function all(): array

@@ -17,16 +17,19 @@ use Bfforms\Builder\FormWriter;
  *   `autocomplete:`…) is kept;
  * - tags with no element (unplaced) and tags with no name (`[response]`, `[recaptcha]`…) are kept
  *   at the end, before the existing `[submit]` tag;
- * - free HTML around the tags is replaced: the layout lives in YOOtheme.
+ * - free HTML around the tags is replaced: the layout lives in YOOtheme;
+ * - a Name field (first and last) is two text tags, `{id}-first` and `{id}-last`.
  *
  * Only the layout that created or imported a form (its form key, in post meta) may write to it.
  * Writes need CF7's own permissions.
+ *
+ * @phpstan-type Tag array{raw: string, type: string, base: string, required: bool, name: string, options: list<string>, values: list<string>, content: string, start: int, label?: string|null}
  */
 final class Cf7FormWriter implements FormWriter
 {
     public const MIN_VERSION = '5.8';
 
-    /** Element field kind → CF7 tag type. Kind "name" (two inputs) has no CF7 equivalent. */
+    /** Element field kind → CF7 tag type. Kind "name" is a pair of text tags (NAME_PARTS). */
     private const TYPES = [
         'text' => 'text',
         'email' => 'email',
@@ -43,6 +46,9 @@ final class Cf7FormWriter implements FormWriter
         'file' => 'file',
     ];
 
+    /** Suffixes of the two text tags of a Name field. */
+    private const NAME_PARTS = ['-first', '-last'];
+
     /** Tag types that take `*` for required (radio is always required in CF7; acceptance uses `optional`). */
     private const STAR = ['text', 'email', 'tel', 'url', 'textarea', 'number', 'date', 'select', 'checkbox', 'file'];
 
@@ -55,7 +61,7 @@ final class Cf7FormWriter implements FormWriter
     /** CF7 field name syntax (wpcf7_is_name). */
     private const NAME = '/^[A-Za-z][-0-9A-Za-z:._]*$/';
 
-    /** @var array<int|string, array{id: int, title: string, form: string, owner: string}|null> */
+    /** @var array<int|string, array{id: int, title: string, form: string, owner: string, mail: string}|null> */
     private array $cache = [];
 
     public function __construct(private readonly Cf7FormGateway $cf7) {}
@@ -83,6 +89,11 @@ final class Cf7FormWriter implements FormWriter
     public function editUrl(string $formId): string
     {
         return ctype_digit($formId) ? admin_url('admin.php?page=wpcf7&post=' . $formId . '&action=edit') : '';
+    }
+
+    public function nameInputs(string $fieldId): array
+    {
+        return [$fieldId . self::NAME_PARTS[0], $fieldId . self::NAME_PARTS[1]];
     }
 
     public function entriesUrl(string $formId): string
@@ -113,12 +124,6 @@ final class Cf7FormWriter implements FormWriter
                 throw new \RuntimeException("bfforms: Contact Form 7 form {$formId} is not linked to this layout; import it from Appearance → Forms to design it here");
             }
         }
-        foreach ($fields as ['node' => $node]) {
-            if (($node->type ?? '') === Canvas::INPUT && !isset(self::TYPES[(string) ($node->props['field_kind'] ?? 'text')])) {
-                throw new \RuntimeException(sprintf('bfforms: Contact Form 7 has no "%s" field (%s); use one Form field per input', (string) $node->props['field_kind'], (string) ($node->props['label'] ?? '')));
-            }
-        }
-
         $template = $form['form'] ?? '';
         $tags = self::scan($template);
         $existing = [];
@@ -159,7 +164,11 @@ final class Cf7FormWriter implements FormWriter
             }
 
             $kind = (string) ($props['field_kind'] ?? 'text');
-            $base = self::TYPES[$kind];
+            if ($kind === 'name') {
+                $this->syncName($node, $existing, $taken, $blocks, $mail, $overwritten, $template);
+                continue;
+            }
+            $base = self::TYPES[$kind] ?? 'text';
             $name = (string) ($props['field_id'] ?? '');
             $old = $existing[$name] ?? null;
             $current = $old !== null && $old['base'] === $base ? $old : null;
@@ -195,25 +204,30 @@ final class Cf7FormWriter implements FormWriter
         }
 
         // Tags edited in CF7 with no element: kept, so their mail tags and Flamingo data stay.
-        $unplaced = [];
         foreach ($existing as $tag) {
             $blocks[] = self::block($tag['base'], (string) ($tag['label'] ?? ''), $tag['raw']);
-            $unplaced[] = self::describeTag($tag);
         }
+        $unplaced = self::describeAll(array_values($existing), $template);
         foreach ($nameless as $raw) {
             $blocks[] = $raw;
         }
         $blocks[] = $submit ?? '[submit "Submit"]';
         $template = implode("\n\n", $blocks);
 
+        $notices = [];
         if ($form === null) {
             $formId = (string) $this->cf7->create($title !== '' ? $title : 'YOOtheme form ' . gmdate('Y-m-d H:i'), $template, self::mail($title, $mail), $owner);
         } else {
             $this->cf7->update($form['id'], $template);
+            // The mail belongs to CF7 after creation (D5): say which fields it leaves out.
+            $missing = self::unmailed($mail, $form['mail']);
+            if ($missing !== []) {
+                $notices[] = sprintf('Not in the Contact Form 7 mail: %s. Add their mail-tags in the form\'s Mail tab, or they are stored (Flamingo) but not sent.', implode(', ', $missing));
+            }
         }
         unset($this->cache[$formId]);
 
-        return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten];
+        return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten, 'notices' => $notices];
     }
 
     public function claim(string $formId, string $owner): void
@@ -229,13 +243,15 @@ final class Cf7FormWriter implements FormWriter
     public function read(string $formId, string $fieldId): ?array
     {
         $template = $fieldId !== '' ? ($this->load($formId)['form'] ?? '') : '';
-        foreach (self::scan($template) as $tag) {
+        $tags = self::scan($template);
+        foreach ($tags as $tag) {
             if ($tag['name'] === $fieldId) {
                 return self::core($tag + ['label' => self::labelOf($template, $tag)]);
             }
         }
+        $pair = self::namePair($tags, $fieldId);
 
-        return null;
+        return $pair !== null ? self::nameCore($pair, self::legendOf($template, $pair[0])) : null;
     }
 
     public function logic(string $formId, string $fieldId): ?array
@@ -256,17 +272,17 @@ final class Cf7FormWriter implements FormWriter
         if ($form === null) {
             return null;
         }
-        $fields = [];
+        $tags = [];
         $seen = [];
         foreach (self::scan($form['form']) as $tag) {
             if ($tag['name'] !== '' && !isset($seen[$tag['name']])) {
                 $seen[$tag['name']] = true;
-                $fields[] = self::describeTag($tag + ['label' => self::labelOf($form['form'], $tag)]);
+                $tags[] = $tag + ['label' => self::labelOf($form['form'], $tag)];
             }
         }
 
         // CF7 has no pages (D6).
-        return ['title' => $form['title'], 'pages' => [$fields]];
+        return ['title' => $form['title'], 'pages' => [self::describeAll($tags, $form['form'])]];
     }
 
     /**
@@ -353,6 +369,9 @@ final class Cf7FormWriter implements FormWriter
         $base = $tag['base'];
         $options = $tag['options'];
         $placeholder = in_array($base, self::PLACEHOLDER, true) && (in_array('placeholder', $options, true) || in_array('watermark', $options, true));
+        // A drop-down's prompt is its first item when `first_as_label` is set.
+        $prompt = $base === 'select' && in_array('first_as_label', $options, true) && $tag['values'] !== [];
+        $choices = $prompt ? array_slice($tag['values'], 1) : $tag['values'];
         $limit = self::option($options, 'limit');
         $core = [
             'field_required' => match ($base) {
@@ -360,8 +379,8 @@ final class Cf7FormWriter implements FormWriter
                 'radio' => true,
                 default => $tag['required'],
             },
-            'field_placeholder' => $placeholder ? (string) ($tag['values'][0] ?? '') : '',
-            'field_choices_text' => in_array($base, ['select', 'radio', 'checkbox'], true) ? implode("\n", $tag['values']) : '',
+            'field_placeholder' => $placeholder || $prompt ? (string) ($tag['values'][0] ?? '') : '',
+            'field_choices_text' => in_array($base, ['select', 'radio', 'checkbox'], true) ? implode("\n", $choices) : '',
             'field_default' => $base === 'hidden' ? (string) ($tag['values'][0] ?? '') : '',
             'field_accept_text' => $base === 'file' ? implode(',', array_filter(array_map('trim', explode('|', (string) self::option($options, 'filetypes'))))) : '',
             'field_maxmb' => $base === 'file' && $limit !== null ? self::megabytes($limit) : '',
@@ -386,7 +405,7 @@ final class Cf7FormWriter implements FormWriter
     private static function tag(string $base, string $name, array $options, array $oldValues, array $values): array
     {
         $required = !empty($values['field_required']);
-        $own = ['placeholder', 'watermark', 'optional'];
+        $own = ['placeholder', 'watermark', 'optional', 'first_as_label'];
         $options = array_values(array_filter($options, static fn(string $o): bool => !in_array($o, $own, true)
             && !str_starts_with($o, 'filetypes:') && !str_starts_with($o, 'limit:')));
         $quoted = [];
@@ -397,6 +416,11 @@ final class Cf7FormWriter implements FormWriter
             case 'radio':
             case 'checkbox':
                 $quoted = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($values['field_choices_text'] ?? '')) ?: []), static fn(string $l): bool => $l !== ''));
+                $prompt = trim((string) ($values['field_placeholder'] ?? ''));
+                if ($base === 'select' && $prompt !== '') {
+                    $options[] = 'first_as_label';
+                    array_unshift($quoted, $prompt);
+                }
                 break;
             case 'hidden':
                 $quoted = [(string) ($values['field_default'] ?? '')];
@@ -429,6 +453,8 @@ final class Cf7FormWriter implements FormWriter
                 }
         }
 
+        // Values as CF7 will hand them back, so the element's snapshot matches the next read.
+        $quoted = array_map(self::clean(...), $quoted);
         $star = $required && in_array($base, self::STAR, true) ? '*' : '';
         $raw = '[' . $base . $star . ' ' . $name;
         foreach ($options as $option) {
@@ -476,7 +502,10 @@ final class Cf7FormWriter implements FormWriter
                 $files[] = "[{$f['name']}]";
                 continue;
             }
-            $lines[] = ($f['label'] !== '' ? self::text($f['label']) : $f['name']) . ": [{$f['name']}]";
+            $tags = $f['base'] === 'name'
+                ? '[' . $f['name'] . self::NAME_PARTS[0] . '] [' . $f['name'] . self::NAME_PARTS[1] . ']'
+                : "[{$f['name']}]";
+            $lines[] = ($f['label'] !== '' ? self::text($f['label']) : $f['name']) . ': ' . $tags;
             if ($f['base'] === 'email' && $replyTo === '') {
                 $replyTo = "Reply-To: [{$f['name']}]";
             }
@@ -500,10 +529,10 @@ final class Cf7FormWriter implements FormWriter
         $core = self::core($tag);
         $label = (string) ($tag['label'] ?? '') ?: $tag['name'];
         // Empty kind: a CF7 tag the builder does not model, or a choice tag with options the
-        // builder cannot show (free text, data sources, a first item used as a label).
+        // builder cannot show (free text, data sources).
         $kind = (string) (array_flip(self::TYPES)[$tag['base']] ?? '');
         foreach ($tag['options'] as $o) {
-            if ($o === 'free_text' || $o === 'first_as_label' || str_starts_with($o, 'data:')) {
+            if ($o === 'free_text' || str_starts_with($o, 'data:')) {
                 $kind = '';
             }
         }
@@ -522,8 +551,9 @@ final class Cf7FormWriter implements FormWriter
      * A tag name from a label: `your-email`, unique, CF7 syntax, without dots (CF7 posts them as `_`).
      *
      * @param array<string, true> $taken
+     * @param bool $pair also keep `{name}-first` and `{name}-last` free (Name field)
      */
-    private static function uniqueName(string $label, array $taken): string
+    private static function uniqueName(string $label, array $taken, bool $pair = false): string
     {
         $ascii = function_exists('iconv') ? (string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $label) : $label;
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
@@ -532,11 +562,158 @@ final class Cf7FormWriter implements FormWriter
             $slug = 'field' . ($slug !== '' ? '-' . $slug : '');
         }
         $name = $slug;
-        for ($i = 2; isset($taken[$name]); ++$i) {
+        $busy = static fn(string $n): bool => isset($taken[$n]) || ($pair && (isset($taken[$n . self::NAME_PARTS[0]]) || isset($taken[$n . self::NAME_PARTS[1]])));
+        for ($i = 2; $busy($name); ++$i) {
             $name = "{$slug}-{$i}";
         }
 
         return $name;
+    }
+
+    /**
+     * Writes a Name element as two text tags in a fieldset (`{id}-first`, `{id}-last`).
+     *
+     * @param array<string, Tag> $existing tags by name, consumed
+     * @param array<string, true> $taken
+     * @param list<string> $blocks
+     * @param list<array{name: string, label: string, base: string}> $mail
+     * @param list<array{field: string, option: string, plugin: string, builder: string}> $overwritten
+     */
+    private function syncName(\stdClass $node, array &$existing, array &$taken, array &$blocks, array &$mail, array &$overwritten, string $template): void
+    {
+        $props = $node->props;
+        $name = (string) ($props['field_id'] ?? '');
+        $pair = $name !== '' ? self::namePair(array_values($existing), $name) : null;
+        $merged = Canvas::merge($props, $pair !== null ? self::nameCore($pair, self::legendOf($template, $pair[0])) : []);
+        $values = $merged['values'];
+        foreach ($merged['conflicts'] as $key => $c) {
+            $overwritten[] = ['field' => (string) ($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($c['plugin']), 'builder' => self::show($c['builder'])];
+        }
+        if ($pair === null) {
+            $name = self::uniqueName((string) ($values['label'] ?? ''), $taken, true);
+            $options = [['autocomplete:given-name'], ['autocomplete:family-name']];
+        } else {
+            $options = [$pair[0]['options'], $pair[1]['options']];
+        }
+        $taken[$name] = true;
+        $label = (string) ($values['label'] ?? '');
+        $required = ['field_required' => !empty($values['field_required'])];
+        $parts = [];
+        foreach (self::NAME_PARTS as $i => $suffix) {
+            unset($existing[$name . $suffix]);
+            $taken[$name . $suffix] = true;
+            $parts[] = self::tag('text', $name . $suffix, $options[$i], [], $required);
+        }
+        $blocks[] = "<fieldset>\n    <legend>" . self::text($label) . "</legend>\n    <label> First\n        {$parts[0]['raw']} </label>\n    <label> Last\n        {$parts[1]['raw']} </label>\n</fieldset>";
+        $mail[] = ['name' => $name, 'label' => $label, 'base' => 'name'];
+
+        $synced = array_merge($values, self::nameCore($parts, $label));
+        $node->props['field_id'] = $name;
+        foreach (Canvas::CORE as $key) {
+            $node->props[$key] = $synced[$key] ?? null;
+        }
+        $node->props[Canvas::SNAPSHOT] = Canvas::encodeSnapshot($synced);
+    }
+
+    /**
+     * The `{id}-first` and `{id}-last` text tags of a Name field, or null when either is missing.
+     *
+     * @param list<Tag> $tags
+     * @return array{0: Tag, 1: Tag}|null
+     */
+    private static function namePair(array $tags, string $name): ?array
+    {
+        $found = [];
+        foreach ($tags as $tag) {
+            foreach (self::NAME_PARTS as $i => $suffix) {
+                if ($tag['name'] === $name . $suffix && $tag['base'] === 'text') {
+                    $found[$i] ??= $tag;
+                }
+            }
+        }
+
+        return isset($found[0], $found[1]) ? [$found[0], $found[1]] : null;
+    }
+
+    /**
+     * Core values of a Name field: required when its first part is.
+     *
+     * @param array{0: array{required: bool}, 1: array{required: bool}} $pair
+     * @return array<string, mixed>
+     */
+    private static function nameCore(array $pair, ?string $label): array
+    {
+        $core = ['field_required' => (bool) $pair[0]['required'], 'field_placeholder' => '', 'field_choices_text' => '', 'field_default' => '',
+            'field_accept_text' => '', 'field_maxmb' => '', 'field_multiple' => false, 'field_maxfiles' => ''];
+
+        return $label !== null && $label !== '' ? ['label' => $label] + $core : $core;
+    }
+
+    /**
+     * Legend of the fieldset holding a Name field's first tag (`<legend>Name</legend> <label> First [tag`).
+     *
+     * @param array{start: int} $tag
+     */
+    private static function legendOf(string $template, array $tag): ?string
+    {
+        $before = substr($template, 0, (int) $tag['start']);
+        $before = substr($before, max((int) strrpos($before, ']'), 0));
+        if (preg_match('/<legend\b[^>]*>(.*?)<\/legend>\s*<label\b[^>]*>[^<\[]*$/is', $before, $m)) {
+            $text = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5));
+
+            return $text !== '' ? $text : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Fields of a list of tags, a `{id}-first`/`{id}-last` pair read as one Name field.
+     *
+     * @param list<Tag> $tags
+     * @return list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>
+     */
+    private static function describeAll(array $tags, string $template): array
+    {
+        $out = [];
+        $done = [];
+        foreach ($tags as $tag) {
+            if (isset($done[$tag['name']])) {
+                continue;
+            }
+            $base = str_ends_with($tag['name'], self::NAME_PARTS[0]) ? substr($tag['name'], 0, -strlen(self::NAME_PARTS[0])) : '';
+            $pair = $base !== '' ? self::namePair($tags, $base) : null;
+            if ($pair !== null) {
+                $done[$pair[0]['name']] = $done[$pair[1]['name']] = true;
+                $label = self::legendOf($template, $pair[0]) ?? $base;
+                $out[] = ['id' => $base, 'label' => $label, 'required' => (bool) $pair[0]['required'], 'kind' => 'name', 'core' => self::nameCore($pair, $label), 'type' => 'name'];
+                continue;
+            }
+            $out[] = self::describeTag($tag);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Labels of the fields the CF7 mail never mentions (subject, body, headers, attachments).
+     *
+     * @param list<array{name: string, label: string, base: string}> $fields
+     * @return list<string>
+     */
+    private static function unmailed(array $fields, string $mail): array
+    {
+        preg_match_all('/\[(?:_raw_|_format_)?([A-Za-z][-0-9A-Za-z:._]*)/', $mail, $m);
+        $used = array_flip($m[1]);
+        $out = [];
+        foreach ($fields as $f) {
+            $names = $f['base'] === 'name' ? [$f['name'] . self::NAME_PARTS[0], $f['name'] . self::NAME_PARTS[1]] : [$f['name']];
+            if (array_intersect_key(array_flip($names), $used) === []) {
+                $out[] = $f['label'] !== '' ? $f['label'] : $f['name'];
+            }
+        }
+
+        return $out;
     }
 
     /** @param list<string> $options */
@@ -574,18 +751,21 @@ final class Cf7FormWriter implements FormWriter
         return htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8', false);
     }
 
-    /** A quoted tag value: brackets would end the tag and CF7 has no quote escape. */
-    private static function quote(string $value): string
+    /**
+     * A tag value CF7 can hold: one line, no brackets (they would end the tag) and, since CF7 has no
+     * quote escape, not both kinds of quote.
+     */
+    private static function clean(string $value): string
     {
         $value = trim((string) preg_replace('/\s+/u', ' ', strtr($value, ['[' => '(', ']' => ')'])));
-        if (!str_contains($value, '"')) {
-            return '"' . $value . '"';
-        }
-        if (!str_contains($value, "'")) {
-            return "'" . $value . "'";
-        }
 
-        return '"' . str_replace('"', '”', $value) . '"';
+        return str_contains($value, '"') && str_contains($value, "'") ? str_replace('"', '”', $value) : $value;
+    }
+
+    /** A clean() value in the quotes it does not contain. */
+    private static function quote(string $value): string
+    {
+        return str_contains($value, '"') ? "'" . $value . "'" : '"' . $value . '"';
     }
 
     private static function show(mixed $v): string
@@ -597,7 +777,7 @@ final class Cf7FormWriter implements FormWriter
         return is_scalar($v) ? (string) $v : '';
     }
 
-    /** @return array{id: int, title: string, form: string, owner: string}|null */
+    /** @return array{id: int, title: string, form: string, owner: string, mail: string}|null */
     private function load(string $formId): ?array
     {
         if (!ctype_digit($formId)) {

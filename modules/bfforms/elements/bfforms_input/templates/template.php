@@ -68,11 +68,12 @@ $fieldProps = [
     'width_breakpoint' => '',
 ];
 
-// A name field is GF's name with its first (.3) and last (.6) inputs, side by side.
+// A name field: first and last inputs side by side, named as the form plugin expects.
+$nameInputs = $writer->nameInputs((string) $props['field_id']);
 $parts = $kind === 'name'
     ? [
-        ['field_id' => $props['field_id'] . '.3', 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — First', 'field_label' => 'First', 'width' => '1-2'],
-        ['field_id' => $props['field_id'] . '.6', 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — Last', 'field_label' => 'Last', 'width' => '1-2'],
+        ['field_id' => $nameInputs[0], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — First', 'field_label' => 'First', 'width' => '1-2'],
+        ['field_id' => $nameInputs[1], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — Last', 'field_label' => 'Last', 'width' => '1-2'],
     ]
     : [[]];
 

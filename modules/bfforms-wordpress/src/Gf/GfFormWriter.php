@@ -75,6 +75,12 @@ final class GfFormWriter implements FormWriter
         return ctype_digit($formId) ? admin_url('admin.php?page=gf_edit_forms&id=' . $formId) : '';
     }
 
+    public function nameInputs(string $fieldId): array
+    {
+        // GF's name field: First is input .3, Last is .6.
+        return [$fieldId . '.3', $fieldId . '.6'];
+    }
+
     public function entriesUrl(string $formId): string
     {
         return ctype_digit($formId) ? admin_url('admin.php?page=gf_entries&id=' . $formId) : '';
@@ -214,7 +220,7 @@ final class GfFormWriter implements FormWriter
         $this->gf->update($form, (int) $formId);
         unset($this->cache[$formId]);
 
-        return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten];
+        return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten, 'notices' => []];
     }
 
     public function claim(string $formId, string $owner): void

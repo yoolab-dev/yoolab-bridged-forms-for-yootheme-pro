@@ -34,8 +34,8 @@ interface FormWriter
      * is the canvas' form key, recorded in the plugin form on creation or import).
      *
      * @param list<array{node: \stdClass, page: int}> $fields
-     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>}
-     *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won
+     * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>, notices: list<string>}
+     *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won; other warnings for the editor
      */
     public function sync(string $formId, string $title, array $fields, string $owner): array;
 
@@ -65,6 +65,14 @@ interface FormWriter
 
     /** Admin URL of the form in the plugin's own editor ('' when there is none). */
     public function editUrl(string $formId): string;
+
+    /**
+     * Input names of a Name field's first and last parts (Gravity Forms `3.3`/`3.6`, Contact Form 7
+     * `your-name-first`/`your-name-last`).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function nameInputs(string $fieldId): array;
 
     /** Admin URL of the form's entries ('' when the plugin keeps none). */
     public function entriesUrl(string $formId): string;

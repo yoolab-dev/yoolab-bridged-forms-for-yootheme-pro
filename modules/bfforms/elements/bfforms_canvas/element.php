@@ -71,6 +71,7 @@ return [
                 $node->props['form_id'] = $result['id'];
                 $node->props['synced_provider'] = $writer->provider();
                 $node->props['sync_overwritten'] = $result['overwritten'];
+                $node->props['sync_notices'] = $result['notices'];
                 $unplaced = $result['unplaced'];
                 // "Place unplaced fields": plugin fields with no element become elements in a new
                 // row at the end (Form field, or Plugin field for a kind the builder does not model).

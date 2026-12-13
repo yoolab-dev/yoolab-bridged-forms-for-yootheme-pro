@@ -27,7 +27,7 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
 
         public function get(int $formId): ?array
         {
-            return $this->forms[$formId] ?? null;
+            return isset($this->forms[$formId]) ? $this->forms[$formId] + ['mail' => ''] : null;
         }
 
         public function all(): array
@@ -38,7 +38,7 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
         public function create(string $title, string $form, array $mail, string $owner): int
         {
             $id = ($this->forms === [] ? 0 : max(array_keys($this->forms))) + 1;
-            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner];
+            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner, 'mail' => implode("\n", $mail)];
             $this->mails[$id] = $mail;
 
             return $id;
@@ -197,11 +197,10 @@ it('refuses to write without the CF7 permission, or into another layout\'s form'
     'owner' => ['1', null, 'not linked to this layout'],
 ]);
 
-it('refuses a kind CF7 cannot store, and an inactive or old CF7', function (?string $version, string $kind, string $message) {
+it('refuses an inactive or old CF7', function (?string $version, string $kind, string $message) {
     expect(fn() => (new Cf7FormWriter(fakeCf7([], $version)))->sync('', 'C', cf7Fields(cf7Input($kind, ['label' => 'Name'])), 'key-1'))
         ->toThrow(RuntimeException::class, $message);
 })->with([
-    'name kind' => ['6.2.6', 'name', 'has no "name" field'],
     'inactive' => [null, 'text', 'not active'],
     'old' => ['5.7.7', 'text', '5.8 or later'],
 ]);
@@ -313,4 +312,90 @@ it('refers to plugin forms by plugin and id, a bare id being a Gravity Forms for
         ->and(FormWriters::parseRef('cf7:5'))->toBe(['cf7', '5'])
         ->and(FormWriters::parseRef('5'))->toBe(['gf', '5'])
         ->and(array_map(fn($w) => $w->provider(), (new FormWriters(new GfFormWriter(fakeGfInactive()), new Cf7FormWriter(fakeCf7())))->active()))->toBe(['cf7']);
+});
+
+it('writes a Name field as two text tags in a fieldset and reads it back as one field', function () {
+    $cf7 = fakeCf7();
+    $writer = new Cf7FormWriter($cf7);
+    $node = cf7Input('name', ['label' => 'Your name', 'field_required' => true]);
+
+    $writer->sync('', 'C', cf7Fields($node), 'key-1');
+
+    expect($cf7->forms[1]['form'])->toStartWith("<fieldset>\n    <legend>Your name</legend>\n    <label> First\n        [text* your-name-first autocomplete:given-name] </label>\n    <label> Last\n        [text* your-name-last autocomplete:family-name] </label>\n</fieldset>")
+        ->and($cf7->mails[1]['body'])->toStartWith('Your name: [your-name-first] [your-name-last]')
+        ->and($node->props['field_id'])->toBe('your-name')
+        ->and($writer->nameInputs('your-name'))->toBe(['your-name-first', 'your-name-last']);
+
+    $cf7->forms[1]['form'] = str_replace(['<legend>Your name</legend>', '[text* your-name-first', '[text* your-name-last'], ['<legend>Full name</legend>', '[text your-name-first', '[text your-name-last'], $cf7->forms[1]['form']);
+    $fresh = new Cf7FormWriter($cf7);
+    expect($fresh->read('1', 'your-name'))->toMatchArray(['label' => 'Full name', 'field_required' => false])
+        ->and($fresh->describe('1')['pages'][0])->toHaveCount(1)
+        ->and($fresh->describe('1')['pages'][0][0])->toMatchArray(['id' => 'your-name', 'kind' => 'name', 'label' => 'Full name']);
+});
+
+it('writes a drop-down prompt as CF7\'s first_as_label item and reads it back', function () {
+    $cf7 = fakeCf7();
+    $writer = new Cf7FormWriter($cf7);
+    $node = cf7Input('select', ['label' => 'Topic', 'field_placeholder' => 'Pick one', 'field_choices_text' => "Sales\nSupport"]);
+
+    $writer->sync('', 'C', cf7Fields($node), 'key-1');
+
+    expect($cf7->forms[1]['form'])->toContain('[select topic first_as_label "Pick one" "Sales" "Support"]')
+        ->and($node->props['field_placeholder'])->toBe('Pick one')
+        ->and($node->props['field_choices_text'])->toBe("Sales\nSupport")
+        ->and((new Cf7FormWriter($cf7))->describe('1')['pages'][0][0]['kind'])->toBe('select');
+});
+
+it('warns about fields the CF7 mail leaves out, never at creation', function () {
+    $cf7 = fakeCf7();
+    $writer = new Cf7FormWriter($cf7);
+    $email = cf7Input('email', ['label' => 'Email']);
+    $result = $writer->sync('', 'C', cf7Fields($email), 'key-1');
+    expect($result['notices'])->toBe([]);
+
+    $phone = cf7Input('tel', ['label' => 'Phone']);
+    $name = cf7Input('name', ['label' => 'Name']);
+    $result = (new Cf7FormWriter($cf7))->sync('1', 'C', cf7Fields($email, $phone, $name), 'key-1');
+
+    expect($result['notices'])->toHaveCount(1)
+        ->and($result['notices'][0])->toStartWith('Not in the Contact Form 7 mail: Phone, Name.');
+});
+
+it('leaves a form with every kind unchanged on a save without edits', function () {
+    $cf7 = fakeCf7();
+    $writer = new Cf7FormWriter($cf7);
+    $nodes = [
+        cf7Input('text', ['label' => 'Text', 'field_required' => true, 'field_placeholder' => 'T']),
+        cf7Input('email', ['label' => 'Email', 'field_required' => true]),
+        cf7Input('tel', ['label' => 'Phone']),
+        cf7Input('url', ['label' => 'Site', 'field_placeholder' => 'https://']),
+        cf7Input('textarea', ['label' => 'Message', 'field_placeholder' => 'Say "hi" [here]']),
+        cf7Input('number', ['label' => 'Age', 'field_required' => true]),
+        cf7Input('select', ['label' => 'Topic', 'field_placeholder' => 'Pick', 'field_choices_text' => "A|a\nB|b"]),
+        cf7Input('radio', ['label' => 'Plan', 'field_choices_text' => "Basic\nPro"]),
+        cf7Input('checkbox', ['label' => 'Extras', 'field_required' => true, 'field_choices_text' => "X\nY"]),
+        cf7Input('consent', ['label' => 'I agree', 'field_required' => true]),
+        cf7Input('date', ['label' => 'When']),
+        cf7Input('hidden', ['label' => 'Source', 'field_default' => 'landing']),
+        cf7Input('file', ['label' => 'CV', 'field_accept_text' => 'pdf', 'field_maxmb' => '2']),
+        cf7Input('name', ['label' => 'Name', 'field_required' => true]),
+    ];
+    $writer->sync('', 'All', cf7Fields(...$nodes), 'key-1');
+    $first = $cf7->forms[1]['form'];
+    $props = array_map(static fn(stdClass $n): array => $n->props, $nodes);
+
+    $fresh = new Cf7FormWriter($cf7);
+    $result = $fresh->sync('1', 'All', cf7Fields(...$nodes), 'key-1');
+
+    expect($cf7->forms[1]['form'])->toBe($first)
+        ->and($result['overwritten'])->toBe([])
+        ->and($result['unplaced'])->toBe([])
+        ->and(array_map(static fn(stdClass $n): array => $n->props, $nodes))->toBe($props);
+    foreach ($nodes as $n) {
+        $read = $fresh->read('1', $n->props['field_id']);
+        expect($read)->not->toBeNull();
+        foreach ($read as $key => $value) {
+            expect($n->props[$key])->toBe($value);
+        }
+    }
 });

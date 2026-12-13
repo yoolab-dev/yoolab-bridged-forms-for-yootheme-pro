@@ -62,6 +62,11 @@ final class NoFormWriter implements FormWriter
         return '';
     }
 
+    public function nameInputs(string $fieldId): array
+    {
+        return [$fieldId . '.3', $fieldId . '.6'];
+    }
+
     public function entriesUrl(string $formId): string
     {
         return '';

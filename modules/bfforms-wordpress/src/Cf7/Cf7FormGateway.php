@@ -14,7 +14,12 @@ interface Cf7FormGateway
     /** Installed CF7 version, or null when Contact Form 7 is not active. */
     public function version(): ?string;
 
-    /** @return array{id: int, title: string, form: string, owner: string}|null */
+    /**
+     * The form, with `mail` = every mail field CF7 sends, concatenated (subject, body, headers,
+     * attachments of Mail, and of Mail (2) when active).
+     *
+     * @return array{id: int, title: string, form: string, owner: string, mail: string}|null
+     */
     public function get(int $formId): ?array;
 
     /** @return list<array{id: string, title: string}> forms, by title */

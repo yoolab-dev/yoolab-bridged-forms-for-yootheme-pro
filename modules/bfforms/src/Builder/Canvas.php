@@ -75,7 +75,7 @@ final class Canvas
     public static function unbind(\stdClass $canvas, array $fields): void
     {
         $canvas->props['form_id'] = '';
-        unset($canvas->props['sync_unplaced'], $canvas->props['sync_overwritten']);
+        unset($canvas->props['sync_unplaced'], $canvas->props['sync_overwritten'], $canvas->props['sync_notices']);
         foreach ($fields as ['node' => $node]) {
             if (($node->type ?? '') === self::INPUT) {
                 unset($node->props['field_id'], $node->props[self::SNAPSHOT]);
