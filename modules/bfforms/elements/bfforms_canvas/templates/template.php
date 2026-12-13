@@ -12,6 +12,7 @@
  * @var \YOOtheme\View $this
  * @var array{token: string, stamp: string, hidden: array<string, string>, captcha: ?\Bfforms\Submit\Captcha}|null $bridge
  * @var string $action
+ * @var string $editUrl the form in the plugin's own editor ('' when none)
  */
 
 use Bfforms\Builder\Canvas;
@@ -47,8 +48,29 @@ $button = static fn(string $style, string $type, string $label, array $extra = [
     <?php else : ?>
     <div class="uk-text-meta uk-margin-small-bottom">Gravity Forms form #<?= $this->e((string) $props['form_id']) ?></div>
     <?php endif ?>
-    <?php if (!empty($props['sync_unplaced'])) : ?>
-    <div class="uk-alert uk-alert-warning">Fields in Gravity Forms with no element here (kept on the last page): <?= $this->e(implode(', ', (array) $props['sync_unplaced'])) ?></div>
+    <?php
+    // Layout JSON is decoded without `assoc`: stored lists arrive as stdClass.
+    $rows = static fn($list): array => array_map(static fn($r) => (array) $r, array_values((array) $list));
+$unplaced = $rows($props['sync_unplaced'] ?? []);
+$overwritten = $rows($props['sync_overwritten'] ?? []);
+$blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['required']));
+?>
+    <?php if ($overwritten !== []) : ?>
+    <div class="uk-alert uk-alert-warning">
+        Changed in both places since the last save; this layout's value was kept:
+        <ul class="uk-margin-remove-bottom"><?php foreach ($overwritten as $o) : ?>
+            <li><?= $this->e((string) $o['field']) ?> — <?= $this->e(str_replace('field_', '', (string) $o['option'])) ?>: Gravity Forms had "<?= $this->e((string) $o['plugin']) ?>", now "<?= $this->e((string) $o['builder']) ?>"</li>
+        <?php endforeach ?></ul>
+    </div>
+    <?php endif ?>
+    <?php if ($unplaced !== []) : ?>
+    <div class="uk-alert <?= $blocking !== [] ? 'uk-alert-danger' : 'uk-alert-warning' ?>">
+        Fields only in Gravity Forms (not in this layout, kept on its last page):
+        <?= $this->e(implode(', ', array_map(static fn(array $u): string => $u['label'] . (!empty($u['required']) ? ' (required)' : '') . ($u['kind'] === '' ? ' — designed in Gravity Forms only' : ''), $unplaced))) ?>.
+        <?php if ($blocking !== []) : ?><strong>A required field that is not in the layout blocks every submission.</strong><?php endif ?>
+        Add them with "add the fields that exist only in Gravity Forms" in this form's settings, or delete them in Gravity Forms.
+        <?php if (($editUrl ?? '') !== '') : ?><a href="<?= $this->e($editUrl) ?>" target="_blank" rel="noopener">Open in Gravity Forms</a><?php endif ?>
+    </div>
     <?php endif ?>
 <?php endif ?>
 

@@ -35,15 +35,25 @@ it('finds the nearest Form among the ancestors', function () {
 });
 
 it('lets a builder edit win and takes the plugin value for everything else', function () {
-    $snap = Canvas::encodeSnapshot(['label' => 'Name', 'field_required' => false, 'field_placeholder' => '', 'field_choices_text' => '']);
+    $base = array_fill_keys(Canvas::CORE, '');
+    $snap = Canvas::encodeSnapshot(['label' => 'Name', 'field_required' => false] + $base);
     // Builder changed the label; GF changed required and placeholder meanwhile.
-    $props = ['label' => 'Full name', 'field_required' => false, 'field_placeholder' => '', 'field_choices_text' => '', Canvas::SNAPSHOT => $snap];
-    $remote = ['label' => 'Name', 'field_required' => true, 'field_placeholder' => 'Ada', 'field_choices_text' => ''];
+    $props = ['label' => 'Full name', 'field_required' => false] + $base + [Canvas::SNAPSHOT => $snap];
+    $remote = ['label' => 'Name', 'field_required' => true, 'field_placeholder' => 'Ada'] + $base;
 
-    expect(Canvas::merge($props, $remote))->toBe([
-        'values' => ['label' => 'Full name', 'field_required' => true, 'field_placeholder' => 'Ada', 'field_choices_text' => ''],
-        'changed' => ['label'],
-    ]);
+    $merged = Canvas::merge($props, $remote);
+    expect($merged['values'])->toBe(['label' => 'Full name', 'field_required' => true, 'field_placeholder' => 'Ada'] + $base)
+        ->and($merged['changed'])->toBe(['label'])
+        ->and($merged['conflicts'])->toBe([]);
+});
+
+it('reports an option both sides changed: the builder wins, the plugin value is kept for the notice', function () {
+    $base = array_fill_keys(Canvas::CORE, '');
+    $props = ['label' => 'Builder label'] + $base + [Canvas::SNAPSHOT => Canvas::encodeSnapshot(['label' => 'Old'] + $base)];
+
+    $merged = Canvas::merge($props, ['label' => 'GF label'] + $base);
+    expect($merged['values']['label'])->toBe('Builder label')
+        ->and($merged['conflicts'])->toBe(['label' => ['plugin' => 'GF label', 'builder' => 'Builder label']]);
 });
 
 it('treats a field without a snapshot as new: every core value comes from the builder', function () {
@@ -53,8 +63,9 @@ it('treats a field without a snapshot as new: every core value comes from the bu
 });
 
 it('ignores line-ending and whitespace differences in choices', function () {
-    $snap = Canvas::encodeSnapshot(['label' => 'T', 'field_required' => false, 'field_placeholder' => '', 'field_choices_text' => "A\nB"]);
-    $props = ['label' => 'T', 'field_required' => false, 'field_placeholder' => '', 'field_choices_text' => "A\r\nB\n", Canvas::SNAPSHOT => $snap];
+    $base = array_fill_keys(Canvas::CORE, '');
+    $snap = Canvas::encodeSnapshot(['label' => 'T', 'field_choices_text' => "A\nB"] + $base);
+    $props = ['label' => 'T', 'field_choices_text' => "A\r\nB\n"] + $base + [Canvas::SNAPSHOT => $snap];
 
     expect(Canvas::merge($props, ['field_choices_text' => "A\nB\nC"] + $props)['values']['field_choices_text'])->toBe("A\nB\nC");
 });
@@ -88,4 +99,19 @@ it('finds the first Form canvas of a layout, or none', function () {
 
     expect(Canvas::find($layout))->toBe($first)
         ->and(Canvas::find(node('layout', [], [node('text')])))->toBeNull();
+});
+
+it('names a field after its label in the builder tree, never over a name the editor typed', function () {
+    $field = node('bfforms_input', ['label' => 'Email']);
+    Canvas::autoName($field);
+    expect($field->name)->toBe('Email');
+
+    $field->props['label'] = 'Work email';
+    Canvas::autoName($field);
+    expect($field->name)->toBe('Work email');
+
+    $field->name = 'Contact address';
+    $field->props['label'] = 'Email again';
+    Canvas::autoName($field);
+    expect($field->name)->toBe('Contact address');
 });

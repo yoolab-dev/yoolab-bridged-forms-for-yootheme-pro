@@ -35,19 +35,24 @@ foreach (preg_split('/\R/', (string) ($props['field_choices_text'] ?? '')) ?: []
 }
 
 $element = $canvas;
+$accept = array_values(array_unique(array_map(
+    static fn(string $e): string => '.' . ltrim(strtolower(trim($e)), '.'),
+    array_filter(explode(',', (string) ($props['field_accept_text'] ?? '')), static fn(string $e): bool => trim($e) !== ''),
+)));
+$multipleFiles = $kind === 'file' && !empty($props['field_multiple']);
 $fieldProps = [
     'field_id' => (string) $props['field_id'],
     'field_type' => $kind,
     'field_label' => (string) ($props['label'] ?? ''),
     'label' => (string) ($props['label'] ?? ''),
     'field_required' => !empty($props['field_required']),
-    'field_multiple' => $kind === 'checkbox',
+    'field_multiple' => $kind === 'checkbox' || $multipleFiles,
     'field_choices' => $choices,
     'field_placeholder' => (string) ($props['field_placeholder'] ?? ''),
-    'field_default' => '',
-    'field_accept' => [],
-    'field_maxbytes' => null,
-    'field_maxfiles' => null,
+    'field_default' => $kind === 'hidden' ? (string) ($props['field_default'] ?? '') : '',
+    'field_accept' => $kind === 'file' ? $accept : [],
+    'field_maxbytes' => $kind === 'file' && is_numeric($props['field_maxmb'] ?? null) && (float) $props['field_maxmb'] > 0 ? (int) ((float) $props['field_maxmb'] * 1024 * 1024) : null,
+    'field_maxfiles' => $multipleFiles && is_numeric($props['field_maxfiles'] ?? null) && (int) $props['field_maxfiles'] > 0 ? (int) $props['field_maxfiles'] : null,
     'field_maxlength' => null,
     'field_minlength' => null,
     'field_min' => null,
@@ -57,8 +62,24 @@ $fieldProps = [
     'width_breakpoint' => '',
 ];
 
+// A name field is GF's name with its first (.3) and last (.6) inputs, side by side.
+$parts = $kind === 'name'
+    ? [
+        ['field_id' => $props['field_id'] . '.3', 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — First', 'field_label' => 'First', 'width' => '1-2'],
+        ['field_id' => $props['field_id'] . '.6', 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — Last', 'field_label' => 'Last', 'width' => '1-2'],
+    ]
+    : [[]];
+
 echo '<div' . $this->attrs($attrs) . '>';
-(function (array $props, array $element): void {
-    include __DIR__ . '/../../bfforms_field/templates/template.php';
-})->call($this, $fieldProps, $element);
+if ($kind === 'name') {
+    echo '<div class="uk-grid-small" uk-grid>';
+}
+foreach ($parts as $part) {
+    (function (array $props, array $element): void {
+        include __DIR__ . '/../../bfforms_field/templates/template.php';
+    })->call($this, $part + $fieldProps, $element);
+}
+if ($kind === 'name') {
+    echo '</div>';
+}
 echo '</div>';

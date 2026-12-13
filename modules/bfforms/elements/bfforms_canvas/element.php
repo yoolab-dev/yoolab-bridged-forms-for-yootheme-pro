@@ -56,7 +56,39 @@ return [
             try {
                 $result = $writer->sync((string) ($node->props['form_id'] ?? ''), (string) ($node->props['title'] ?? ''), $fields);
                 $node->props['form_id'] = $result['id'];
-                $node->props['sync_unplaced'] = $result['unplaced'];
+                $node->props['sync_overwritten'] = $result['overwritten'];
+                $unplaced = $result['unplaced'];
+                // "Place unplaced fields": plugin fields with no element become Form field elements
+                // in a new row at the end (ids and snapshot set, so the next sync sees them as synced).
+                if (!empty($node->props['adopt_unplaced'])) {
+                    $adopted = [];
+                    $left = [];
+                    foreach ($unplaced as $u) {
+                        if ($u['kind'] === '') {
+                            $left[] = $u;
+                            continue;
+                        }
+                        $field = new \stdClass();
+                        $field->type = Canvas::INPUT;
+                        $field->props = ['field_kind' => $u['kind'], 'field_id' => $u['id']] + $u['core'] + [Canvas::SNAPSHOT => Canvas::encodeSnapshot($u['core'])];
+                        Canvas::autoName($field);
+                        $adopted[] = $field;
+                    }
+                    if ($adopted !== []) {
+                        $column = new \stdClass();
+                        $column->type = 'column';
+                        $column->props = [];
+                        $column->children = $adopted;
+                        $row = new \stdClass();
+                        $row->type = 'row';
+                        $row->props = [];
+                        $row->children = [$column];
+                        $node->children[] = $row;
+                    }
+                    $unplaced = $left;
+                    unset($node->props['adopt_unplaced']);
+                }
+                $node->props['sync_unplaced'] = $unplaced;
                 unset($node->props['sync_error']);
                 Log::write('info', ['event' => 'bfforms.canvas.synced', 'provider' => $writer->provider(), 'form_id' => $result['id'], 'fields' => count($fields), 'unplaced' => count($result['unplaced'])]);
             } catch (\Throwable $e) {
@@ -74,6 +106,7 @@ return [
                 time(),
             );
             $node->action = \YOOtheme\Url::route('bfforms/submit');
+            $node->editUrl = $writer->editUrl((string) ($node->props['form_id'] ?? ''));
             $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
             $metadata->set('script:bfforms', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms.js', __DIR__), 'type' => 'module']);
             $metadata->set('script:bfforms-steps', ['src' => \YOOtheme\Path::get('../../assets/js/bfforms-steps.js', __DIR__), 'type' => 'module']);
@@ -96,6 +129,11 @@ return [
             'description' => 'Leave empty to show the Gravity Forms confirmation.',
             'type' => 'textarea',
             'attrs' => ['rows' => 3],
+        ],
+        'adopt_unplaced' => [
+            'type' => 'checkbox',
+            'text' => 'On the next save, add the fields that exist only in Gravity Forms to this layout',
+            'description' => 'They are added in a new row at the end. Fields of a type the builder does not design yet stay listed.',
         ],
         'label_layout' => [
             'label' => 'Labels',
@@ -136,7 +174,7 @@ return [
         'default' => [
             'type' => 'tabs',
             'fields' => [
-                ['title' => 'Content', 'fields' => ['title', 'content', 'message_success']],
+                ['title' => 'Content', 'fields' => ['title', 'content', 'message_success', 'adopt_unplaced']],
                 [
                     'title' => 'Settings',
                     'fields' => [

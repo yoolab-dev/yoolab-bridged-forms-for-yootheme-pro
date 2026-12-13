@@ -29,6 +29,9 @@ final class GfFormWriter implements FormWriter
         'checkbox' => 'checkbox',
         'consent' => 'consent',
         'date' => 'date',
+        'hidden' => 'hidden',
+        'name' => 'name',
+        'file' => 'fileupload',
     ];
 
     /** @var array<string, array<string, mixed>|null> */
@@ -37,6 +40,11 @@ final class GfFormWriter implements FormWriter
     public function provider(): string
     {
         return 'gf';
+    }
+
+    public function editUrl(string $formId): string
+    {
+        return ctype_digit($formId) ? admin_url('admin.php?page=gf_edit_forms&id=' . $formId) : '';
     }
 
     public function sync(string $formId, string $title, array $fields): array
@@ -78,6 +86,7 @@ final class GfFormWriter implements FormWriter
 
         $out = [];
         $page = 1;
+        $overwritten = [];
         foreach ($fields as ['node' => $node, 'page' => $fieldPage]) {
             while ($page < $fieldPage) {
                 ++$page;
@@ -91,6 +100,9 @@ final class GfFormWriter implements FormWriter
             $current = isset($existing[$gfId]) && ($existing[$gfId]['type'] ?? '') === $type ? $existing[$gfId] : null;
             $merged = Canvas::merge($props, $current !== null ? self::core($current) : []);
             $values = $merged['values'];
+            foreach ($merged['conflicts'] as $key => $pair) {
+                $overwritten[] = ['field' => (string) ($values['label'] ?? $gfId), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
+            }
             if ($current === null) {
                 $current = ['type' => $type, 'id' => $nextId++];
             } else {
@@ -110,11 +122,19 @@ final class GfFormWriter implements FormWriter
         }
 
         // Fields edited in GF with no element: kept on the last page so their entries keep data.
+        $kinds = array_flip(self::TYPES);
         $unplaced = [];
         foreach ($existing as $f) {
             $f['pageNumber'] = $page;
             $out[] = $f;
-            $unplaced[] = trim(strip_tags((string) ($f['label'] ?? ''))) ?: (string) $f['id'];
+            $unplaced[] = [
+                'id' => (string) $f['id'],
+                'label' => trim(strip_tags((string) ($f['label'] ?? ''))) ?: (string) $f['id'],
+                'required' => !empty($f['isRequired']),
+                // Empty: a GF field type the builder does not model (placed later as a Plugin field).
+                'kind' => (string) ($kinds[(string) ($f['type'] ?? '')] ?? ''),
+                'core' => self::core($f),
+            ];
         }
 
         $form['fields'] = $out;
@@ -131,7 +151,7 @@ final class GfFormWriter implements FormWriter
         }
         unset($this->cache[$formId]);
 
-        return ['id' => $formId, 'unplaced' => $unplaced];
+        return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten];
     }
 
     public function read(string $formId, string $fieldId): ?array
@@ -144,6 +164,15 @@ final class GfFormWriter implements FormWriter
         }
 
         return null;
+    }
+
+    private static function show(mixed $v): string
+    {
+        if (is_bool($v)) {
+            return $v ? 'yes' : 'no';
+        }
+
+        return is_scalar($v) ? (string) $v : '';
     }
 
     /** @return array<string, mixed>|null GF form with plain-array fields */
@@ -178,6 +207,11 @@ final class GfFormWriter implements FormWriter
             'field_required' => !empty($f['isRequired']),
             'field_placeholder' => (string) ($f['placeholder'] ?? ''),
             'field_choices_text' => implode("\n", $lines),
+            'field_default' => ($f['type'] ?? '') === 'hidden' ? (string) ($f['defaultValue'] ?? '') : '',
+            'field_accept_text' => ($f['type'] ?? '') === 'fileupload' ? (string) ($f['allowedExtensions'] ?? '') : '',
+            'field_maxmb' => ($f['type'] ?? '') === 'fileupload' && is_numeric($f['maxFileSize'] ?? null) ? (string) $f['maxFileSize'] : '',
+            'field_multiple' => ($f['type'] ?? '') === 'fileupload' && !empty($f['multipleFiles']),
+            'field_maxfiles' => ($f['type'] ?? '') === 'fileupload' && is_numeric($f['maxFiles'] ?? null) ? (string) $f['maxFiles'] : '',
         ];
     }
 
@@ -207,6 +241,36 @@ final class GfFormWriter implements FormWriter
         }
 
         $field['label'] = $label;
+        if ($kind === 'hidden') {
+            $field['defaultValue'] = (string) ($values['field_default'] ?? '');
+
+            return $field;
+        }
+        if ($kind === 'name') {
+            // First and last only; GF's own name field with its other inputs hidden.
+            $field['nameFormat'] = 'advanced';
+            $field['inputs'] = [
+                ['id' => "{$id}.2", 'label' => 'Prefix', 'name' => '', 'isHidden' => true],
+                ['id' => "{$id}.3", 'label' => 'First', 'name' => ''],
+                ['id' => "{$id}.4", 'label' => 'Middle', 'name' => '', 'isHidden' => true],
+                ['id' => "{$id}.6", 'label' => 'Last', 'name' => ''],
+                ['id' => "{$id}.8", 'label' => 'Suffix', 'name' => '', 'isHidden' => true],
+            ];
+
+            return $field;
+        }
+        if ($kind === 'file') {
+            // GF's own format: lower case, no dots, comma separated.
+            $field['allowedExtensions'] = implode(',', array_values(array_unique(array_filter(array_map(
+                static fn(string $e): string => ltrim(strtolower(trim($e)), '.'),
+                explode(',', (string) ($values['field_accept_text'] ?? '')),
+            )))));
+            $field['maxFileSize'] = is_numeric($values['field_maxmb'] ?? null) ? (string) $values['field_maxmb'] : '';
+            $field['multipleFiles'] = !empty($values['field_multiple']);
+            $field['maxFiles'] = !empty($values['field_multiple']) && is_numeric($values['field_maxfiles'] ?? null) ? (string) $values['field_maxfiles'] : '';
+
+            return $field;
+        }
         if (in_array($kind, ['text', 'email', 'tel', 'url', 'textarea', 'number', 'select', 'date'], true)) {
             $field['placeholder'] = (string) ($values['field_placeholder'] ?? '');
         }

@@ -19,7 +19,11 @@ final class Canvas
     public const BREAK = 'bfforms_pagebreak';
 
     /** Core props edited on both sides; `_bf_snap` holds their values at the last sync. */
-    public const CORE = ['label', 'field_required', 'field_placeholder', 'field_choices_text'];
+    public const CORE = [
+        'label', 'field_required', 'field_placeholder', 'field_choices_text',
+        // hidden: value · file: extensions, size limit (MB), several files, how many
+        'field_default', 'field_accept_text', 'field_maxmb', 'field_multiple', 'field_maxfiles',
+    ];
     public const SNAPSHOT = '_bf_snap';
 
     public const REF = 'bfforms_form_ref';
@@ -51,6 +55,25 @@ final class Canvas
         }
 
         return null;
+    }
+
+    /**
+     * Names a field element after its label in the builder tree (the tree shows `node.name`, else
+     * the type title). A name the editor typed is never replaced: only an empty one, or the one this
+     * method set before (remembered in `_bf_autoname`).
+     */
+    public static function autoName(\stdClass $node): void
+    {
+        $props = (array) ($node->props ?? []);
+        $label = trim((string) ($props['label'] ?? ''));
+        $name = (string) ($node->name ?? '');
+        $auto = (string) ($props['_bf_autoname'] ?? '');
+        if ($label === '' || ($name !== '' && $name !== $auto)) {
+            return;
+        }
+        $node->name = $label;
+        $props['_bf_autoname'] = $label;
+        $node->props = $props;
     }
 
     /** @var list<array<string, mixed>> canvas props, innermost last, while a canvas renders */
@@ -107,25 +130,31 @@ final class Canvas
      *
      * @param array<string, mixed> $props   element props
      * @param array<string, mixed> $remote  plugin's current core values
-     * @return array{values: array<string, mixed>, changed: list<string>} merged values and the keys the builder changed
+     * @return array{values: array<string, mixed>, changed: list<string>, conflicts: array<string, array{plugin: mixed, builder: mixed}>}
+     *         merged values, keys the builder changed, and keys both sides changed (the builder won)
      */
     public static function merge(array $props, array $remote): array
     {
         $snap = self::snapshot($props);
         $values = [];
         $changed = [];
+        $conflicts = [];
         foreach (self::CORE as $key) {
             $local = $props[$key] ?? null;
             if ($snap === null || !array_key_exists($key, $snap) || self::norm($local) !== self::norm($snap[$key])) {
                 // No snapshot yet (a new field) or edited in the builder.
                 $values[$key] = $local;
                 $changed[] = $key;
+                if ($snap !== null && array_key_exists($key, $snap) && array_key_exists($key, $remote)
+                    && self::norm($remote[$key]) !== self::norm($snap[$key]) && self::norm($remote[$key]) !== self::norm($local)) {
+                    $conflicts[$key] = ['plugin' => $remote[$key], 'builder' => $local];
+                }
             } else {
                 $values[$key] = $remote[$key] ?? $local;
             }
         }
 
-        return ['values' => $values, 'changed' => $changed];
+        return ['values' => $values, 'changed' => $changed, 'conflicts' => $conflicts];
     }
 
     /**

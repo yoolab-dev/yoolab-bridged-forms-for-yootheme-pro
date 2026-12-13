@@ -21,7 +21,7 @@ foreach ($store->all() as ['id' => $id, 'title' => $title]) {
 
 return [
     'name' => Canvas::REF,
-    'title' => 'Form',
+    'title' => 'Saved form',
     'group' => 'yoolab',
     'icon' => '${url:images/icon.svg}',
     'iconSmall' => '${url:images/iconSmall.svg}',

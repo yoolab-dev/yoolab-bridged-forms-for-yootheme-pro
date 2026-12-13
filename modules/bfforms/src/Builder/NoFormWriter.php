@@ -21,4 +21,9 @@ final class NoFormWriter implements FormWriter
     {
         return null;
     }
+
+    public function editUrl(string $formId): string
+    {
+        return '';
+    }
 }
