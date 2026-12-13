@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+Upgrading from 0.3.0 keeps every design, its form plugin form and settings. Bridged Form elements
+that use WPForms keep working as before.
+
+### Added
+
+- **Design forms in the builder with WPForms:** the Form element now writes a WPForms form too
+  (Lite and Pro). The form is created with WPForms' own handler, so it gets WPForms' default
+  notification and confirmation; each save updates labels, required, choices, placeholders, order
+  and pages, and keeps field ids, choice keys and every setting the builder does not model (CSS
+  classes, limits, descriptions, notifications). Edits made in the WPForms builder show up in our
+  builder.
+- WPForms pages: *Page break* elements become WPForms page breaks, with the closing break WPForms
+  expects; a progress indicator set in WPForms is kept.
+- Conditional logic set in WPForms runs in the browser (show/hide, all/any; is, is not, contains,
+  starts with, ends with, greater, less; rules on a choice use its label), and WPForms applies it
+  again on submit.
+- **Import** a WPForms form from *Appearance → Forms*: each field becomes a Form field, by page; a
+  Name in the *simple* format becomes a Text field. Fields the builder does not model (HTML,
+  dynamic choices, Name formats other than first-last and first-middle-last, …) become Plugin
+  fields and keep their WPForms settings.
+- Every Form field kind maps to WPForms: Phone, Website, Date, File upload, Hidden and Page break
+  need WPForms Pro. On WPForms Lite a save that needs them is refused before anything is written,
+  and the builder lists the fields.
+- Entries link: with WPForms Pro, the Forms screen links each WPForms form to its entries.
+- Static export of a WPForms design: forward, queue and replay, files included, multi-page and
+  conditional logic in the browser.
+
+### Changed
+
+- Builder texts and *Appearance → Forms* name WPForms next to Gravity Forms and Contact Form 7.
+- Uninstall keeps `_bfforms_owner` on WPForms forms as well, so a reinstall finds them again.
+
 ## [0.3.0] - 2026-12-13
 
 Upgrading from 0.2.0 keeps every design, its Gravity Forms form and settings: forms saved before
