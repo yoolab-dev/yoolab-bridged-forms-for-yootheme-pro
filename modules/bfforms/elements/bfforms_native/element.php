@@ -18,7 +18,8 @@ return [
     'group' => 'yoolab',
     'icon' => '${url:images/icon.svg}',
     'iconSmall' => '${url:images/iconSmall.svg}',
-    'element' => true,
+    // Not in the element picker (an empty one has no field to hold); like YOOtheme's own item
+    // elements it still renders, edits and moves in the builder.
     'width' => 400,
     'defaults' => ['field_id' => '', 'label' => '', 'field_required' => false, 'plugin_type' => ''],
     'templates' => ['render' => __DIR__ . '/templates/template.php'],

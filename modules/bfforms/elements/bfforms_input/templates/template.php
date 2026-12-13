@@ -34,7 +34,9 @@ foreach (preg_split('/\R/', (string) ($props['field_choices_text'] ?? '')) ?: []
     $choices[] = ['label' => $text, 'value' => $value ?? $text, 'selected' => false];
 }
 
-$element = $canvas;
+// The field template prefixes DOM ids with the form key: distinct per Form, so two Forms on one
+// page never share an id (or a label's for=).
+$element = $canvas + ['form' => ['key' => (string) ($canvas['form_key'] ?? '')]];
 $accept = array_values(array_unique(array_map(
     static fn(string $e): string => '.' . ltrim(strtolower(trim($e)), '.'),
     array_filter(explode(',', (string) ($props['field_accept_text'] ?? '')), static fn(string $e): bool => trim($e) !== ''),

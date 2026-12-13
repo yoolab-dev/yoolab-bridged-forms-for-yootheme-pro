@@ -24,7 +24,6 @@ use Bfforms\Submit\SubmitHandler;
 use YOOtheme\Builder;
 use YOOtheme\Config;
 use YOOtheme\Metadata;
-use YOOtheme\Path;
 
 return [
     'routes' => [
@@ -43,7 +42,16 @@ return [
 
     'extend' => [
         Builder::class => function (Builder $builder): void {
-            $builder->addTypePath(Path::get('./elements/*/element.php', __DIR__));
+            // Builder-first elements write into a form plugin: registered only where a FormWriter
+            // exists (Gravity Forms on WordPress). Elsewhere (Joomla today) saving them could only
+            // fail, so the picker offers the 0.1.0 Bridged Form alone.
+            $builderFirst = ['bfforms_canvas', 'bfforms_input', 'bfforms_native', 'bfforms_pagebreak', 'bfforms_form_ref'];
+            $hasWriter = \YOOtheme\app(FormWriter::class)->provider() !== '';
+            foreach (glob(__DIR__ . '/elements/*/element.php') ?: [] as $file) {
+                if ($hasWriter || !in_array(basename(dirname($file)), $builderFirst, true)) {
+                    $builder->addTypePath($file);
+                }
+            }
         },
     ],
 

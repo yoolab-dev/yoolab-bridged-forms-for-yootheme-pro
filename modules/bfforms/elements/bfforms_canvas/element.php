@@ -44,7 +44,11 @@ return [
     ],
     'transforms' => [
         // Every save of the layout (page, template, library): the form plugin follows the layout.
-        'save' => function ($node) {
+        'save' => function ($node, array $params = []) {
+            // A Form inside another Form is never synced (nor rendered, below): nested <form>.
+            if (Canvas::ancestor($params['path'] ?? []) !== null) {
+                return;
+            }
             $writer = \YOOtheme\app(FormWriter::class);
             $fields = Canvas::fields($node);
             if ($fields === [] && ($node->props['form_id'] ?? '') === '') {
@@ -76,7 +80,10 @@ return [
                 Log::write('error', ['event' => 'bfforms.canvas.sync_failed', 'form_id' => (string) ($node->props['form_id'] ?? ''), 'error' => $e->getMessage()]);
             }
         },
-        'render' => function ($node) {
+        'render' => function ($node, array $params = []) {
+            if (Canvas::ancestor($params['path'] ?? []) !== null) {
+                return false;
+            }
             $writer = \YOOtheme\app(FormWriter::class);
             $node->bridge = \YOOtheme\app(\Bfforms\Submit\FormRenderer::class)->prepare(
                 $writer->provider(),

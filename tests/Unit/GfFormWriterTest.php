@@ -230,3 +230,20 @@ it('converts a field in place when its kind changes in the builder', function ()
         ->and($plan->props['field_id'])->toBe('3')
         ->and($result['unplaced'] ?? [])->toBe([]);
 });
+
+it('keeps checkbox input ids of unchanged choices when the choices change', function () {
+    $form = ['id' => 1, 'title' => 'Boxes', 'bfforms' => ['owner' => 'key-1'], 'fields' => [
+        ['type' => 'checkbox', 'id' => 4, 'label' => 'Topics', 'isRequired' => false, 'pageNumber' => 1,
+            'choices' => [['text' => 'Design', 'value' => 'Design'], ['text' => 'Code', 'value' => 'Code'], ['text' => 'Ops', 'value' => 'Ops']],
+            'inputs' => [['id' => '4.1', 'label' => 'Design', 'name' => ''], ['id' => '4.2', 'label' => 'Code', 'name' => ''], ['id' => '4.3', 'label' => 'Ops', 'name' => '']]],
+    ]];
+    $gf = fakeGf([1 => $form]);
+    $writer = new GfFormWriter($gf);
+    $fields = Canvas::fields(importedCanvas($writer, '1'));
+    // Design removed, Writing added first, Code and Ops kept (reordered).
+    $fields[0]['node']->props['field_choices_text'] = "Writing\nOps\nCode";
+
+    $writer->sync('1', 'Boxes', $fields, 'key-1');
+
+    expect(array_column($gf->forms[1]['fields'][0]['inputs'], 'id', 'label'))->toBe(['Writing' => '4.4', 'Ops' => '4.3', 'Code' => '4.2']);
+});

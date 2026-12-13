@@ -456,21 +456,36 @@ final class GfFormWriter implements FormWriter
                 $valued = $valued || $value !== $text;
                 $choices[] = ['text' => $text, 'value' => $value, 'isSelected' => false, 'price' => ''];
             }
-            $field['choices'] = $choices;
-            $field['enableChoiceValue'] = $valued;
             if ($kind === 'checkbox') {
-                // GF numbers checkbox inputs id.1, id.2… and skips multiples of 10.
-                $inputs = [];
-                $n = 0;
-                foreach ($choices as $c) {
-                    ++$n;
-                    if ($n % 10 === 0) {
-                        ++$n;
+                // Entries store a checkbox answer under its input id (id.N): a choice that still
+                // exists (same value) keeps its input id, so old entries keep pointing at it. New
+                // choices take the next free number; GF skips multiples of 10.
+                $old = [];
+                $max = 0;
+                foreach (array_values((array) ($field['choices'] ?? [])) as $i => $c) {
+                    $input = $field['inputs'][$i] ?? null;
+                    if (is_array($c) && is_array($input) && preg_match('/^\d+\.(\d+)$/', (string) ($input['id'] ?? ''), $m)) {
+                        $old[(string) ($c['value'] ?? $c['text'] ?? '')] ??= (int) $m[1];
+                        $max = max($max, (int) $m[1]);
                     }
+                }
+                $inputs = [];
+                $used = [];
+                foreach ($choices as $c) {
+                    $n = $old[$c['value']] ?? null;
+                    if ($n === null || isset($used[$n])) {
+                        do {
+                            ++$max;
+                        } while ($max % 10 === 0);
+                        $n = $max;
+                    }
+                    $used[$n] = true;
                     $inputs[] = ['id' => "{$id}.{$n}", 'label' => $c['text'], 'name' => ''];
                 }
                 $field['inputs'] = $inputs;
             }
+            $field['choices'] = $choices;
+            $field['enableChoiceValue'] = $valued;
         }
 
         return $field;

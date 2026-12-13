@@ -36,7 +36,8 @@ final class AdminPage
             if (!current_user_can('edit_theme_options')) {
                 wp_die(esc_html('Sorry, you are not allowed to import forms.'), 403);
             }
-            $return = wp_validate_redirect(rawurldecode(wp_unslash((string) ($_GET['bfforms_return'] ?? ''))), '');
+            // importUrl() encodes it once (add_query_arg does not) and PHP decodes $_GET once.
+            $return = wp_validate_redirect(wp_unslash((string) ($_GET['bfforms_return'] ?? '')), '');
             $this->import(sanitize_text_field(wp_unslash((string) $_GET['bfforms_import'])), $return);
 
             return;
