@@ -36,6 +36,9 @@ function cf7source(array $forms, string $captcha = 'none', bool $active = true):
 
         public ?string $siteKey = null;
 
+        /** Thrown by submit() when set, like a plugin failing mid-submission. */
+        public ?\Throwable $throw = null;
+
         public array $hidden = [];
 
         public function __construct(private array $forms, private string $captcha, private bool $active) {}
@@ -54,6 +57,9 @@ function cf7source(array $forms, string $captcha = 'none', bool $active = true):
         {
             if (!isset($this->forms[$formId])) {
                 return null;
+            }
+            if ($this->throw !== null) {
+                throw $this->throw;
             }
             $this->submitted = $post;
             $this->submittedFiles = $files;

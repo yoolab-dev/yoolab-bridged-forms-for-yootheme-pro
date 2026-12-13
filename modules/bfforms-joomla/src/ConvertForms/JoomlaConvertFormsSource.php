@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\Log;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
@@ -116,6 +117,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         BaseDatabaseModel::addIncludePath($admin . 'models');
         Table::addIncludePath($admin . 'tables');
 
+        $model = null;
         try {
             $model = BaseDatabaseModel::getInstance('Conversion', 'ConvertFormsModel', ['ignore_request' => true]);
             if (!is_object($model) || !method_exists($model, 'createConversion')) {
@@ -125,7 +127,17 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         } catch (\ConvertForms\Spam\Exception $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'thrownBy' => (string) $e->getThrownBy()];
         } catch (\Exception $e) {
-            return ['ok' => false, 'error' => $e->getMessage(), 'thrownBy' => ''];
+            // Convert Forms reports a field's validation error as a plain \Exception, meant for the
+            // visitor. Anything else (a database or runtime subclass, or a failed save, whose text
+            // comes from the database layer) stays in the log: class and code, never the text.
+            $saveError = is_object($model) && method_exists($model, 'getError') ? (string) $model->getError() : '';
+            if (self::forVisitor($e, $saveError)) {
+                return ['ok' => false, 'error' => $e->getMessage(), 'thrownBy' => ''];
+            }
+            Log::write('error', ['event' => 'bfforms.convertforms.internal_error', 'form' => $formId, 'exception' => $e::class,
+                'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
+
+            return ['ok' => false, 'error' => 'The form could not be sent. Please try again later.', 'thrownBy' => 'internal'];
         }
 
         $message = '';
@@ -148,5 +160,15 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
     private function csrfCheck(): bool
     {
         return (bool) \ConvertForms\Helper::getComponentParams()->get('csrf_check', false);
+    }
+
+    /**
+     * Whether a Convert Forms exception carries a message meant for the visitor: a field's
+     * validation error is a plain \Exception; a subclass (database, runtime) or the model's own
+     * save error (text from the database layer) is internal.
+     */
+    public static function forVisitor(\Exception $e, string $saveError): bool
+    {
+        return $e::class === \Exception::class && ($saveError === '' || $saveError !== $e->getMessage());
     }
 }

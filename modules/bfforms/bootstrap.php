@@ -62,7 +62,7 @@ return [
         SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...)),
 
         AdminController::class => fn(FormCatalog $catalog): AdminController => new AdminController($catalog),
-        SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust, Signer $signer): SubmitController => new SubmitController($handler, $trust, Log::write(...), $signer, TrustedProxies::fromEnvironment()),
+        SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust, Signer $signer, RateLimiter $limiter): SubmitController => new SubmitController($handler, $trust, Log::write(...), $signer, TrustedProxies::fromEnvironment(), $limiter),
         LoadCustomizerScript::class => fn(Metadata $metadata): LoadCustomizerScript => new LoadCustomizerScript($metadata),
     ],
 ];

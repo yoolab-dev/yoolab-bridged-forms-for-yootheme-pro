@@ -98,7 +98,9 @@ final class SubmitHandler
 
             return SubmitResult::error('This form is no longer available.');
         } catch (\Throwable $e) {
-            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error', 'exception' => $e::class, 'error' => $e->getMessage()]);
+            // Class, code and throw site only: a plugin's message may quote submitted values.
+            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error', 'exception' => $e::class,
+                'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
 
             return SubmitResult::error('The form could not be sent. Please try again later.');
         }

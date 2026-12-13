@@ -7,6 +7,7 @@ namespace Bfforms\Controller;
 use Bfforms\Forward\ClientAddress;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Forward\TrustedProxies;
+use Bfforms\Submit\RateLimiter;
 use Bfforms\Submit\Signer;
 use Bfforms\Submit\SubmitHandler;
 use Bfforms\Submit\SubmitInput;
@@ -28,6 +29,7 @@ final class SubmitController
         private readonly \Closure $log,
         private readonly Signer $signer,
         private readonly ?TrustedProxies $proxies = null,
+        private readonly ?RateLimiter $limiter = null,
     ) {}
 
     /**
@@ -59,7 +61,10 @@ final class SubmitController
         );
         if ($client === null) {
             // A wrong secret is the Worker's misconfiguration (or a probe): refuse before any check.
-            ($this->log)('error', ['event' => 'bfforms.forward.secret_rejected']);
+            // Logged at most 10 times per 10 minutes, so a probe cannot flood the log.
+            if ($this->limiter === null || $this->limiter->hit('log|forward.secret_rejected')) {
+                ($this->log)('warning', ['event' => 'bfforms.forward.secret_rejected']);
+            }
 
             return $response->withJson(SubmitResult::error('Forward secret rejected.')->toArray(), 401);
         }

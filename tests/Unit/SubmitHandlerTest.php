@@ -239,3 +239,16 @@ it('normalises PHP\'s $_FILES[f] shape, single and multiple, and drops empty slo
         ->and(array_map(fn($f) => [$f->name, $f->error], $files['many']))->toBe([['b.png', 0], ['c.png', UPLOAD_ERR_INI_SIZE]])
         ->and(Bfforms\Submit\UploadedFile::fromPhp([]))->toBe([]);
 });
+
+it('answers a plugin failure generically and logs no message text', function () {
+    [$handler, $source, $signer, $log] = handlerFixture();
+    $source->throw = new RuntimeException('Duplicate entry ada@example.com for key email', 1062);
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '1.2.3.4', NOW));
+    $entry = array_values(array_filter($log->getArrayCopy(), fn($e) => ($e[1]['event'] ?? '') === 'bfforms.submit.plugin_error'))[0];
+
+    expect($result->status)->toBe('error')
+        ->and($result->message)->not->toContain('ada@example.com')
+        ->and($entry[1])->toMatchArray(['exception' => RuntimeException::class, 'code' => 1062])
+        ->and($entry[1]['at'])->toMatch('/^SubmitHandlerTest\.php:\d+$/')
+        ->and(json_encode($log->getArrayCopy()))->not->toContain('ada@example.com');
+});

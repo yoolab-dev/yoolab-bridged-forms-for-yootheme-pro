@@ -151,3 +151,14 @@ it('throws FormNotFound for an unknown form', function () {
     expect(fn() => $adapter->getSchema('9'))->toThrow(FormNotFound::class)
         ->and(fn() => $adapter->submit('9', [], []))->toThrow(FormNotFound::class);
 });
+
+it('shows Convert Forms validation messages to the visitor, never internal errors', function () {
+    $source = Bfforms\Joomla\ConvertForms\JoomlaConvertFormsSource::class;
+
+    expect($source::forVisitor(new Exception('Email: Invalid email address'), ''))->toBeTrue()
+        ->and($source::forVisitor(new Exception('Email: Invalid email address'), 'Earlier unrelated error'))->toBeTrue()
+        // The model's failed save: its text comes from the database layer.
+        ->and($source::forVisitor(new Exception('Save failed: Duplicate entry'), 'Save failed: Duplicate entry'))->toBeFalse()
+        ->and($source::forVisitor(new RuntimeException('Table #__convertforms_conversions does not exist'), ''))->toBeFalse()
+        ->and($source::forVisitor(new UnexpectedValueException('x'), ''))->toBeFalse();
+});
