@@ -121,12 +121,12 @@ it('imports a plugin form as rows, page breaks between pages, unmodelled fields 
     $content = Canvas::imported('Survey', '7', [
         [['id' => '1', 'label' => 'Email', 'required' => true, 'kind' => 'email', 'core' => $core, 'type' => 'email']],
         [['id' => '3', 'label' => 'Items', 'required' => true, 'kind' => '', 'core' => [], 'type' => 'list']],
-    ]);
+    ], 'k1');
     $canvas = Canvas::find(json_decode(substr($content, 5, -4)));
     $fields = Canvas::fields($canvas);
 
     expect($canvas->props->form_id)->toBe('7')
-        ->and($canvas->props->form_key)->toMatch('/^[0-9a-f]{16}$/')
+        ->and($canvas->props->form_key)->toBe('k1')
         ->and(count($canvas->children))->toBe(3)
         ->and($canvas->children[1]->children[0]->children[0]->type)->toBe('bfforms_pagebreak')
         ->and(array_map(fn($f) => [$f['node']->type, $f['page']], $fields))->toBe([['bfforms_input', 1], ['bfforms_native', 2]])

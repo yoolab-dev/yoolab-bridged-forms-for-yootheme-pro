@@ -17,13 +17,18 @@ interface FormWriter
      * Creates the plugin form when $formId is empty, then makes its fields match the layout:
      * new elements become new fields, core props follow Canvas::merge, page breaks become the
      * plugin's pages. Writes the field id, merged core props and snapshot back into each node.
-     * Plugin fields with no element are kept (their entries hold data).
+     * Plugin fields with no element are kept (their entries hold data). Throws when the current
+     * user lacks the plugin's own permission, or when the form belongs to another layout ($owner
+     * is the canvas' form key, recorded in the plugin form on creation or import).
      *
      * @param list<array{node: \stdClass, page: int}> $fields
      * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>}
      *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won
      */
-    public function sync(string $formId, string $title, array $fields): array;
+    public function sync(string $formId, string $title, array $fields, string $owner): array;
+
+    /** Records $owner (a canvas' form key) as the layout allowed to write a plugin form (import). */
+    public function claim(string $formId, string $owner): void;
 
     /** @return array<string, mixed>|null the plugin's current core values of one field */
     public function read(string $formId, string $fieldId): ?array;

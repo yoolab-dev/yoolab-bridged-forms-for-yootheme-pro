@@ -54,7 +54,7 @@ return [
                 $node->props['form_key'] = bin2hex(random_bytes(8));
             }
             try {
-                $result = $writer->sync((string) ($node->props['form_id'] ?? ''), (string) ($node->props['title'] ?? ''), $fields);
+                $result = $writer->sync((string) ($node->props['form_id'] ?? ''), (string) ($node->props['title'] ?? ''), $fields, (string) $node->props['form_key']);
                 $node->props['form_id'] = $result['id'];
                 $node->props['sync_overwritten'] = $result['overwritten'];
                 $unplaced = $result['unplaced'];

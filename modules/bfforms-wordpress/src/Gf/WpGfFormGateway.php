@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bfforms\WordPress\Gf;
+
+/** GfFormGateway over Gravity Forms' public API (GFAPI) and its capabilities (GFCommon). */
+final class WpGfFormGateway implements GfFormGateway
+{
+    public function version(): ?string
+    {
+        return class_exists(\GFAPI::class) && class_exists(\GFForms::class) ? (string) \GFForms::$version : null;
+    }
+
+    public function get(int $formId): ?array
+    {
+        $form = class_exists(\GFAPI::class) ? \GFAPI::get_form($formId) : false;
+
+        // GF_Field objects → arrays (they serialise their public properties).
+        return is_array($form) ? json_decode((string) json_encode($form), true) : null;
+    }
+
+    public function all(): array
+    {
+        if (!class_exists(\GFAPI::class)) {
+            return [];
+        }
+        $out = [];
+        foreach (\GFAPI::get_forms(true, false, 'title') as $form) {
+            $out[] = ['id' => (string) $form['id'], 'title' => (string) $form['title']];
+        }
+
+        return $out;
+    }
+
+    public function add(array $form): int
+    {
+        $id = \GFAPI::add_form($form);
+        if ($id instanceof \WP_Error) {
+            throw new \RuntimeException('bfforms: GFAPI::add_form failed: ' . $id->get_error_message());
+        }
+
+        return $id;
+    }
+
+    public function update(array $form, int $formId): void
+    {
+        $result = \GFAPI::update_form($form, $formId);
+        if ($result instanceof \WP_Error) {
+            throw new \RuntimeException("bfforms: GFAPI::update_form failed for form {$formId}: " . $result->get_error_message());
+        }
+    }
+
+    public function canCreate(): bool
+    {
+        return $this->can('gravityforms_create_form');
+    }
+
+    public function canEdit(): bool
+    {
+        return $this->can('gravityforms_edit_forms');
+    }
+
+    private function can(string $capability): bool
+    {
+        // GF's own check: its capability, or full access through `gform_full_access`.
+        return class_exists(\GFCommon::class) ? \GFCommon::current_user_can_any($capability) : current_user_can($capability);
+    }
+}

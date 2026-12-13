@@ -126,13 +126,13 @@ final class WpDefinitionStore implements DefinitionStore
      *
      * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
      */
-    public function import(string $title, string $formId, array $pages): int
+    public function import(string $title, string $formId, array $pages, string $formKey): int
     {
         $id = wp_insert_post([
             'post_type' => self::TYPE,
             'post_status' => 'private',
             'post_title' => $title,
-            'post_content' => wp_slash(Canvas::imported($title, $formId, $pages)),
+            'post_content' => wp_slash(Canvas::imported($title, $formId, $pages, $formKey)),
         ], true);
         if ($id instanceof \WP_Error) {
             throw new \RuntimeException("bfforms: could not import form {$formId}: " . $id->get_error_message());

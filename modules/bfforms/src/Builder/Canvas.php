@@ -87,7 +87,7 @@ final class Canvas
      *
      * @param list<list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type?: string}>> $pages
      */
-    public static function imported(string $title, string $formId, array $pages): string
+    public static function imported(string $title, string $formId, array $pages, string $formKey): string
     {
         $rows = [];
         foreach ($pages as $i => $fields) {
@@ -101,7 +101,7 @@ final class Canvas
                 $rows[] = self::row(self::element($field));
             }
         }
-        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'form_id' => $formId, 'form_key' => bin2hex(random_bytes(8))], 'children' => $rows];
+        $canvas = ['type' => self::TYPE, 'props' => ['title' => $title, 'form_id' => $formId, 'form_key' => $formKey], 'children' => $rows];
         $layout = ['type' => 'layout', 'children' => [['type' => 'section', 'props' => [], 'children' => [
             ['type' => 'row', 'children' => [['type' => 'column', 'props' => [], 'children' => [$canvas]]]],
         ]]]];

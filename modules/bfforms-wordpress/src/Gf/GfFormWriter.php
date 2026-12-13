@@ -8,9 +8,11 @@ use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
 /**
- * Builder-first forms stored in Gravity Forms (PoC), through GF's public API (GFAPI::add_form,
- * GFAPI::get_form, GFAPI::update_form). Only the core props of each field are written; any other
- * property set in the GF editor (conditional logic, CSS class, admin label…) is kept as is.
+ * Builder-first forms stored in Gravity Forms (PoC), through GF's public API (GfFormGateway). Only
+ * the core props of each field are written; any other property set in the GF editor (conditional
+ * logic, CSS class, admin label, sub-labels, page names…) is kept as is. Writes need GF's own
+ * permissions, and only the layout that created or imported a form (its form key, stored in the
+ * form as `bfforms.owner`) may write to it.
  */
 final class GfFormWriter implements FormWriter
 {
@@ -37,6 +39,9 @@ final class GfFormWriter implements FormWriter
     /** GF rule operators the browser evaluates (bfforms-logic.js); any other leaves the field visible. */
     private const LOGIC_OPS = ['is', 'isnot', '>', '<', 'contains', 'starts_with', 'ends_with'];
 
+    /** Key of this plugin's data inside the GF form array (kept by GFAPI with the form). */
+    private const META = 'bfforms';
+
     /** @var array<string, array<string, mixed>|null> */
     private array $cache = [];
 
@@ -50,38 +55,52 @@ final class GfFormWriter implements FormWriter
         return ctype_digit($formId) ? admin_url('admin.php?page=gf_edit_forms&id=' . $formId) : '';
     }
 
-    public function sync(string $formId, string $title, array $fields): array
+    public function __construct(private readonly GfFormGateway $gf) {}
+
+    public function sync(string $formId, string $title, array $fields, string $owner): array
     {
-        if (!class_exists(\GFAPI::class) || !class_exists(\GFForms::class)) {
-            throw new \RuntimeException('bfforms: Gravity Forms is not active');
-        }
+        $version = $this->gf->version() ?? throw new \RuntimeException('bfforms: Gravity Forms is not active');
         // Builder-first supports Gravity Forms 3.x only (spec §15, user decision 2026-12-12).
-        if (version_compare(\GFForms::$version, self::MIN_VERSION, '<')) {
-            throw new \RuntimeException(sprintf('bfforms: Gravity Forms %s or later is required to design forms in the builder (found %s)', self::MIN_VERSION, \GFForms::$version));
+        if (version_compare($version, self::MIN_VERSION, '<')) {
+            throw new \RuntimeException(sprintf('bfforms: Gravity Forms %s or later is required to design forms in the builder (found %s)', self::MIN_VERSION, $version));
         }
-        $form = $formId !== '' ? $this->load($formId) : null;
+        if ($owner === '') {
+            throw new \RuntimeException('bfforms: the form has no key; save it again');
+        }
+        $form = ctype_digit($formId) ? $this->load($formId) : null;
         if ($form === null) {
-            $id = \GFAPI::add_form([
+            // GF's own permission, not only the builder's (edit_theme_options).
+            if (!$this->gf->canCreate()) {
+                throw new \RuntimeException('bfforms: you are not allowed to create Gravity Forms forms');
+            }
+            $formId = (string) $this->gf->add([
                 'title' => $title !== '' ? $title : 'YOOtheme form ' . gmdate('Y-m-d H:i'),
                 'fields' => [],
                 'labelPlacement' => 'top_label',
                 'descriptionPlacement' => 'below',
                 'button' => ['type' => 'text', 'text' => 'Submit'],
+                self::META => ['owner' => $owner],
             ]);
-            if ($id instanceof \WP_Error) {
-                throw new \RuntimeException('bfforms: GFAPI::add_form failed: ' . $id->get_error_message());
-            }
-            $formId = (string) $id;
             $form = $this->load($formId) ?? throw new \RuntimeException("bfforms: Gravity Forms form {$formId} vanished after creation");
+        } else {
+            if (!$this->gf->canEdit()) {
+                throw new \RuntimeException('bfforms: you are not allowed to edit Gravity Forms forms');
+            }
+            // Only the layout that created or imported the form writes to it: a layout carrying
+            // another form's id (pasted JSON, another site's library) never rewrites that form.
+            if ((string) ($form[self::META]['owner'] ?? '') !== $owner) {
+                throw new \RuntimeException("bfforms: Gravity Forms form {$formId} is not linked to this layout; import it from Appearance → Forms to design it here");
+            }
         }
 
         $existing = [];
-        $pageIds = [];
+        $pageFields = [];
         $nextId = 1;
         foreach ((array) ($form['fields'] ?? []) as $f) {
             $nextId = max($nextId, (int) $f['id'] + 1);
             if (($f['type'] ?? '') === 'page') {
-                $pageIds[] = (int) $f['id'];
+                // Kept whole (label, buttons, conditional logic); only their place changes.
+                $pageFields[] = $f;
             } else {
                 $existing[(string) $f['id']] = $f;
             }
@@ -93,8 +112,10 @@ final class GfFormWriter implements FormWriter
         foreach ($fields as ['node' => $node, 'page' => $fieldPage]) {
             while ($page < $fieldPage) {
                 ++$page;
-                $out[] = ['type' => 'page', 'id' => array_shift($pageIds) ?? $nextId++, 'pageNumber' => $page, 'label' => '',
+                $pageField = array_shift($pageFields) ?? ['type' => 'page', 'id' => $nextId++, 'label' => '',
                     'nextButton' => ['type' => 'text', 'text' => 'Next'], 'previousButton' => ['type' => 'text', 'text' => 'Previous']];
+                $pageField['pageNumber'] = $page;
+                $out[] = $pageField;
             }
             $props = $node->props;
             if (($node->type ?? '') === Canvas::NATIVE) {
@@ -149,19 +170,34 @@ final class GfFormWriter implements FormWriter
 
         $form['fields'] = $out;
         if ($page > 1) {
-            $form['pagination'] = ['type' => 'steps', 'pages' => array_fill(0, $page, ''), 'display_progressbar_on_confirmation' => false];
-            $form['lastPageButton'] = ['type' => 'text', 'text' => 'Previous'];
+            // Page names, progress style and buttons set in GF stay; only the page count follows.
+            $pagination = is_array($form['pagination'] ?? null) ? $form['pagination'] : ['type' => 'steps', 'display_progressbar_on_confirmation' => false];
+            $names = array_values((array) ($pagination['pages'] ?? []));
+            $pagination['pages'] = array_pad(array_slice($names, 0, $page), $page, '');
+            $form['pagination'] = $pagination;
+            $form['lastPageButton'] ??= ['type' => 'text', 'text' => 'Previous'];
         } else {
             unset($form['pagination'], $form['lastPageButton']);
         }
 
-        $result = \GFAPI::update_form($form, (int) $formId);
-        if ($result instanceof \WP_Error) {
-            throw new \RuntimeException("bfforms: GFAPI::update_form failed for form {$formId}: " . $result->get_error_message());
-        }
+        $this->gf->update($form, (int) $formId);
         unset($this->cache[$formId]);
 
         return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten];
+    }
+
+    public function claim(string $formId, string $owner): void
+    {
+        $form = ctype_digit($formId) ? $this->load($formId) : null;
+        if ($form === null) {
+            throw new \RuntimeException("bfforms: Gravity Forms form {$formId} does not exist");
+        }
+        if (!$this->gf->canEdit()) {
+            throw new \RuntimeException('bfforms: you are not allowed to edit Gravity Forms forms');
+        }
+        $form[self::META] = ['owner' => $owner] + (array) ($form[self::META] ?? []);
+        $this->gf->update($form, (int) $formId);
+        unset($this->cache[$formId]);
     }
 
     public function read(string $formId, string $fieldId): ?array
@@ -220,15 +256,7 @@ final class GfFormWriter implements FormWriter
 
     public function forms(): array
     {
-        if (!class_exists(\GFAPI::class)) {
-            return [];
-        }
-        $out = [];
-        foreach (\GFAPI::get_forms(true, false, 'title') as $form) {
-            $out[] = ['id' => (string) $form['id'], 'title' => (string) $form['title']];
-        }
-
-        return $out;
+        return $this->gf->all();
     }
 
     public function describe(string $formId): ?array
@@ -261,11 +289,22 @@ final class GfFormWriter implements FormWriter
             'id' => (string) $f['id'],
             'label' => trim(strip_tags((string) ($f['label'] ?? ''))) ?: (string) $f['id'],
             'required' => !empty($f['isRequired']),
-            // Empty: a GF field type the builder does not model (becomes a Plugin field).
-            'kind' => (string) (array_flip(self::TYPES)[$type] ?? ''),
+            // Empty: a GF field type the builder does not model (becomes a Plugin field). A date
+            // field is modelled as a date picker only: GF's dropdown/text dates post 3 inputs.
+            'kind' => $type === 'date' && !in_array((string) ($f['dateType'] ?? 'datepicker'), ['', 'datepicker'], true)
+                ? ''
+                : (string) (array_flip(self::TYPES)[$type] ?? ''),
             'core' => self::core($f),
             'type' => $type,
         ];
+    }
+
+    private static function extensions(string $list): string
+    {
+        return implode(',', array_values(array_unique(array_filter(array_map(
+            static fn(string $e): string => ltrim(strtolower(trim($e)), '.'),
+            explode(',', $list),
+        )))));
     }
 
     private static function show(mixed $v): string
@@ -281,9 +320,7 @@ final class GfFormWriter implements FormWriter
     private function load(string $formId): ?array
     {
         if (!array_key_exists($formId, $this->cache)) {
-            $form = class_exists(\GFAPI::class) ? \GFAPI::get_form((int) $formId) : false;
-            // GF_Field objects → arrays (they serialise their public properties).
-            $this->cache[$formId] = is_array($form) ? json_decode((string) json_encode($form), true) : null;
+            $this->cache[$formId] = ctype_digit($formId) ? $this->gf->get((int) $formId) : null;
         }
 
         return $this->cache[$formId];
@@ -333,7 +370,8 @@ final class GfFormWriter implements FormWriter
         if ($kind === 'consent') {
             $field['label'] = $field['label'] ?? 'Consent';
             $field['checkboxLabel'] = $label;
-            $field['inputs'] = [
+            // GF's own inputs stay once they exist (sub-labels set in GF).
+            $field['inputs'] = is_array($field['inputs'] ?? null) ? $field['inputs'] : [
                 ['id' => "{$id}.1", 'label' => 'Consent', 'name' => ''],
                 ['id' => "{$id}.2", 'label' => 'Text', 'name' => '', 'isHidden' => true],
                 ['id' => "{$id}.3", 'label' => 'Description', 'name' => '', 'isHidden' => true],
@@ -349,24 +387,33 @@ final class GfFormWriter implements FormWriter
             return $field;
         }
         if ($kind === 'name') {
-            // First and last only; GF's own name field with its other inputs hidden.
-            $field['nameFormat'] = 'advanced';
-            $field['inputs'] = [
-                ['id' => "{$id}.2", 'label' => 'Prefix', 'name' => '', 'isHidden' => true],
-                ['id' => "{$id}.3", 'label' => 'First', 'name' => ''],
-                ['id' => "{$id}.4", 'label' => 'Middle', 'name' => '', 'isHidden' => true],
-                ['id' => "{$id}.6", 'label' => 'Last', 'name' => ''],
-                ['id' => "{$id}.8", 'label' => 'Suffix', 'name' => '', 'isHidden' => true],
-            ];
+            // The element renders First (.3) and Last (.6). A new field gets GF's name field with
+            // the other inputs hidden; an existing one keeps its inputs and sub-labels, with
+            // First and Last made visible if GF hid them.
+            if (($field['nameFormat'] ?? '') !== 'advanced' || !is_array($field['inputs'] ?? null)) {
+                $field['nameFormat'] = 'advanced';
+                $field['inputs'] = [
+                    ['id' => "{$id}.2", 'label' => 'Prefix', 'name' => '', 'isHidden' => true],
+                    ['id' => "{$id}.3", 'label' => 'First', 'name' => ''],
+                    ['id' => "{$id}.4", 'label' => 'Middle', 'name' => '', 'isHidden' => true],
+                    ['id' => "{$id}.6", 'label' => 'Last', 'name' => ''],
+                    ['id' => "{$id}.8", 'label' => 'Suffix', 'name' => '', 'isHidden' => true],
+                ];
+            }
+            foreach ($field['inputs'] as $i => $input) {
+                if (in_array((string) ($input['id'] ?? ''), ["{$id}.3", "{$id}.6"], true) && !empty($input['isHidden'])) {
+                    unset($field['inputs'][$i]['isHidden']);
+                }
+            }
 
             return $field;
         }
         if ($kind === 'file') {
-            // GF's own format: lower case, no dots, comma separated.
-            $field['allowedExtensions'] = implode(',', array_values(array_unique(array_filter(array_map(
-                static fn(string $e): string => ltrim(strtolower(trim($e)), '.'),
-                explode(',', (string) ($values['field_accept_text'] ?? '')),
-            )))));
+            // GF's own format: lower case, no dots, comma separated (unchanged when equivalent).
+            $extensions = self::extensions((string) ($values['field_accept_text'] ?? ''));
+            if ($extensions !== self::extensions((string) ($field['allowedExtensions'] ?? ''))) {
+                $field['allowedExtensions'] = $extensions;
+            }
             $field['maxFileSize'] = is_numeric($values['field_maxmb'] ?? null) ? (string) $values['field_maxmb'] : '';
             $field['multipleFiles'] = !empty($values['field_multiple']);
             $field['maxFiles'] = !empty($values['field_multiple']) && is_numeric($values['field_maxfiles'] ?? null) ? (string) $values['field_maxfiles'] : '';
@@ -380,7 +427,7 @@ final class GfFormWriter implements FormWriter
             $field['phoneFormat'] ??= 'international';
         }
         if ($kind === 'date') {
-            $field['dateType'] = 'datepicker';
+            $field['dateType'] ??= 'datepicker';
             $field['dateFormat'] ??= 'ymd_dash';
         }
 

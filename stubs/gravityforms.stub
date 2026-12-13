@@ -35,3 +35,9 @@ class GFFormsModel
 
 /** @param array<string, mixed>|null $field_values */
 function gravity_form(int|string $id, bool $display_title = true, bool $display_description = true, bool $display_inactive = false, ?array $field_values = null, bool $ajax = false, int $tabindex = 0, bool $echo = true, string $form_theme = '', string $style_settings = ''): string|false|null {}
+
+class GFCommon
+{
+    /** @param string|list<string> $caps */
+    public static function current_user_can_any(string|array $caps): bool {}
+}

@@ -12,7 +12,12 @@ final class NoFormWriter implements FormWriter
         return '';
     }
 
-    public function sync(string $formId, string $title, array $fields): array
+    public function sync(string $formId, string $title, array $fields, string $owner): array
+    {
+        throw new \RuntimeException('bfforms: no form plugin can store builder-first forms on this site');
+    }
+
+    public function claim(string $formId, string $owner): void
     {
         throw new \RuntimeException('bfforms: no form plugin can store builder-first forms on this site');
     }

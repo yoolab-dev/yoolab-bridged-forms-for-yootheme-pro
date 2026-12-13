@@ -24,3 +24,187 @@ it('leaves a field without a rule the browser can evaluate alone', function (mix
     'unknown operator' => [['rules' => [['fieldId' => '1', 'operator' => 'regex', 'value' => 'a']]]],
     'entry meta source' => [['rules' => [['fieldId' => 'created_by', 'operator' => 'is', 'value' => '1']]]],
 ]);
+
+use Bfforms\Builder\Canvas;
+use Bfforms\WordPress\Gf\GfFormGateway;
+
+/** In-memory Gravity Forms: forms as arrays, permissions as flags. */
+function fakeGf(array $forms = []): GfFormGateway
+{
+    return new class ($forms) implements GfFormGateway {
+        public bool $create = true;
+        public bool $edit = true;
+        public int $writes = 0;
+
+        public function __construct(public array $forms) {}
+
+        public function version(): ?string
+        {
+            return '3.0.2';
+        }
+
+        public function get(int $formId): ?array
+        {
+            return $this->forms[$formId] ?? null;
+        }
+
+        public function all(): array
+        {
+            return array_values(array_map(fn($f) => ['id' => (string) $f['id'], 'title' => (string) $f['title']], $this->forms));
+        }
+
+        public function add(array $form): int
+        {
+            $id = ($this->forms === [] ? 0 : max(array_keys($this->forms))) + 1;
+            $this->forms[$id] = ['id' => $id] + $form;
+            ++$this->writes;
+
+            return $id;
+        }
+
+        public function update(array $form, int $formId): void
+        {
+            $this->forms[$formId] = $form;
+            ++$this->writes;
+        }
+
+        public function canCreate(): bool
+        {
+            return $this->create;
+        }
+
+        public function canEdit(): bool
+        {
+            return $this->edit;
+        }
+    };
+}
+
+/** A canvas laid out like an import of $writer->describe($formId). */
+function importedCanvas(GfFormWriter $writer, string $formId): stdClass
+{
+    $canvas = new stdClass();
+    $canvas->type = Canvas::TYPE;
+    $canvas->props = [];
+    $canvas->children = [];
+    foreach ($writer->describe($formId)['pages'] as $i => $fields) {
+        if ($i > 0) {
+            $break = new stdClass();
+            $break->type = Canvas::BREAK;
+            $break->props = [];
+            $canvas->children[] = Canvas::row($break);
+        }
+        foreach ($fields as $field) {
+            $canvas->children[] = Canvas::row(Canvas::element($field));
+        }
+    }
+
+    return $canvas;
+}
+
+/** A GF form with settings the builder does not model, as GF stores them. */
+function richGfForm(): array
+{
+    return ['id' => 1, 'title' => 'Rich', 'bfforms' => ['owner' => 'key-1'],
+        'pagination' => ['type' => 'percentage', 'pages' => ['About you', 'Details'], 'style' => 'blue', 'display_progressbar_on_confirmation' => true],
+        'lastPageButton' => ['type' => 'text', 'text' => 'Go back'],
+        'fields' => [
+            ['type' => 'name', 'id' => 1, 'label' => 'Name', 'isRequired' => true, 'pageNumber' => 1, 'nameFormat' => 'advanced', 'inputs' => [
+                ['id' => '1.2', 'label' => 'Title', 'name' => '', 'isHidden' => true],
+                ['id' => '1.3', 'label' => 'Given name', 'name' => '', 'customLabel' => 'Your given name'],
+                ['id' => '1.4', 'label' => 'Middle', 'name' => ''],
+                ['id' => '1.6', 'label' => 'Family name', 'name' => ''],
+                ['id' => '1.8', 'label' => 'Suffix', 'name' => '', 'isHidden' => true],
+            ]],
+            ['type' => 'date', 'id' => 2, 'label' => 'Start', 'isRequired' => false, 'pageNumber' => 1, 'placeholder' => '', 'dateType' => 'datepicker', 'dateFormat' => 'dmy', 'calendarIconType' => 'calendar'],
+            ['type' => 'select', 'id' => 3, 'label' => 'Plan', 'isRequired' => false, 'pageNumber' => 1, 'placeholder' => '', 'enableChoiceValue' => true, 'choices' => [
+                ['text' => 'Basic', 'value' => 'basic', 'isSelected' => true, 'price' => '1.00'],
+                ['text' => 'Pro', 'value' => 'pro', 'isSelected' => false, 'price' => '9.00'],
+            ]],
+            ['type' => 'page', 'id' => 4, 'pageNumber' => 2, 'label' => '', 'nextButton' => ['type' => 'text', 'text' => 'Continue'], 'previousButton' => ['type' => 'image', 'imageUrl' => 'back.png'],
+                'conditionalLogic' => ['actionType' => 'show', 'logicType' => 'all', 'rules' => [['fieldId' => '3', 'operator' => 'is', 'value' => 'pro']]]],
+            ['type' => 'fileupload', 'id' => 5, 'label' => 'CV', 'isRequired' => false, 'pageNumber' => 2, 'allowedExtensions' => 'pdf, PNG', 'maxFileSize' => '', 'multipleFiles' => false, 'maxFiles' => ''],
+            ['type' => 'consent', 'id' => 6, 'label' => 'Consent', 'checkboxLabel' => 'I agree', 'isRequired' => true, 'pageNumber' => 2, 'inputs' => [
+                ['id' => '6.1', 'label' => 'Agreed', 'name' => ''],
+                ['id' => '6.2', 'label' => 'Text', 'name' => '', 'isHidden' => true],
+                ['id' => '6.3', 'label' => 'Description', 'name' => '', 'isHidden' => true],
+            ]],
+            ['type' => 'list', 'id' => 7, 'label' => 'Refs', 'isRequired' => false, 'pageNumber' => 2],
+        ]];
+}
+
+it('leaves a Gravity Forms form identical after import and a save without edits', function () {
+    $gf = fakeGf([1 => richGfForm()]);
+    $writer = new GfFormWriter($gf);
+
+    $result = $writer->sync('1', 'Rich', Canvas::fields(importedCanvas($writer, '1')), 'key-1');
+
+    expect($gf->forms[1])->toBe(richGfForm())
+        ->and($result['unplaced'])->toBe([])
+        ->and($result['overwritten'])->toBe([]);
+});
+
+it('refuses to write without the Gravity Forms permission', function (string $formId, string $flag, string $message) {
+    $gf = fakeGf([1 => richGfForm()]);
+    $gf->{$flag} = false;
+    $writer = new GfFormWriter($gf);
+
+    expect(fn() => $writer->sync($formId, 'Rich', [], 'key-1'))->toThrow(RuntimeException::class, $message)
+        ->and($gf->writes)->toBe(0);
+})->with([
+    'edit an existing form' => ['1', 'edit', 'not allowed to edit'],
+    'create a new form' => ['', 'create', 'not allowed to create'],
+]);
+
+it('refuses a form that belongs to another layout, or to none', function (array $meta) {
+    $form = ['bfforms' => $meta] + richGfForm();
+    if ($meta === []) {
+        unset($form['bfforms']);
+    }
+    $gf = fakeGf([1 => $form]);
+
+    expect(fn() => (new GfFormWriter($gf))->sync('1', 'Rich', [], 'key-1'))->toThrow(RuntimeException::class, 'not linked to this layout')
+        ->and($gf->writes)->toBe(0);
+})->with([
+    'another owner' => [['owner' => 'key-2']],
+    'no owner' => [[]],
+]);
+
+it('creates a new form owned by the layout, and lets import claim an existing one', function () {
+    $gf = fakeGf();
+    $writer = new GfFormWriter($gf);
+    $field = (object) ['type' => Canvas::INPUT, 'props' => ['field_kind' => 'email', 'label' => 'Email', 'field_required' => true]];
+
+    $result = $writer->sync('', 'New', [['node' => $field, 'page' => 1]], 'key-9');
+    $form = $gf->forms[(int) $result['id']];
+
+    expect($form['bfforms']['owner'])->toBe('key-9')
+        ->and($form['fields'][0]['type'])->toBe('email')
+        ->and($field->props['field_id'])->toBe('1');
+
+    $gf->forms[5] = ['id' => 5, 'title' => 'Legacy', 'fields' => []];
+    $writer->claim('5', 'key-5');
+    expect($gf->forms[5]['bfforms']['owner'])->toBe('key-5');
+});
+
+it('keeps an existing name field\'s inputs, making First and Last visible', function () {
+    $form = richGfForm();
+    $form['fields'][0]['inputs'][1]['isHidden'] = true;
+    $gf = fakeGf([1 => $form]);
+    $writer = new GfFormWriter($gf);
+
+    $writer->sync('1', 'Rich', Canvas::fields(importedCanvas($writer, '1')), 'key-1');
+    $inputs = $gf->forms[1]['fields'][0]['inputs'];
+
+    expect($inputs[1])->toBe(['id' => '1.3', 'label' => 'Given name', 'name' => '', 'customLabel' => 'Your given name'])
+        ->and($inputs[2]['label'])->toBe('Middle');
+});
+
+it('imports a dropdown date as a Plugin field', function () {
+    $form = richGfForm();
+    $form['fields'][1]['dateType'] = 'datedropdown';
+
+    $pages = (new GfFormWriter(fakeGf([1 => $form])))->describe('1')['pages'];
+
+    expect($pages[0][1]['kind'])->toBe('');
+});
