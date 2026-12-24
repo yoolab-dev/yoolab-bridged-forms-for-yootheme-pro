@@ -21,7 +21,13 @@ All notable changes to this project are documented here. The format follows
   on WPForms Lite.
 - A new Contact Form 7 form keeps Contact Form 7's own default mail instead of one listing every
   field; the Form element says which fields that mail leaves out. Existing forms do not change.
+- A new Gravity Forms form gets Gravity Forms' own default admin notification, as if it had been
+  created in its editor; before, it sent no email at all. Existing forms do not change.
 - Minimum YOOtheme Pro raised to 5.0.60, the release that fixes CVE-2026-154967 in YOOtheme.
+
+### Fixed
+
+- WPForms: submitting without ticking a required consent no longer logs a PHP warning.
 
 ## [0.4.0] - 2026-12-13
 

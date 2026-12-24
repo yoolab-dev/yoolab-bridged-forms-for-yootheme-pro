@@ -1,0 +1,51 @@
+<?php
+
+/*
+ * Creates one design per form plugin the way the builder does, saves it twice and places it on a
+ * page; prints the result as JSON for e2e_wp.py. Run by WP-CLI: wp --user=admin eval-file -
+ */
+
+use Bfforms\Builder\Canvas;
+use Bfforms\Builder\FormWriters;
+use Bfforms\WordPress\Definitions\WpDefinitionStore;
+use YOOtheme\Builder;
+
+use function YOOtheme\app;
+
+$run = (string) time();
+$store = app(WpDefinitionStore::class);
+$writers = app(FormWriters::class);
+$field = static fn(string $kind, array $props): object => (object) ['type' => Canvas::INPUT, 'props' => (object) (['field_kind' => $kind] + $props)];
+$save = static function (int $id, object $layout): object {
+    // What YOOtheme's save route does with a page: load with the save context, store the JSON.
+    $node = app(Builder::class)->withParams(['context' => 'save'])->load(json_encode($layout));
+    $json = json_encode($node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    wp_update_post(['ID' => $id, 'post_content' => wp_slash("<!-- {$json} -->")]);
+
+    return json_decode($json);
+};
+
+$out = ['kinds' => $writers->kinds(), 'pages' => $writers->pages(), 'forms' => []];
+foreach ($writers->active() as $writer) {
+    $id = $store->create("E2E {$writer->label()} {$run}", $writer->provider());
+    $layout = json_decode((string) app(Bfforms\Builder\DefinitionStore::class)->layout((string) $id) ?: preg_replace('/^<!--\s*|\s*-->$/', '', get_post($id)->post_content));
+    Canvas::find($layout)->children = [
+        Canvas::row($field('text', ['label' => 'Your name', 'field_required' => true])),
+        Canvas::row($field('email', ['label' => 'Your email', 'field_required' => true])),
+        Canvas::row($field('select', ['label' => 'Plan', 'field_choices_text' => "Basic\nPro"])),
+        Canvas::row($field('consent', ['label' => 'I agree', 'field_required' => true])),
+    ];
+    $first = $save($id, $layout);
+    $second = $save($id, $first);
+    $a = Canvas::find($first)->props;
+    $b = Canvas::find($second)->props;
+    $page = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => "E2E page {$writer->provider()} {$run}", 'post_content' => wp_slash('<!-- ' . json_encode(['type' => 'layout', 'children' => [['type' => 'section', 'props' => new stdClass(), 'children' => [['type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [['type' => Canvas::REF, 'props' => ['definition' => (string) $id]]]]]]]]]]) . ' -->')]);
+    $out['forms'][] = [
+        'provider' => $writer->provider(), 'definition' => $id, 'form' => $b->form_id ?? '', 'page' => get_permalink($page),
+        'error' => $a->sync_error ?? $b->sync_error ?? '', 'notices' => $a->sync_notices ?? [],
+        'stable' => ($a->form_id ?? '') === ($b->form_id ?? '-') && empty((array) ($b->sync_overwritten ?? [])),
+        'mail' => $writer->provider() === 'cf7' && !empty($b->form_id) ? get_post_meta((int) $b->form_id, '_mail', true) : null,
+        'default_mail' => $writer->provider() === 'cf7' ? WPCF7_ContactFormTemplate::get_default('mail') : null,
+    ];
+}
+echo json_encode($out);

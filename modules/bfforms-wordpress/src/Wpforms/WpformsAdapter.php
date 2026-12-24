@@ -360,8 +360,9 @@ final class WpformsAdapter implements AdapterInterface
                     : $one($id),
                 'checkbox' => self::many($values[$id] ?? []),
                 'select' => self::str($wf, 'multiple') === '1' ? self::many($values[$id] ?? []) : $one($id),
-                // The markup posts the checked box's value (its label) as a one-item list.
-                'gdpr-checkbox' => in_array($one($id), ['1', 'on', 'yes', 'true'], true) ? [self::choices($wf)[0]->value ?? '1'] : [],
+                // The markup posts the checked box's value (its label) as a one-item list, and
+                // nothing when unchecked: WPForms reads that as '' (a list would raise a warning).
+                'gdpr-checkbox' => in_array($one($id), ['1', 'on', 'yes', 'true'], true) ? [self::choices($wf)[0]->value ?? '1'] : '',
                 'date-time' => ['date' => self::date($one($id), self::str($wf, 'date_format') ?: 'm/d/Y')],
                 default => $one($id),
             };

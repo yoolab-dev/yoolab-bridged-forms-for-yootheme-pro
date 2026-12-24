@@ -35,6 +35,8 @@ final class WpGfFormGateway implements GfFormGateway
 
     public function add(array $form): int
     {
+        // Gravity Forms' own editor gives a new form its admin notification; GFAPI does not.
+        $form['notifications'] ??= self::defaultNotifications();
         $id = \GFAPI::add_form($form);
         if ($id instanceof \WP_Error) {
             throw new \RuntimeException('bfforms: GFAPI::add_form failed: ' . $id->get_error_message());
@@ -59,6 +61,31 @@ final class WpGfFormGateway implements GfFormGateway
     public function canEdit(): bool
     {
         return $this->can('gravityforms_edit_forms');
+    }
+
+    /**
+     * What the Gravity Forms editor starts a form with, under the same opt-out filter. Its own
+     * method is private, so the settings are repeated here.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function defaultNotifications(): array
+    {
+        if (!apply_filters('gform_default_notification', true)) {
+            return [];
+        }
+        $id = uniqid();
+
+        return [$id => [
+            'id' => $id,
+            'isActive' => true,
+            'name' => __('Admin Notification', 'gravityforms'),
+            'event' => 'form_submission',
+            'toType' => 'email',
+            'to' => '{admin_email}',
+            'subject' => __('New submission from', 'gravityforms') . ' {form_title}',
+            'message' => '{all_fields}',
+        ]];
     }
 
     private function can(string $capability): bool

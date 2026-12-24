@@ -1,4 +1,17 @@
-# End-to-end checks (local WordPress)
+# End-to-end checks (local WordPress and Joomla)
+
+## Forms designed in the builder
+
+Each script needs its own stack, with YOOtheme Pro, the form plugins and this plugin installed:
+
+| Script | Stack | Covers |
+|---|---|---|
+| `python3 -I tests/e2e/e2e_wp.py` | `dev/wordpress/compose.yml` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail (needs `mail-sink.mu-plugin.php`, see below) |
+| `python3 -I tests/e2e/e2e_joomla.py` | `dev/joomla/compose.yml` | Convert Forms: create, two-way sync, import, place, submit, refusals |
+
+They leave their forms and pages in the lab; titles start with "E2E".
+
+## Bridged Form element (WordPress)
 
 Run against a WordPress with YOOtheme Pro, Contact Form 7 and this plugin installed.
 
