@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+### Changed
+
+- **The plugin is now called Yoolab Bridged Forms for YOOtheme Pro** (on Joomla: System - Yoolab
+  Bridged Forms for YOOtheme Pro). Nothing else changes in how it works.
+  - **WordPress:** the folder and text domain are now `yoolab-bridged-forms-for-yootheme-pro`, so an
+    earlier copy (folder `bfforms`) shows as a second plugin. Activate the new one, then deactivate
+    and delete the older one: forms and settings are kept. The new copy waits, and says so, while
+    both are active.
+  - **Joomla** updates in place.
+- Release files are named `yoolab-bridged-forms-for-yootheme-pro-<cms>-<version>.zip`.
+- The repository is now `yoolab-dev/yoolab-bridged-forms-for-yootheme-pro`; the old links redirect.
+
 ## [0.5.0] - 2026-12-24
 
 Upgrading from 0.4.0 keeps every design, its form plugin form and settings.

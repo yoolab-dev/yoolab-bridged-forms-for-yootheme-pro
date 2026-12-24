@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds installable packages into dist/: bfforms-wordpress-<version>.zip,
-# bfforms-joomla-<version>.zip, the Joomla update feed bfforms-joomla-update.xml and, with target
-# "all", SHA256SUMS. Replaces the Starter Plugin's
-# Taskfile (no go-task needed).
+# Builds installable packages into dist/: yoolab-bridged-forms-for-yootheme-pro-<cms>-<version>.zip, the
+# Joomla update feed bfforms-joomla-update.xml (its name never changes: installed sites read it) and,
+# with target "all", SHA256SUMS. The WordPress zip installs into its slug folder ("bfforms" up to
+# 0.5.0), the Joomla one into plugins/system/bfforms.
 # Reproducible: dates and file times come from the last commit and entries are sorted, so the
 # same commit gives the same zip bytes.
 #
@@ -25,19 +25,20 @@ fi
 epoch="${SOURCE_DATE_EPOCH:-$epoch}"
 date="$(date -u -d "@$epoch" +%Y-%m-%d)"
 dist="$root/dist"
+slug=yoolab-bridged-forms-for-yootheme-pro
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     echo "build: invalid version '$version'" >&2
     exit 2
 fi
 
-# stage <cms> <module-glob...>: copies the plugin files and installs the runtime autoloader.
+# stage <cms> <folder> <module-glob...>: copies the plugin files and installs the runtime autoloader.
 stage() {
-    local cms="$1"
-    shift
-    local dir="$dist/$cms/bfforms"
+    local cms="$1" folder="$2"
+    shift 2
+    local dir="$dist/$cms/$folder"
 
-    rm -rf "$dir"
+    rm -rf "${dist:?}/$cms"
     mkdir -p "$dir/modules"
     for module in "$@"; do
         cp -R "$root/modules/$module" "$dir/modules/"
@@ -57,10 +58,10 @@ stage() {
         --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
     rm "$dir/composer.json" "$dir/composer.lock"
 
-    local zip="$dist/bfforms-$cms-$version.zip"
+    local zip="$dist/$slug-$cms-$version.zip"
     rm -f "$zip"
     find "$dir" -exec touch -h -d "@$epoch" {} +
-    (cd "$dist/$cms" && find bfforms -print | LC_ALL=C sort | zip -qX "$zip" -@)
+    (cd "$dist/$cms" && find "$folder" -print | LC_ALL=C sort | zip -qX "$zip" -@)
     echo "build: $zip"
 }
 
@@ -68,23 +69,23 @@ stage() {
 # release asset, so ".../releases/latest/download/bfforms-joomla-update.xml" always names the newest.
 # The minimums match build/joomla/script.php.
 update_xml() {
-    local zip="bfforms-joomla-$version.zip"
+    local zip="$slug-joomla-$version.zip"
     local sha
     sha="$(sha512sum "$dist/$zip" | cut -d' ' -f1)"
     cat > "$dist/bfforms-joomla-update.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
     <update>
-        <name>System - Bridged Forms for YOOtheme Pro</name>
-        <description>Bridged Forms for YOOtheme Pro $version</description>
+        <name>System - Yoolab Bridged Forms for YOOtheme Pro</name>
+        <description>Yoolab Bridged Forms for YOOtheme Pro $version</description>
         <element>bfforms</element>
         <type>plugin</type>
         <folder>system</folder>
         <client>site</client>
         <version>$version</version>
-        <infourl title="Release notes">https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro/releases/tag/v$version</infourl>
+        <infourl title="Release notes">https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro/releases/tag/v$version</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
@@ -96,16 +97,16 @@ XML
 }
 
 case "$target" in
-    wordpress) stage wordpress bfforms bfforms-wordpress ;;
+    wordpress) stage wordpress "$slug" bfforms bfforms-wordpress ;;
     joomla)
-        stage joomla bfforms bfforms-joomla
+        stage joomla bfforms bfforms bfforms-joomla
         update_xml
         ;;
     all)
-        stage wordpress bfforms bfforms-wordpress
-        stage joomla bfforms bfforms-joomla
+        stage wordpress "$slug" bfforms bfforms-wordpress
+        stage joomla bfforms bfforms bfforms-joomla
         update_xml
-        (cd "$dist" && sha256sum bfforms-*-"$version".zip > SHA256SUMS)
+        (cd "$dist" && sha256sum "$slug"-*-"$version".zip > SHA256SUMS)
         echo "build: $dist/SHA256SUMS"
         ;;
     *)

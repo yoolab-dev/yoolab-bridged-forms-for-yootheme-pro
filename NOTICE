@@ -1,4 +1,4 @@
-Bridged Forms for YOOtheme Pro
+Yoolab Bridged Forms for YOOtheme Pro
 Licensed under the MIT License (see LICENSE). Release 0.1.0 was published under
 GPL-2.0-or-later and stays available under it.
 
@@ -7,7 +7,7 @@ Third-party material
 
 YOOtheme Starter Plugin / starter-utils (https://github.com/yootheme/starter-plugin)
 Copyright (c) YOOtheme GmbH — MIT License.
-Used: plugin entry file structure (build/wordpress/bfforms.php,
+Used: plugin entry file structure (build/wordpress/yoolab-bridged-forms-for-yootheme-pro.php,
 build/joomla/src/Extension/Bfforms.php, build/joomla/bfforms.xml) and the element icons in
 modules/bfforms/elements/bfforms_form/images/.
 

@@ -22,7 +22,7 @@ final class AdminPage
 
     public function register(): void
     {
-        $hook = add_theme_page(__('Forms', 'bfforms'), __('Forms', 'bfforms'), 'edit_theme_options', self::SLUG, [$this, 'render']);
+        $hook = add_theme_page(__('Forms', 'yoolab-bridged-forms-for-yootheme-pro'), __('Forms', 'yoolab-bridged-forms-for-yootheme-pro'), 'edit_theme_options', self::SLUG, [$this, 'render']);
         if ($hook !== false) {
             add_action("load-{$hook}", [$this, 'handlePost']);
         }
@@ -34,7 +34,7 @@ final class AdminPage
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['bfforms_import'])) {
             check_admin_referer(self::IMPORT);
             if (!current_user_can('edit_theme_options')) {
-                wp_die(esc_html__('Sorry, you are not allowed to import forms.', 'bfforms'), 403);
+                wp_die(esc_html__('Sorry, you are not allowed to import forms.', 'yoolab-bridged-forms-for-yootheme-pro'), 403);
             }
             // importUrl() encodes it once (add_query_arg does not) and PHP decodes $_GET once.
             $return = wp_validate_redirect(wp_unslash((string) ($_GET['bfforms_return'] ?? '')), '');
@@ -48,7 +48,7 @@ final class AdminPage
         $import = isset($_POST['bfforms_import']);
         check_admin_referer($import ? self::IMPORT : self::ACTION);
         if (!current_user_can('edit_theme_options')) {
-            wp_die(esc_html__('Sorry, you are not allowed to create forms.', 'bfforms'), 403);
+            wp_die(esc_html__('Sorry, you are not allowed to create forms.', 'yoolab-bridged-forms-for-yootheme-pro'), 403);
         }
         if ($import) {
             $this->import(sanitize_text_field(wp_unslash((string) $_POST['bfforms_import'])));
@@ -59,7 +59,7 @@ final class AdminPage
         // Only a registered plugin; anything else leaves the choice to the first save (automatic).
         $provider = sanitize_key(wp_unslash((string) ($_POST['bfforms_provider'] ?? '')));
         $provider = $this->writers->has($provider) ? $provider : '';
-        $id = $this->store->create($title !== '' ? $title : __('Untitled form', 'bfforms'), $provider);
+        $id = $this->store->create($title !== '' ? $title : __('Untitled form', 'yoolab-bridged-forms-for-yootheme-pro'), $provider);
         Log::write('info', ['event' => 'bfforms.definition.created', 'definition' => $id, 'provider' => $provider]);
 
         wp_safe_redirect((string) $this->store->editUrl((string) $id, $this->url()));
@@ -80,13 +80,13 @@ final class AdminPage
         $writer = $this->writers->get($provider);
         $form = $this->writers->has($provider) && ctype_digit($formId) ? $writer->describe($formId) : null;
         if ($form === null) {
-            wp_die(esc_html__('This form does not exist.', 'bfforms'), 404);
+            wp_die(esc_html__('This form does not exist.', 'yoolab-bridged-forms-for-yootheme-pro'), 404);
         }
         // The new definition becomes the one layout allowed to write this plugin form. It is
         // created first, so a failed insert never leaves the form owned by a key no layout holds;
         // a refused claim removes it again.
         $formKey = bin2hex(random_bytes(8));
-        $id = $this->store->import($form['title'] !== '' ? $form['title'] : sprintf(/* translators: %s: plugin form id */ __('Form %s', 'bfforms'), $formId), $provider, $formId, $form['pages'], $formKey);
+        $id = $this->store->import($form['title'] !== '' ? $form['title'] : sprintf(/* translators: %s: plugin form id */ __('Form %s', 'yoolab-bridged-forms-for-yootheme-pro'), $formId), $provider, $formId, $form['pages'], $formKey);
         try {
             $writer->claim($formId, $formKey);
         } catch (\RuntimeException $e) {
@@ -103,19 +103,19 @@ final class AdminPage
 
     public function render(): void
     {
-        echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__('Forms', 'bfforms') . '</h1>';
+        echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__('Forms', 'yoolab-bridged-forms-for-yootheme-pro') . '</h1>';
         echo '<p>' . wp_kses(
-            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms, Contact Form 7 or WPForms); entries, mail and notifications stay in that plugin.', 'bfforms'),
+            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms, Contact Form 7 or WPForms); entries, mail and notifications stay in that plugin.', 'yoolab-bridged-forms-for-yootheme-pro'),
             ['strong' => []],
         ) . '</p>';
 
         echo '<form method="post" style="margin:1em 0">';
         wp_nonce_field(self::ACTION);
-        echo '<label for="bfforms-title" class="screen-reader-text">' . esc_html__('Form name', 'bfforms') . '</label>'
-            . '<input id="bfforms-title" type="text" name="bfforms_title" class="regular-text" placeholder="' . esc_attr__('Form name', 'bfforms') . '" required> ';
+        echo '<label for="bfforms-title" class="screen-reader-text">' . esc_html__('Form name', 'yoolab-bridged-forms-for-yootheme-pro') . '</label>'
+            . '<input id="bfforms-title" type="text" name="bfforms_title" class="regular-text" placeholder="' . esc_attr__('Form name', 'yoolab-bridged-forms-for-yootheme-pro') . '" required> ';
         $active = $this->writers->active();
         if (count($active) > 1) {
-            echo '<label for="bfforms-provider" class="screen-reader-text">' . esc_html__('Form plugin', 'bfforms') . '</label><select id="bfforms-provider" name="bfforms_provider">';
+            echo '<label for="bfforms-provider" class="screen-reader-text">' . esc_html__('Form plugin', 'yoolab-bridged-forms-for-yootheme-pro') . '</label><select id="bfforms-provider" name="bfforms_provider">';
             foreach ($active as $writer) {
                 echo '<option value="' . esc_attr($writer->provider()) . '">' . esc_html($writer->label()) . '</option>';
             }
@@ -123,9 +123,9 @@ final class AdminPage
         } elseif ($active !== []) {
             echo '<input type="hidden" name="bfforms_provider" value="' . esc_attr($active[0]->provider()) . '">';
         }
-        submit_button(__('New form', 'bfforms'), 'primary', 'submit', false);
+        submit_button(__('New form', 'yoolab-bridged-forms-for-yootheme-pro'), 'primary', 'submit', false);
         if ($active === []) {
-            echo '<p class="description">' . esc_html__('Activate Gravity Forms, Contact Form 7 or WPForms to save forms designed here.', 'bfforms') . '</p>';
+            echo '<p class="description">' . esc_html__('Activate Gravity Forms, Contact Form 7 or WPForms to save forms designed here.', 'yoolab-bridged-forms-for-yootheme-pro') . '</p>';
         }
         echo '</form>';
 
@@ -141,7 +141,7 @@ final class AdminPage
         if ($groups !== []) {
             echo '<form method="post" style="margin:1em 0">';
             wp_nonce_field(self::IMPORT);
-            echo '<label for="bfforms-import">' . esc_html__('Or import a plugin form:', 'bfforms') . '</label> <select id="bfforms-import" name="bfforms_import">';
+            echo '<label for="bfforms-import">' . esc_html__('Or import a plugin form:', 'yoolab-bridged-forms-for-yootheme-pro') . '</label> <select id="bfforms-import" name="bfforms_import">';
             foreach ($groups as [$writer, $forms]) {
                 echo '<optgroup label="' . esc_attr($writer->label()) . '">';
                 foreach ($forms as $f) {
@@ -150,21 +150,21 @@ final class AdminPage
                 echo '</optgroup>';
             }
             echo '</select> ';
-            submit_button(__('Import', 'bfforms'), 'secondary', 'submit', false);
-            echo '<p class="description">' . esc_html__('Each field becomes an element in its own row, at its page; nothing changes in the plugin until you edit and save the layout.', 'bfforms') . '</p></form>';
+            submit_button(__('Import', 'yoolab-bridged-forms-for-yootheme-pro'), 'secondary', 'submit', false);
+            echo '<p class="description">' . esc_html__('Each field becomes an element in its own row, at its page; nothing changes in the plugin until you edit and save the layout.', 'yoolab-bridged-forms-for-yootheme-pro') . '</p></form>';
         }
 
         $all = $this->store->all();
         if ($all === []) {
-            echo '<p>' . esc_html__('No forms yet.', 'bfforms') . '</p></div>';
+            echo '<p>' . esc_html__('No forms yet.', 'yoolab-bridged-forms-for-yootheme-pro') . '</p></div>';
 
             return;
         }
 
         $placements = $this->store->placements();
         $formIds = $this->store->formIds();
-        echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Form', 'bfforms') . '</th><th>' . esc_html__('Form plugin', 'bfforms')
-            . '</th><th>' . esc_html__('Placed on', 'bfforms') . '</th><th></th></tr></thead><tbody>';
+        echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Form', 'yoolab-bridged-forms-for-yootheme-pro') . '</th><th>' . esc_html__('Form plugin', 'yoolab-bridged-forms-for-yootheme-pro')
+            . '</th><th>' . esc_html__('Placed on', 'yoolab-bridged-forms-for-yootheme-pro') . '</th><th></th></tr></thead><tbody>';
         foreach ($all as ['id' => $id, 'title' => $title]) {
             $ref = $formIds[$id] ?? '';
             echo '<tr><td><strong>' . esc_html($title) . '</strong></td><td>';
@@ -175,9 +175,9 @@ final class AdminPage
                 $edit = $writer->editUrl($formId);
                 $entries = $writer->entriesUrl($formId);
                 echo esc_html($name) . ' ' . ($edit !== '' ? '<a href="' . esc_url($edit) . '">#' . esc_html($formId) . '</a>' : '#' . esc_html($formId))
-                    . ($entries !== '' ? ' · <a href="' . esc_url($entries) . '">' . esc_html__('Entries', 'bfforms') . '</a>' : '');
+                    . ($entries !== '' ? ' · <a href="' . esc_url($entries) . '">' . esc_html__('Entries', 'yoolab-bridged-forms-for-yootheme-pro') . '</a>' : '');
             } else {
-                echo '<em>' . esc_html__('created on first save', 'bfforms') . '</em>';
+                echo '<em>' . esc_html__('created on first save', 'yoolab-bridged-forms-for-yootheme-pro') . '</em>';
             }
             echo '</td><td>';
             $pages = $placements[$id] ?? [];
@@ -189,7 +189,7 @@ final class AdminPage
                     . esc_html($p->post_title !== '' ? $p->post_title : '#' . $p->ID) . '</a>';
             }
             echo '</td><td><a class="button" href="' . esc_url((string) $this->store->editUrl($id, $this->url())) . '">'
-                . esc_html__('Edit in builder', 'bfforms') . '</a></td></tr>';
+                . esc_html__('Edit in builder', 'yoolab-bridged-forms-for-yootheme-pro') . '</a></td></tr>';
         }
         echo '</tbody></table></div>';
     }
