@@ -16,6 +16,13 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  *   changed that prop too (Canvas::merge; the builder wins);
  * - save: the Form's save transform writes the builder's changes into GF (GfFormWriter).
  */
+$kinds = Canvas::KINDS;
+// Only kinds an active form plugin can store (WPForms Lite has no date, Convert Forms no name…).
+// element.php also loads on visitor requests, which never read the settings.
+if (\YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
+    $kinds = array_intersect($kinds, \YOOtheme\app(FormWriters::class)->kinds());
+}
+
 return [
     'name' => Canvas::INPUT,
     'title' => 'Form field',
@@ -52,7 +59,7 @@ return [
             $canvas = Canvas::ancestor($params['path'] ?? []);
             $formId = (string) ($canvas->props['form_id'] ?? '');
             $fieldId = (string) ($node->props['field_id'] ?? '');
-            $remote = $canvas !== null ? \YOOtheme\app(FormWriters::class)->current((array) $canvas->props)->read($formId, $fieldId) : null;
+            $remote = $canvas !== null ? \YOOtheme\app(FormWriters::class)->current((array) $canvas->props)->read($formId, $fieldId, (string) ($node->props['field_kind'] ?? '')) : null;
             if ($remote === null) {
                 Canvas::autoName($node);
 
@@ -73,22 +80,7 @@ return [
         'field_kind' => [
             'label' => 'Type',
             'type' => 'select',
-            'options' => [
-                'Text' => 'text',
-                'Email' => 'email',
-                'Phone' => 'tel',
-                'Website' => 'url',
-                'Paragraph' => 'textarea',
-                'Number' => 'number',
-                'Drop-down' => 'select',
-                'Radio buttons' => 'radio',
-                'Checkboxes' => 'checkbox',
-                'Consent' => 'consent',
-                'Date' => 'date',
-                'Name (first and last)' => 'name',
-                'File upload' => 'file',
-                'Hidden' => 'hidden',
-            ],
+            'options' => $kinds,
         ],
         'label' => ['label' => 'Label'],
         'field_required' => ['type' => 'checkbox', 'text' => 'Required'],
@@ -132,7 +124,7 @@ return [
         'help' => ['label' => 'Help text', 'show' => "field_kind != 'hidden'"],
         'field_id' => [
             'label' => 'Plugin field',
-            'description' => 'Field id (Gravity Forms) or tag name (Contact Form 7), set on save. Conditional logic, validation rules and everything else: edit this field in the plugin.',
+            'description' => 'Id of the field in the form plugin, set on save. Conditional logic, validation rules and everything else: edit this field in the plugin.',
             'attrs' => ['readonly' => true],
         ],
         'margin_top' => '${builder.margin_top}',

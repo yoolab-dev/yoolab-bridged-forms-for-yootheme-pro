@@ -145,7 +145,7 @@ it('sends an empty Name and an unchecked consent so WPForms flags them as requir
     (new WpformsAdapter($source))->submit('1010', ['12' => ''], []);
 
     expect($source->submitted['1'])->toBe(['first' => '', 'last' => ''])
-        ->and($source->submitted['12'])->toBe([])
+        ->and($source->submitted['12'])->toBe('')
         ->and($source->submitted['6'])->toBe([]);
 });
 

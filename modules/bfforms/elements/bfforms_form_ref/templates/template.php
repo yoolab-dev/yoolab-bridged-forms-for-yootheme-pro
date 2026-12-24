@@ -25,7 +25,7 @@ echo $el($props, $attrs);
 if ($isCustomizer) {
     $edit = $id !== '' ? \YOOtheme\app(DefinitionStore::class)->editUrl($id) : null;
     $message = match (true) {
-        $id === '' => 'Pick a form in this element\'s settings, or create one in Appearance → Forms.',
+        $id === '' => 'Pick a form in this element\'s settings, or create one in ' . \YOOtheme\app(DefinitionStore::class)->place() . '.',
         !empty($props['missing']) => "Form #{$id} no longer exists.",
         default => '',
     };

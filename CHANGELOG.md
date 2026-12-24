@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+Upgrading from 0.4.0 keeps every design, its form plugin form and settings.
+
+### Added
+
+- **Design forms in the builder on Joomla with Convert Forms.** *Components → Bridged Forms* lists
+  the designs, creates one or imports a Convert Forms form, and opens it in the YOOtheme builder with
+  a live preview. Saving writes the Convert Forms form; edits made in Convert Forms show up in the
+  builder. The *Saved form* element places a design on any page. Needs YOOtheme Pro 5.0.60. No email
+  is added: a new form gets Convert Forms' own defaults. It also works on a static export of the site,
+  like the forms designed on WordPress.
+
+### Changed
+
+- The *Type* list of a Form field offers only the kinds the active form plugin can store (WPForms
+  Lite: no Pro-only kinds; Convert Forms: no date, name or file upload). *Page break* is not offered
+  on WPForms Lite.
+- A new Contact Form 7 form keeps Contact Form 7's own default mail instead of one listing every
+  field; the Form element says which fields that mail leaves out. Existing forms do not change.
+- A new Gravity Forms form gets Gravity Forms' own default admin notification, as if it had been
+  created in its editor; before, it sent no email at all. Existing forms do not change.
+- Minimum YOOtheme Pro raised to 5.0.60, the release that fixes CVE-2026-154967 in YOOtheme.
+
+### Fixed
+
+- WPForms: submitting without ticking a required consent no longer logs a PHP warning.
+
 ## [0.4.0] - 2026-12-13
 
 Upgrading from 0.3.0 keeps every design, its form plugin form and settings. Bridged Form elements

@@ -15,9 +15,6 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
     return new class ($forms, $version) implements Cf7FormGateway {
         public bool $create = true;
         public bool $edit = true;
-        /** @var array<int, array<string, mixed>> */
-        public array $mails = [];
-
         public function __construct(public array $forms, private ?string $version) {}
 
         public function version(): ?string
@@ -35,11 +32,12 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
             return array_values(array_map(fn($f) => ['id' => (string) $f['id'], 'title' => $f['title']], $this->forms));
         }
 
-        public function create(string $title, string $form, array $mail, string $owner): int
+        public function create(string $title, string $form, string $owner): int
         {
             $id = ($this->forms === [] ? 0 : max(array_keys($this->forms))) + 1;
-            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner, 'mail' => implode("\n", $mail)];
-            $this->mails[$id] = $mail;
+            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner,
+                // What CF7's default mail mentions.
+                'mail' => "[_site_title] \"[your-subject]\"\nFrom: [your-name] [your-email]\nReply-To: [your-email]\n[your-message]"];
 
             return $id;
         }
@@ -87,7 +85,7 @@ function cf7Fields(stdClass ...$nodes): array
     return array_map(static fn(stdClass $n): array => ['node' => $n, 'page' => 1], $nodes);
 }
 
-it('creates a CF7 form from the layout, with tag names from the labels and a mail listing them', function () {
+it('creates a CF7 form from the layout, with tag names from the labels', function () {
     $cf7 = fakeCf7();
     $writer = new Cf7FormWriter($cf7);
     $name = cf7Input('text', ['label' => 'Your name', 'field_required' => true, 'field_placeholder' => 'Ana']);
@@ -108,9 +106,8 @@ it('creates a CF7 form from the layout, with tag names from the labels and a mai
             "<label> CV\n    [file cv filetypes:pdf|png limit:2560kb] </label>",
             '[submit "Submit"]',
         ]))
-        ->and($cf7->mails[1]['body'])->toStartWith("Your name: [your-name]\nYour email: [your-email]\nPlan: [plan]")
-        ->and($cf7->mails[1]['additional_headers'])->toBe('Reply-To: [your-email]')
-        ->and($cf7->mails[1]['attachments'])->toBe('[cv]')
+        // The mail is CF7's own default; the editor is told what it leaves out.
+        ->and($result['notices'][0])->toStartWith('Not in the Contact Form 7 mail: Plan, I agree to the terms, CV.')
         ->and($name->props['field_id'])->toBe('your-name')
         // Radio buttons are always required in CF7: the element follows.
         ->and($plan->props['field_required'])->toBeTrue()
@@ -322,7 +319,6 @@ it('writes a Name field as two text tags in a fieldset and reads it back as one 
     $writer->sync('', 'C', cf7Fields($node), 'key-1');
 
     expect($cf7->forms[1]['form'])->toStartWith("<fieldset>\n    <legend>Your name</legend>\n    <label> First\n        [text* your-name-first autocomplete:given-name] </label>\n    <label> Last\n        [text* your-name-last autocomplete:family-name] </label>\n</fieldset>")
-        ->and($cf7->mails[1]['body'])->toStartWith('Your name: [your-name-first] [your-name-last]')
         ->and($node->props['field_id'])->toBe('your-name')
         ->and($writer->nameInputs('your-name'))->toBe(['your-name-first', 'your-name-last']);
 
@@ -346,10 +342,10 @@ it('writes a drop-down prompt as CF7\'s first_as_label item and reads it back', 
         ->and((new Cf7FormWriter($cf7))->describe('1')['pages'][0][0]['kind'])->toBe('select');
 });
 
-it('warns about fields the CF7 mail leaves out, never at creation', function () {
+it('warns about fields the CF7 mail leaves out, from its creation on', function () {
     $cf7 = fakeCf7();
     $writer = new Cf7FormWriter($cf7);
-    $email = cf7Input('email', ['label' => 'Email']);
+    $email = cf7Input('email', ['label' => 'Your email']);
     $result = $writer->sync('', 'C', cf7Fields($email), 'key-1');
     expect($result['notices'])->toBe([]);
 

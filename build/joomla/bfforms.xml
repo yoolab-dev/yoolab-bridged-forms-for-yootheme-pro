@@ -14,12 +14,26 @@
         <folder plugin="bfforms">services</folder>
         <folder>src</folder>
         <folder>modules</folder>
+        <folder>sql</folder>
+        <folder>language</folder>
         <folder>vendor</folder>
         <filename>script.php</filename>
         <filename>LICENSE</filename>
         <filename>NOTICE</filename>
     </files>
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/install.mysql.sql</file>
+            <file driver="postgresql" charset="utf8">sql/install.postgresql.sql</file>
+        </sql>
+    </install>
+    <update>
+        <schemas>
+            <schemapath type="mysql">sql/updates/mysql</schemapath>
+            <schemapath type="postgresql">sql/updates/postgresql</schemapath>
+        </schemas>
+    </update>
     <updateservers>
-        <server type="extension" name="Bridged Forms for YOOtheme Pro">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/latest/download/bfforms-joomla-update.xml</server>
+        <server type="extension" name="Bridged Forms for YOOtheme Pro">https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro/releases/latest/download/bfforms-joomla-update.xml</server>
     </updateservers>
 </extension>

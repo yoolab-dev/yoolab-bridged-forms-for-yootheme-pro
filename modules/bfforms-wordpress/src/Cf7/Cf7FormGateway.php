@@ -25,12 +25,8 @@ interface Cf7FormGateway
     /** @return list<array{id: string, title: string}> forms, by title */
     public function all(): array;
 
-    /**
-     * Creates a form with CF7's default messages and settings.
-     *
-     * @param array{subject: string, body: string, additional_headers: string, attachments: string} $mail
-     */
-    public function create(string $title, string $form, array $mail, string $owner): int;
+    /** Creates a form with CF7's default mail, messages and settings. */
+    public function create(string $title, string $form, string $owner): int;
 
     /** Replaces the form template; mail, messages and settings stay as they are. */
     public function update(int $formId, string $form): void;

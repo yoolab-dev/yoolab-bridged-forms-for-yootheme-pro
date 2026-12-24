@@ -122,6 +122,28 @@ final class FormWriters
         return $synced !== '' ? $this->get($synced) : $this->for($props);
     }
 
+    /**
+     * Field kinds the builder offers: those at least one active plugin can store (all of them when
+     * none is active). The element's settings are shared by every Form, so with two active plugins a
+     * kind only one of them has stays listed, and the other plugin's sync refuses it.
+     *
+     * @return list<string>
+     */
+    public function kinds(): array
+    {
+        $kinds = array_merge(...array_map(static fn(FormWriter $w): array => $w->kinds(), $this->active()));
+
+        return $kinds === [] ? array_values(Canvas::KINDS) : array_values(array_filter(Canvas::KINDS, static fn(string $k): bool => in_array($k, $kinds, true)));
+    }
+
+    /** The builder offers page breaks: an active plugin stores them, or none is active. */
+    public function pages(): bool
+    {
+        $active = $this->active();
+
+        return $active === [] || array_filter($active, static fn(FormWriter $w): bool => $w->pages()) !== [];
+    }
+
     /** @return array<string, string> label => provider, for the element's select */
     public function options(): array
     {

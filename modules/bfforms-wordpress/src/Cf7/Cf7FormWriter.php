@@ -102,6 +102,21 @@ final class Cf7FormWriter implements FormWriter
         return ctype_digit($formId) && $this->cf7->flamingo() ? admin_url('admin.php?page=flamingo_inbound') : '';
     }
 
+    public function inputName(string $formId, string $fieldId): string
+    {
+        return $fieldId;
+    }
+
+    public function pages(): bool
+    {
+        return true;
+    }
+
+    public function kinds(): array
+    {
+        return array_values(Canvas::KINDS);
+    }
+
     public function sync(string $formId, string $title, array $fields, string $owner): array
     {
         $version = $this->cf7->version() ?? throw new \RuntimeException('bfforms: Contact Form 7 is not active');
@@ -216,14 +231,14 @@ final class Cf7FormWriter implements FormWriter
 
         $notices = [];
         if ($form === null) {
-            $formId = (string) $this->cf7->create($title !== '' ? $title : 'YOOtheme form ' . gmdate('Y-m-d H:i'), $template, self::mail($title, $mail), $owner);
+            $formId = (string) $this->cf7->create($title !== '' ? $title : 'YOOtheme form ' . gmdate('Y-m-d H:i'), $template, $owner);
         } else {
             $this->cf7->update($form['id'], $template);
-            // The mail belongs to CF7 after creation (D5): say which fields it leaves out.
-            $missing = self::unmailed($mail, $form['mail']);
-            if ($missing !== []) {
-                $notices[] = sprintf('Not in the Contact Form 7 mail: %s. Add their mail-tags in the form\'s Mail tab, or they are stored (Flamingo) but not sent.', implode(', ', $missing));
-            }
+        }
+        // The mail is CF7's, from the start its own default one: say which fields it leaves out.
+        $missing = self::unmailed($mail, $form['mail'] ?? $this->cf7->get((int) $formId)['mail'] ?? '');
+        if ($missing !== []) {
+            $notices[] = sprintf('Not in the Contact Form 7 mail: %s. Add their mail-tags in the form\'s Mail tab, or they are stored (Flamingo) but not sent.', implode(', ', $missing));
         }
         unset($this->cache[$formId]);
 
@@ -240,7 +255,7 @@ final class Cf7FormWriter implements FormWriter
         unset($this->cache[$formId]);
     }
 
-    public function read(string $formId, string $fieldId): ?array
+    public function read(string $formId, string $fieldId, string $kind = ''): ?array
     {
         $template = $fieldId !== '' ? ($this->load($formId)['form'] ?? '') : '';
         $tags = self::scan($template);
@@ -483,41 +498,6 @@ final class Cf7FormWriter implements FormWriter
         }
 
         return "<label> {$label}\n    {$raw} </label>";
-    }
-
-    /**
-     * Mail of a new form (D5): every field with its label, Reply-To the first email field, file
-     * fields attached. After creation the mail belongs to CF7.
-     *
-     * @param list<array{name: string, label: string, base: string}> $fields
-     * @return array{subject: string, body: string, additional_headers: string, attachments: string}
-     */
-    private static function mail(string $title, array $fields): array
-    {
-        $lines = [];
-        $replyTo = '';
-        $files = [];
-        foreach ($fields as $f) {
-            if ($f['base'] === 'file') {
-                $files[] = "[{$f['name']}]";
-                continue;
-            }
-            $tags = $f['base'] === 'name'
-                ? '[' . $f['name'] . self::NAME_PARTS[0] . '] [' . $f['name'] . self::NAME_PARTS[1] . ']'
-                : "[{$f['name']}]";
-            $lines[] = ($f['label'] !== '' ? self::text($f['label']) : $f['name']) . ': ' . $tags;
-            if ($f['base'] === 'email' && $replyTo === '') {
-                $replyTo = "Reply-To: [{$f['name']}]";
-            }
-        }
-        $lines[] = "\n-- \nThis e-mail was sent from a contact form on [_site_title] ([_site_url])";
-
-        return [
-            'subject' => '[_site_title] "' . self::text($title !== '' ? $title : 'New submission') . '"',
-            'body' => implode("\n", $lines),
-            'additional_headers' => $replyTo,
-            'attachments' => implode("\n", $files),
-        ];
     }
 
     /**

@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.4.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.53 or newer), PHP 8.3 or newer.
+- **Status:** 0.5.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -17,21 +17,23 @@ entries and add-ons stay the plugin's job.
 3. In the YOOtheme builder, add a **Bridged Form** element, pick a form of your form plugin and
    click **Sync fields**. Each field becomes a child element you can resize and relabel.
 
-## Design a form in the builder (Gravity Forms, Contact Form 7 or WPForms, WordPress)
+## Design a form in the builder
 
 Build the whole form in YOOtheme, the way you lay out a page, and let the plugin create and keep
-its form in step in Gravity Forms (since 0.2.0), Contact Form 7 (since 0.3.0) or WPForms (since
-0.4.0). The layout belongs
-to YOOtheme; behaviour you set in the form plugin (notifications or mail, confirmations, feeds,
-extra field settings) stays there.
+its form in step in Gravity Forms, Contact Form 7 or WPForms (WordPress) or Convert Forms (Joomla,
+since 0.5.0). The layout belongs to YOOtheme; behaviour (notifications or mail, confirmations,
+feeds, extra field settings) belongs to the form plugin: a new form starts with that plugin's own
+defaults, and what you change there stays.
 
-1. *Appearance → Forms*: **New form** opens an empty form in the builder (with both plugins
-   active, pick the *Form plugin*); **Import** turns an existing Gravity Forms, Contact Form 7 or
-   WPForms form into a design (one element per field, by page). Each row links to the form in its plugin.
+1. *Appearance → Forms* on WordPress, *Components → Bridged Forms* on Joomla: **New form** opens an
+   empty form in the builder (with several form plugins active, pick the *Form plugin*); **Import**
+   turns an existing form into a design (one element per field, by page). Each row links to the form
+   in its plugin and to the pages that show it.
 2. In the builder, the **Form** element holds rows, columns and any builder element. Add
    **Form field** elements for the inputs (Text, Email, Phone, Website, Paragraph, Number,
    Drop-down, Radio buttons, Checkboxes, Consent, Date, Name, File upload, Hidden) and **Page
-   break** for a multi-page form. Every Yoolab element is grouped in the picker's *Yoolab* section.
+   break** for a multi-page form. The *Type* list offers only what the active form plugin can
+   store. Every Yoolab element is grouped in the picker's *Yoolab* section.
 3. Save the layout: the plugin's form is created on the first save and updated on every save
    (labels, required, choices, placeholders, order, pages). Field ids and Contact Form 7 tag names
    are kept, so entries, feeds and mail tags stay attached. Settings the builder does not model are
@@ -46,15 +48,21 @@ runs in the browser too (show/hide, all/any, is/is not/greater/less/contains…)
 applies it again on submit. Only the user who may edit the plugin's forms can make a
 layout write to one, and a form belongs to the one design that created or imported it.
 
-Contact Form 7 specifics: a new form gets a mail listing every field (Reply-To the first email
-field, uploads attached); after a save the builder lists fields its mail does not mention yet.
+Convert Forms specifics (Joomla): each design is stored as an unpublished *YOOtheme Builder* module
+(at most 64 KB; the design page warns from 80 %). No email is added, as in Convert Forms itself: add
+one under its *Tasks*. Date, Name and File upload are not offered; *Page break* steps run in the
+browser.
+
+Contact Form 7 specifics: a new form keeps Contact Form 7's default mail, which only mentions the
+tags `[your-name]`, `[your-email]`, `[your-subject]` and `[your-message]`; the Form element lists the
+fields its mail leaves out, so add their tags in Contact Form 7's *Mail* tab.
 CF7 has no pages, so *Page break* steps run in the browser only. A Name field becomes two text tags
 (`<id>-first`, `<id>-last`); radio buttons are always required in CF7; choices post their label,
 as CF7 expects.
 
 WPForms specifics: a new form gets WPForms' default notification and confirmation. Phone, Website,
-Date, File upload, Hidden and Page break need WPForms Pro; on WPForms Lite a save that uses them is
-refused before anything is written, and the builder lists them. A WPForms Name in the *simple*
+Date, File upload, Hidden and Page break need WPForms Pro: WPForms Lite does not offer them, and a
+layout copied from a Pro site that uses them is refused before anything is written, with the list. A WPForms Name in the *simple*
 format imports as a Text field; choices post their label, as WPForms expects.
 
 An old **Bridged Form** element (0.1.0) has a **Convert** button that imports its Gravity Forms form
@@ -62,7 +70,7 @@ as a design; swap the element for a Saved form when you are ready (nothing is re
 
 | Works | Not yet |
 |---|---|
-| Gravity Forms 3.x and WPForms 2.x: multi-page, conditional logic. Contact Form 7 6.x: every field kind above, multi-step in the browser. All three: file, name, consent and hidden fields; static export (forward, queue, replay) | Convert Forms (use the Bridged Form element); Joomla; conditional logic for Contact Form 7 (it has none of its own) |
+| Gravity Forms 3.x and WPForms 2.x: multi-page, conditional logic. Contact Form 7 6.x: every field kind above, multi-step in the browser. All three: file, name, consent and hidden fields. Convert Forms 5.x (Joomla): text, email, phone, website, paragraph, number, drop-down, radio, checkbox, consent and hidden fields, multi-step in the browser. All four: static export (forward, queue, replay) | Conditional logic for Contact Form 7 (it has none of its own) and Convert Forms |
 
 Choose *Bridge* mode (the builder renders the fields) or *Embed* mode (the plugin's own markup,
 restyled with UIkit) per element. A form with a field the bridge cannot render is shown with the
@@ -84,6 +92,8 @@ reason, and works in Embed mode.
 | Embed mode: the plugin's own markup and script, with the theme's UIkit classes (inputs, button, tips) and its message mirrored into a `uk-alert`; option *Embed style → Plugin* keeps the plugin's look | |
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
+
+0.5.0 was tested with YOOtheme Pro 5.0.60, on Joomla 6.2.2 + Convert Forms 5.2.7 Free (design, two-way sync, import, two pages, submit; clean install, uninstall and upgrade from 0.4.0; the static export of a design: forward, queue and replay), on Joomla 5.4.12 + PHP 8.3 (clean install and the same design tests), and on WordPress 7.2 + Gravity Forms 3.2.2 + Contact Form 7 6.2.6 + WPForms Pro 2.0.5.3 (design, sync, submit and the plugin's own mail; uninstall and upgrade from 0.4.0); on WPForms Lite 2.0.6, creating a form and the fields offered. PostgreSQL and Convert Forms Pro were not run.
 
 0.4.0 was tested on WordPress 7.2 + YOOtheme Pro 5.0.58 + WPForms Pro 2.0.5.3 + Contact Form 7 6.2.6 + Gravity Forms 3.2.2 (builder-first WPForms forms: design, two-way sync, import, every field kind, pages, conditional logic in the browser, kind change, unplaced fields, file upload, submit, mail; Gravity Forms and Contact Form 7 submits after the upgrade; clean install, uninstall and upgrade from 0.3.0) and on Joomla 6.2.2 (upgrade from 0.3.0, uninstall); the static export of a WPForms design (forward, queue and replay, file included) was run end to end. WPForms Lite was not run: its refusal of Pro-only fields is unit-tested only. 0.3.0 was tested on WordPress 7.2 + YOOtheme Pro 5.0.58 + Contact Form 7 6.2.6 + Gravity Forms 3.2.2 (builder-first Contact Form 7 forms: design, two-way sync, import, every field kind, mail, file upload, multi-step, submit; both plugins on one page; clean install, uninstall and upgrade from 0.2.0) and on Joomla 6.2.2 (upgrade from 0.2.0, uninstall); the static export of a Contact Form 7 design (forward, queue and replay, file included) was run end to end. 0.2.0 was tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + Gravity Forms 3.2.2 (builder-first forms: design, sync, import, multi-page, conditional logic, submit; clean install, uninstall and upgrade from 0.1.0) and on Joomla 6.2.2 (clean install, upgrade from 0.1.0, uninstall); the static export of builder-first forms (forward, queue and replay) was run end to end. 0.1.0 was tested with CF7 6.2.6, WPForms Pro 2.0.5.3 and Convert Forms 5.2.7 Free, whose adapters did not change in behaviour.
 

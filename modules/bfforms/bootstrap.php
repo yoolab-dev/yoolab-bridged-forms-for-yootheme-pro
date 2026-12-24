@@ -43,9 +43,8 @@ return [
 
     'extend' => [
         Builder::class => function (Builder $builder): void {
-            // Builder-first elements write into a form plugin: registered only where a FormWriter
-            // exists (Gravity Forms, Contact Form 7 on WordPress). Elsewhere (Joomla today) saving them could only
-            // fail, so the picker offers the 0.1.0 Bridged Form alone.
+            // Builder-first elements write into a form plugin: registered only where the CMS module
+            // binds a FormWriter. Elsewhere saving them could only fail.
             $builderFirst = ['bfforms_canvas', 'bfforms_input', 'bfforms_native', 'bfforms_pagebreak', 'bfforms_form_ref'];
             $hasWriter = \YOOtheme\app(FormWriters::class)->any();
             foreach (glob(__DIR__ . '/elements/*/element.php') ?: [] as $file) {

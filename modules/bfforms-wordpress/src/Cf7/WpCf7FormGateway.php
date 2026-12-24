@@ -69,14 +69,13 @@ final class WpCf7FormGateway implements Cf7FormGateway
         return $forms;
     }
 
-    public function create(string $title, string $form, array $mail, string $owner): int
+    public function create(string $title, string $form, string $owner): int
     {
-        $defaults = class_exists(\WPCF7_ContactFormTemplate::class) ? (array) \WPCF7_ContactFormTemplate::get_default('mail') : [];
         $saved = wpcf7_save_contact_form([
             'id' => -1,
             'title' => $title,
             'form' => $form,
-            'mail' => $mail + $defaults,
+            'mail' => \WPCF7_ContactFormTemplate::get_default('mail'),
         ]);
         if (!$saved instanceof \WPCF7_ContactForm || (int) $saved->id() <= 0) {
             throw new \RuntimeException('bfforms: Contact Form 7 did not save the new form');

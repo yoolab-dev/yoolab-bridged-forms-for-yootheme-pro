@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Builder\FormWriters;
 use Bfforms\WordPress\Wpforms\WpformsFormGateway;
 use Bfforms\WordPress\Wpforms\WpformsFormWriter;
 
@@ -174,6 +175,18 @@ it('writes page breaks between pages and the closing one WPForms expects', funct
     $a = wpfwInput('text', ['label' => 'A', 'field_id' => '1']);
     $writer->sync('101', 'Steps', wpfwFields([$a]), 'key-1');
     expect(array_column(array_values($wpf->forms[101]['data']['fields']), 'type'))->toBe(['text', 'text', 'text']);
+});
+
+it('offers in the builder only what the installed WPForms can store', function () {
+    $lite = new WpformsFormWriter(fakeWpformsWriter([], false));
+    $pro = new WpformsFormWriter(fakeWpformsWriter());
+
+    expect((new FormWriters($lite))->kinds())->toBe(['text', 'email', 'textarea', 'number', 'select', 'radio', 'checkbox', 'consent', 'name'])
+        ->and((new FormWriters($lite))->pages())->toBeFalse()
+        ->and((new FormWriters($pro))->kinds())->toBe(array_values(Canvas::KINDS))
+        ->and((new FormWriters($pro))->pages())->toBeTrue()
+        // No active plugin: nothing is hidden, the site may get one later.
+        ->and((new FormWriters())->pages())->toBeTrue();
 });
 
 it('refuses on WPForms Lite a save that needs Pro, before writing', function () {

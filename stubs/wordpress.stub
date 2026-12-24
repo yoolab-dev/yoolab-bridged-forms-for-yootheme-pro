@@ -58,6 +58,7 @@ class WP_Error
 }
 
 function add_filter(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): bool {}
+function apply_filters(string $hook_name, mixed $value, mixed ...$args): mixed {}
 
 function remove_filter(string $hook_name, callable $callback, int $priority = 10): bool {}
 

@@ -10,6 +10,9 @@ namespace Bfforms\Builder;
  */
 interface DefinitionStore
 {
+    /** Where the admin lists the forms ("Appearance → Forms"), for messages in the builder. */
+    public function place(): string;
+
     /** @return list<array{id: string, title: string}> newest first */
     public function all(): array;
 
