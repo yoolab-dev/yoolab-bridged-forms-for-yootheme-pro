@@ -92,6 +92,9 @@ interface FormWriter
      */
     public function kinds(): array;
 
+    /** The installed edition can store a form with Page break elements (WPForms Lite cannot). */
+    public function pages(): bool;
+
     /** Admin URL of the form's entries ('' when the plugin keeps none). */
     public function entriesUrl(string $formId): string;
 }

@@ -72,6 +72,11 @@ final class NoFormWriter implements FormWriter
         return $fieldId;
     }
 
+    public function pages(): bool
+    {
+        return true;
+    }
+
     public function kinds(): array
     {
         return array_values(Canvas::KINDS);

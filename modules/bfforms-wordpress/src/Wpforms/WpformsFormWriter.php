@@ -90,6 +90,11 @@ final class WpformsFormWriter implements FormWriter
         return $fieldId;
     }
 
+    public function pages(): bool
+    {
+        return $this->wpforms->pro();
+    }
+
     public function kinds(): array
     {
         $kinds = array_values(Canvas::KINDS);

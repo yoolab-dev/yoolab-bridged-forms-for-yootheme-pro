@@ -136,6 +136,14 @@ final class FormWriters
         return $kinds === [] ? array_values(Canvas::KINDS) : array_values(array_filter(Canvas::KINDS, static fn(string $k): bool => in_array($k, $kinds, true)));
     }
 
+    /** The builder offers page breaks: an active plugin stores them, or none is active. */
+    public function pages(): bool
+    {
+        $active = $this->active();
+
+        return $active === [] || array_filter($active, static fn(FormWriter $w): bool => $w->pages()) !== [];
+    }
+
     /** @return array<string, string> label => provider, for the element's select */
     public function options(): array
     {

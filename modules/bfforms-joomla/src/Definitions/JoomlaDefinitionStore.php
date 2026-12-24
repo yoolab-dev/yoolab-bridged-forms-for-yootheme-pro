@@ -26,7 +26,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
     private const MODULE = 'mod_yootheme_builder';
 
     /** `#__modules.content` is a TEXT column. */
-    private const MAX_BYTES = 65535;
+    public const MAX_BYTES = 65535;
 
     /** @var array<string, array{id: string, title: string, content: string}>|null by id, newest first */
     private ?array $rows = null;
@@ -77,6 +77,36 @@ final class JoomlaDefinitionStore implements DefinitionStore
             $ref = self::refOf($row['content']);
             if ($ref !== '') {
                 $out[$ref] = $row['id'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Articles and builder modules that place each definition (layouts saved as YOOtheme templates
+     * or in the library are not searched).
+     *
+     * @return array<string, list<array{title: string, url: string}>> definition id => places
+     */
+    public function placements(): array
+    {
+        $db = self::db();
+        $like = ' LIKE ' . $db->quote('%"type":"' . Canvas::REF . '"%');
+        $admin = Uri::root(true) . '/administrator/index.php?option=';
+        $out = [];
+        foreach ([
+            ['#__content', $db->quoteName('fulltext'), 'state', $admin . 'com_content&task=article.edit&id='],
+            ['#__modules', $db->quoteName('content'), 'published', $admin . 'com_modules&task=module.edit&id='],
+        ] as [$table, $column, $state, $url]) {
+            $query = $db->getQuery(true)->select([$db->quoteName('id'), $db->quoteName('title'), $column . ' AS ' . $db->quoteName('layout')])
+                ->from($db->quoteName($table))->where($column . $like)->where($db->quoteName($state) . ' <> -2');
+            foreach ((array) $db->setQuery($query)->loadAssocList() as $row) {
+                // An article keeps its layout in a comment, a module stores it as it is.
+                $layout = preg_match('/\{.*\}/s', (string) $row['layout'], $m) ? json_decode($m[0]) : null;
+                foreach (is_object($layout) ? array_unique(Canvas::references($layout)) : [] as $definition) {
+                    $out[$definition][] = ['title' => (string) $row['title'], 'url' => $url . $row['id']];
+                }
             }
         }
 

@@ -102,6 +102,8 @@ namespace Joomla\CMS\Application {
 
         public function isClient(string $identifier): bool {}
 
+        public function getLanguage(): \Joomla\CMS\Language\Language {}
+
         public function getDocument(): \Joomla\CMS\Document\Document {}
 
         public function redirect(string $url, int $status = 303): void {}
@@ -149,6 +151,11 @@ namespace Joomla\CMS\Session {
 }
 
 namespace Joomla\CMS\Language {
+    class Language
+    {
+        public function load(string $extension = 'joomla', string $basePath = ''): bool {}
+    }
+
     class Text
     {
         public static function _(string $string): string {}

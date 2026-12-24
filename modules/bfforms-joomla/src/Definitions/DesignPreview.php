@@ -57,12 +57,40 @@ final class DesignPreview
         $event->updateModules([$module]);
     }
 
-    /** The page's own content (an article, a list) stays out of the design page. */
+    /**
+     * The page's own content (an article, a list) stays out of the design page; a size warning
+     * takes its place when the design nears what a module can hold.
+     */
     public function component(): void
     {
         if ($this->design() !== 0) {
-            Factory::getApplication()->getDocument()->setBuffer('', ['type' => 'component']);
+            Factory::getApplication()->getDocument()->setBuffer(self::sizeWarning($this->bytes()), ['type' => 'component']);
         }
+    }
+
+    /** Alert for a design of $bytes ('' while there is room): a save over the limit fails. */
+    public static function sizeWarning(int $bytes): string
+    {
+        $percent = (int) ceil($bytes * 100 / JoomlaDefinitionStore::MAX_BYTES);
+        if ($percent < 80) {
+            return '';
+        }
+
+        return '<div class="uk-alert uk-alert-' . ($percent > 100 ? 'danger' : 'warning') . ' uk-position-fixed uk-position-bottom uk-margin-remove" style="z-index:1000">'
+            . "This form uses {$percent}% of what a Joomla module can store (64 KB). "
+            . ($percent > 100 ? 'It cannot be saved: remove some fields or elements.' : 'Split it into two forms before it gets full: a larger one cannot be saved.') . '</div>';
+    }
+
+    /** Size of the design as it would be saved: the unsaved content in the builder, else the stored one. */
+    private function bytes(): int
+    {
+        $module = $this->config->get('req.customizer.module');
+        $content = is_array($module) && (int) ($module['id'] ?? 0) === $this->design() ? ($module['content'] ?? null) : null;
+        if (is_array($content)) {
+            $content = json_encode($content, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+
+        return strlen(is_string($content) ? $content : (string) $this->store->layout((string) $this->design()));
     }
 
     /** Definition this request previews; 0 when none, or when the customizer user may not edit it. */

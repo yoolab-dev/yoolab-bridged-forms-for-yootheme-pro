@@ -38,6 +38,8 @@ final class AdminScreen
         if (!$app->isClient('administrator') || !self::allowed($app)) {
             throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
+        // Language files ship in the plugin's own folder; a site override still wins.
+        $app->getLanguage()->load('plg_system_bfforms', dirname(__DIR__, 4));
         if (strtoupper($app->getInput()->getMethod()) === 'POST') {
             if (!Session::checkToken()) {
                 throw new \RuntimeException(Text::_('JINVALID_TOKEN'), 403);
@@ -101,7 +103,7 @@ final class AdminScreen
         }
         $title = trim((string) $input->getString('bfforms_title', ''));
         $provider = $this->writers->active() !== [] ? $this->writers->active()[0]->provider() : '';
-        $id = $this->store->create($title !== '' ? $title : 'Untitled form', $provider);
+        $id = $this->store->create($title !== '' ? $title : self::t('UNTITLED'), $provider);
         Log::write('info', ['event' => 'bfforms.definition.created', 'definition' => $id, 'provider' => $provider]);
 
         return $this->open($id);
@@ -150,16 +152,15 @@ final class AdminScreen
         $active = $this->writers->active();
         $linked = $this->store->linked();
 
-        $html = '<div class="card"><div class="card-body"><p>Each form is designed once in the YOOtheme builder and placed on any page with the '
-            . '<strong>Saved form</strong> element. Saving it creates and updates its form in Convert Forms; submissions, emails and tasks stay there.</p>';
+        $html = '<div class="card"><div class="card-body"><p>' . self::t('INTRO') . '</p>';
         if ($active === []) {
-            $html .= '<div class="alert alert-warning">Install and enable Convert Forms to save forms designed here.</div>';
+            $html .= '<div class="alert alert-warning">' . $e(self::t('NO_CONVERT_FORMS')) . '</div>';
         }
         if ($app->getIdentity()?->authorise('core.create', 'com_modules')) {
             $html .= '<form method="post" action="' . $action . '" class="d-flex gap-2 mb-3">' . $token
-                . '<label for="bfforms-title" class="visually-hidden">Form name</label>'
-                . '<input id="bfforms-title" type="text" name="bfforms_title" maxlength="100" class="form-control w-auto" placeholder="Form name" required>'
-                . '<button type="submit" class="btn btn-primary">New form</button></form>';
+                . '<label for="bfforms-title" class="visually-hidden">' . $e(self::t('FORM_NAME')) . '</label>'
+                . '<input id="bfforms-title" type="text" name="bfforms_title" maxlength="100" class="form-control w-auto" placeholder="' . $e(self::t('FORM_NAME')) . '" required>'
+                . '<button type="submit" class="btn btn-primary">' . $e(self::t('NEW_FORM')) . '</button></form>';
             $options = '';
             foreach ($active as $writer) {
                 foreach ($writer->forms() as $f) {
@@ -169,30 +170,38 @@ final class AdminScreen
             }
             if ($options !== '') {
                 $html .= '<form method="post" action="' . $action . '" class="d-flex gap-2 mb-3 align-items-center">' . $token
-                    . '<label for="bfforms-import">Or import a Convert Forms form:</label>'
+                    . '<label for="bfforms-import">' . $e(self::t('IMPORT_LABEL')) . '</label>'
                     . '<select id="bfforms-import" name="bfforms_import" class="form-select w-auto">' . $options . '</select>'
-                    . '<button type="submit" class="btn btn-secondary">Import</button></form>';
+                    . '<button type="submit" class="btn btn-secondary">' . $e(self::t('IMPORT')) . '</button></form>';
             }
         }
 
         $all = $this->store->all();
         if ($all === []) {
-            return $html . '<p>No forms yet.</p></div></div>';
+            return $html . '<p>' . $e(self::t('NONE')) . '</p></div></div>';
         }
         $refs = array_flip($linked);
-        $html .= '<table class="table"><thead><tr><th scope="col">Form</th><th scope="col">Convert Forms</th><th scope="col"></th></tr></thead><tbody>';
+        $placements = $this->store->placements();
+        $html .= '<table class="table"><thead><tr><th scope="col">' . $e(self::t('COL_FORM')) . '</th><th scope="col">Convert Forms</th><th scope="col">' . $e(self::t('COL_PLACED')) . '</th><th scope="col"></th></tr></thead><tbody>';
         foreach ($all as ['id' => $id, 'title' => $title]) {
-            $form = '<em>created on first save</em>';
+            $form = '<em>' . $e(self::t('PENDING')) . '</em>';
             if (isset($refs[$id])) {
                 [$provider, $formId] = FormWriters::parseRef($refs[$id]);
                 $writer = $this->writers->get($provider);
-                $form = '<a href="' . $e($writer->editUrl($formId)) . '">#' . $e($formId) . '</a> · <a href="' . $e($writer->entriesUrl($formId)) . '">Submissions</a>';
+                $form = '<a href="' . $e($writer->editUrl($formId)) . '">#' . $e($formId) . '</a> · <a href="' . $e($writer->entriesUrl($formId)) . '">' . $e(self::t('SUBMISSIONS')) . '</a>';
             }
+            $places = implode(', ', array_map(static fn(array $p): string => '<a href="' . $e($p['url']) . '">' . $e($p['title']) . '</a>', $placements[$id] ?? []));
             $edit = $this->store->editUrl($id);
-            $html .= '<tr><th scope="row">' . $e($title) . '</th><td>' . $form . '</td><td>'
-                . ($edit !== null ? '<a class="btn btn-sm btn-secondary" href="' . $e($edit) . '">Edit in builder</a>' : '') . '</td></tr>';
+            $html .= '<tr><th scope="row">' . $e($title) . '</th><td>' . $form . '</td><td>' . ($places !== '' ? $places : '—') . '</td><td>'
+                . ($edit !== null ? '<a class="btn btn-sm btn-secondary" href="' . $e($edit) . '">' . $e(self::t('EDIT')) . '</a>' : '') . '</td></tr>';
         }
 
         return $html . '</tbody></table></div></div>';
+    }
+
+    /** Text of `language/en-GB/plg_system_bfforms.ini`. */
+    private static function t(string $key): string
+    {
+        return Text::_('PLG_SYSTEM_BFFORMS_' . $key);
     }
 }

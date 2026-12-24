@@ -201,3 +201,27 @@ if (!registry || !http) {
         },
     };
 }
+
+/*
+ * Joomla: a design is a builder module, and the customizer can only be sent to its Modules list
+ * (`section`). Open the design named by the previewed address, once the list shows it. YOOtheme
+ * titles each entry "<type> (<id>)".
+ */
+const site = new URLSearchParams(window.location.search).get('site') ?? '';
+const design = /[?&]bfforms_design=(\d+)/.exec(site)?.[1];
+
+if (design) {
+    const open = () => {
+        const link = document.querySelector(`a[title$="(${design})"]`);
+        link?.click();
+
+        return Boolean(link);
+    };
+
+    if (!open()) {
+        const observer = new MutationObserver(() => open() && observer.disconnect());
+        observer.observe(document.body, { childList: true, subtree: true });
+        // Another YOOtheme version may render the list differently: leave the user there.
+        setTimeout(() => observer.disconnect(), 15000);
+    }
+}

@@ -69,6 +69,11 @@ final class ConvertFormsFormWriter implements FormWriter
         return false;
     }
 
+    public function pages(): bool
+    {
+        return true;
+    }
+
     public function kinds(): array
     {
         return array_keys(self::TYPES);

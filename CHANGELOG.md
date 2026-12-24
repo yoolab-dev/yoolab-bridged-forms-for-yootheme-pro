@@ -17,7 +17,11 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - The *Type* list of a Form field offers only the kinds the active form plugin can store (WPForms
-  Lite: no Pro-only kinds; Convert Forms: no date, name or file upload).
+  Lite: no Pro-only kinds; Convert Forms: no date, name or file upload). *Page break* is not offered
+  on WPForms Lite.
+- A new Contact Form 7 form keeps Contact Form 7's own default mail instead of one listing every
+  field; the Form element says which fields that mail leaves out. Existing forms do not change.
+- Minimum YOOtheme Pro raised to 5.0.60, the release that fixes CVE-2026-154967 in YOOtheme.
 
 ## [0.4.0] - 2026-12-13
 

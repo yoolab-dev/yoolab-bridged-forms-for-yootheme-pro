@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Joomla\Definitions\DesignPreview;
 use Bfforms\Joomla\Definitions\JoomlaDefinitionStore;
 
 it('turns a page layout into module content: a fragment holding the rows', function () {
@@ -20,4 +21,11 @@ it('finds the plugin form a stored design writes to', function () {
     expect(JoomlaDefinitionStore::refOf(JoomlaDefinitionStore::moduleContent($page)))->toBe('convertforms:7')
         ->and(JoomlaDefinitionStore::refOf(JoomlaDefinitionStore::moduleContent(Canvas::starter('New'))))->toBe('')
         ->and(JoomlaDefinitionStore::refOf('not json'))->toBe('');
+});
+
+it('warns when a design nears the size of a module, and when it is over', function () {
+    expect(DesignPreview::sizeWarning(40000))->toBe('')
+        ->and(DesignPreview::sizeWarning(60000))->toContain('uk-alert-warning', '92%')
+        ->and(DesignPreview::sizeWarning(65535))->toContain('uk-alert-warning')
+        ->and(DesignPreview::sizeWarning(65536))->toContain('uk-alert-danger', 'cannot be saved');
 });

@@ -159,7 +159,7 @@ if m:
     design = first
 
 # --- a page places the form; a visitor submits it ----------------------------------------------
-ref = json.dumps({'type': 'fragment', 'children': [row_of({'type': 'bfforms_form_ref', 'props': {'definition': design}})]})
+ref = json.dumps({'type': 'fragment', 'children': [row_of({'type': 'bfforms_form_ref', 'props': {'definition': design}})]}, separators=(',', ':'))
 db("update jl_modules set published=0 where title like 'E2E page%';"
    "insert into jl_modules (title, note, content, ordering, position, published, module, access, showtitle, params, client_id, language) "
    f"values ('E2E page {RUN}', '', {quote(ref)}, 1, 'top', 1, 'mod_yootheme_builder', 1, 0, '{{}}', 0, '*');"
@@ -189,6 +189,8 @@ if m:
     got = json.loads(row) if row else {}
     check('and stored by Convert Forms', got.get('email_1') == f'e2e{RUN}@example.com' and got.get('note') == 'Hello' and got.get('dropdown_2') == 'pro', got)
 
+_, _, page = admin.go(SCREEN)
+check('the screen says where the design is placed', f'>E2E page {RUN}</a>' in page and 'PLG_SYSTEM_BFFORMS' not in page, page[-900:])
 _, _, page = guest.go(f'{ROOT}/index.php?bfforms_design={design}&x={RUN}')
 check('the design URL shows a visitor the ordinary page', page.count('bfforms_canvas') == 0 and '<header' in page, len(page))
 status, _, body = Client().go(SCREEN)
