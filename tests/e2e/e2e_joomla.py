@@ -111,6 +111,7 @@ canvas(layout)['children'] = [
     row_of(field('email', label='Email', field_required=True, field_placeholder='you@site')),
     row_of(field('select', label='Plan', field_choices_text='Basic\nPro|pro')),
     row_of(field('checkbox', label='Extras', field_choices_text='Gift wrap')),
+    row_of({'type': 'bfforms_pagebreak', 'props': {}}),
     row_of(field('consent', label='I agree', field_required=True)),
     row_of(field('textarea', label='Note')),
 ]
@@ -129,7 +130,9 @@ key = next(k for k, f in params['fields'].items() if f['label'] == 'Note')
 params['fields'][key].update(label='Your note', name='note', description='Up to you')
 db(f'update jl_convertforms set params={quote(json.dumps(params))} where id={form_id}')
 layout = json.loads(module('GET')[2])['content']
-inputs = [r['children'][0]['children'][0]['props'] for r in canvas(layout)['children']]
+nodes = [r['children'][0]['children'][0] for r in canvas(layout)['children']]
+inputs = [n['props'] for n in nodes if n['type'] == 'bfforms_input']
+check('the page break stays where it was', [n['type'] for n in nodes].index('bfforms_pagebreak') == 3, nodes)
 check('a label edited in Convert Forms shows in the builder', inputs[4]['label'] == 'Your note', inputs[4])
 check('a one-choice Checkboxes field stays one', inputs[2]['label'] == 'Extras' and inputs[2]['field_choices_text'] == 'Gift wrap', inputs[2])
 status, body, stored = save(layout)

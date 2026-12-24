@@ -12,7 +12,8 @@ All notable changes to this project are documented here. The format follows
   the designs, creates one or imports a Convert Forms form, and opens it in the YOOtheme builder with
   a live preview. Saving writes the Convert Forms form; edits made in Convert Forms show up in the
   builder. The *Saved form* element places a design on any page. Needs YOOtheme Pro 5.0.60. No email
-  is added: a new form gets Convert Forms' own defaults.
+  is added: a new form gets Convert Forms' own defaults. It also works on a static export of the site,
+  like the forms designed on WordPress.
 
 ### Changed
 
