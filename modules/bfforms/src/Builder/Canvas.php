@@ -28,6 +28,24 @@ final class Canvas
     ];
     public const SNAPSHOT = '_bf_snap';
 
+    /** Field kinds a Form field element can have (label => kind), in the order the builder lists them. */
+    public const KINDS = [
+        'Text' => 'text',
+        'Email' => 'email',
+        'Phone' => 'tel',
+        'Website' => 'url',
+        'Paragraph' => 'textarea',
+        'Number' => 'number',
+        'Drop-down' => 'select',
+        'Radio buttons' => 'radio',
+        'Checkboxes' => 'checkbox',
+        'Consent' => 'consent',
+        'Date' => 'date',
+        'Name (first and last)' => 'name',
+        'File upload' => 'file',
+        'Hidden' => 'hidden',
+    ];
+
     public const REF = 'bfforms_form_ref';
 
     /**

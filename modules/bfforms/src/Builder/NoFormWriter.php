@@ -37,7 +37,7 @@ final class NoFormWriter implements FormWriter
         throw new \RuntimeException('bfforms: no form plugin can store builder-first forms on this site');
     }
 
-    public function read(string $formId, string $fieldId): ?array
+    public function read(string $formId, string $fieldId, string $kind = ''): ?array
     {
         return null;
     }
@@ -65,6 +65,16 @@ final class NoFormWriter implements FormWriter
     public function nameInputs(string $fieldId): array
     {
         return [$fieldId . '.3', $fieldId . '.6'];
+    }
+
+    public function inputName(string $formId, string $fieldId): string
+    {
+        return $fieldId;
+    }
+
+    public function kinds(): array
+    {
+        return array_values(Canvas::KINDS);
     }
 
     public function entriesUrl(string $formId): string

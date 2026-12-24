@@ -47,7 +47,7 @@ $accept = array_values(array_unique(array_map(
 )));
 $multipleFiles = $kind === 'file' && !empty($props['field_multiple']);
 $fieldProps = [
-    'field_id' => (string) $props['field_id'],
+    'field_id' => $writer->inputName((string) ($canvas['form_id'] ?? ''), (string) $props['field_id']),
     'field_type' => $kind,
     'field_label' => (string) ($props['label'] ?? ''),
     'label' => (string) ($props['label'] ?? ''),

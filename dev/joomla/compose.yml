@@ -1,0 +1,57 @@
+# Local Joomla + YOOtheme Pro + Convert Forms stack for Bridged Forms development (spec 0.5.0).
+# Local-only, throwaway credentials, NOT for production. Published on 127.0.0.1:8091 only; the
+# database sits on an internal network. Uses images already on the host (pull_policy: never).
+# Deviation from a real site: no mail transport (Convert Forms keeps submissions in its database;
+# 0.5.0 adds no email), no HTTPS, no reverse proxy. CPU: cores 0-7 only.
+name: bfforms-jm
+
+x-hard: &hard
+  cpuset: "0-7"
+  security_opt: ["no-new-privileges:true"]
+  pull_policy: never
+
+networks:
+  db: { internal: true }
+  web: {}
+
+services:
+  db:
+    <<: *hard
+    image: mariadb:lts@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    mem_limit: 1g
+    networks: [db]
+    environment:
+      MARIADB_ROOT_PASSWORD: root-local
+      MARIADB_DATABASE: joomla
+      MARIADB_USER: app
+      MARIADB_PASSWORD: app-local
+    volumes: [db:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  web:
+    <<: *hard
+    image: joomla:latest@sha256:94de7bd9aacc0b6474f8c629e40966a4d218be9cfa3b0c5e7c5e35a1ffb010b6
+    mem_limit: 2g
+    networks: [db, web]
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8091:80"]
+    environment:
+      JOOMLA_DB_HOST: db
+      JOOMLA_DB_USER: app
+      JOOMLA_DB_PASSWORD: app-local
+      JOOMLA_DB_NAME: joomla
+      JOOMLA_DB_PREFIX: jl_
+      # The image installs the site on first start when these are set.
+      JOOMLA_SITE_NAME: Bridged Forms lab
+      JOOMLA_ADMIN_USER: Lab Admin
+      JOOMLA_ADMIN_USERNAME: admin
+      JOOMLA_ADMIN_PASSWORD: lab-local-12345
+      JOOMLA_ADMIN_EMAIL: admin@example.com
+    volumes: [html:/var/www/html]
+
+volumes:
+  db: {}
+  html: {}

@@ -7,6 +7,11 @@ namespace Bfforms\Builder;
 /** No shared form definitions on this CMS (yet). */
 final class NoDefinitionStore implements DefinitionStore
 {
+    public function place(): string
+    {
+        return '';
+    }
+
     public function all(): array
     {
         return [];

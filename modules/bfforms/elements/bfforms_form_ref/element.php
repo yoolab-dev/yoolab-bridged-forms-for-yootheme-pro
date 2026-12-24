@@ -63,7 +63,7 @@ return [
     'fields' => [
         'definition' => [
             'label' => 'Form',
-            'description' => 'Forms are designed once (Appearance → Forms) and can be placed on any page. Editing a form changes it everywhere it is placed.',
+            'description' => 'Forms are designed once (' . \YOOtheme\app(DefinitionStore::class)->place() . ') and can be placed on any page. Editing a form changes it everywhere it is placed.',
             'type' => 'select',
             'options' => $options,
         ],

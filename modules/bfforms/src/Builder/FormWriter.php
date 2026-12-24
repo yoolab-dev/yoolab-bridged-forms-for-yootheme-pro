@@ -42,8 +42,12 @@ interface FormWriter
     /** Records $owner (a canvas' form key) as the layout allowed to write a plugin form (import). */
     public function claim(string $formId, string $owner): void;
 
-    /** @return array<string, mixed>|null the plugin's current core values of one field */
-    public function read(string $formId, string $fieldId): ?array;
+    /**
+     * @param string $kind the element's field kind, for a plugin whose one field type serves two
+     *                     kinds (Convert Forms: a checkbox is Checkboxes or Consent); '' = unknown
+     * @return array<string, mixed>|null the plugin's current core values of one field
+     */
+    public function read(string $formId, string $fieldId, string $kind = ''): ?array;
 
     /** @return list<array{id: string, title: string}> the plugin's forms the current user may import (edit) */
     public function forms(): array;
@@ -73,6 +77,20 @@ interface FormWriter
      * @return array{0: string, 1: string}
      */
     public function nameInputs(string $fieldId): array;
+
+    /**
+     * Posted name of a field, the adapter's field id. It is the field id itself, except where the
+     * plugin lets an admin rename a field: Convert Forms posts the name, the id is its fixed key.
+     */
+    public function inputName(string $formId, string $fieldId): string;
+
+    /**
+     * Field kinds (Canvas::KINDS) the installed edition of the plugin can store. The builder does
+     * not offer the others; sync() still refuses them (a layout copied from another site).
+     *
+     * @return list<string>
+     */
+    public function kinds(): array;
 
     /** Admin URL of the form's entries ('' when the plugin keeps none). */
     public function entriesUrl(string $formId): string;

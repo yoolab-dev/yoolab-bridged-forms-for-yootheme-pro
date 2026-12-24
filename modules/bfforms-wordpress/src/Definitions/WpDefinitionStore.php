@@ -85,6 +85,11 @@ final class WpDefinitionStore implements DefinitionStore
         return FormWriters::ref($provider !== '' ? $provider : FormWriters::LEGACY, $formId);
     }
 
+    public function place(): string
+    {
+        return 'Appearance → Forms';
+    }
+
     public function all(): array
     {
         if ($this->all === null) {

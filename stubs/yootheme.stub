@@ -63,3 +63,8 @@ class Path
 {
     public static function get(string $path, ?string $base = null): string {}
 }
+
+class Config
+{
+    public function get(string $index, mixed $default = null): mixed {}
+}

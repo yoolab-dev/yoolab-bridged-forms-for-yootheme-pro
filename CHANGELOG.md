@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Design forms in the builder on Joomla with Convert Forms.** *Components → Bridged Forms* lists
+  the designs, creates one or imports a Convert Forms form, and opens it in the YOOtheme builder with
+  a live preview. Saving writes the Convert Forms form; edits made in Convert Forms show up in the
+  builder. The *Saved form* element places a design on any page. Needs YOOtheme Pro 5.0.60. No email
+  is added: a new form gets Convert Forms' own defaults.
+
+### Changed
+
+- The *Type* list of a Form field offers only the kinds the active form plugin can store (WPForms
+  Lite: no Pro-only kinds; Convert Forms: no date, name or file upload).
+
 ## [0.4.0] - 2026-12-13
 
 Upgrading from 0.3.0 keeps every design, its form plugin form and settings. Bridged Form elements

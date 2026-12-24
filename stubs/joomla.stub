@@ -21,6 +21,114 @@ namespace Joomla\CMS {
     class Factory
     {
         public static function getContainer(): \Joomla\DI\ContainerInterface {}
+
+        public static function getApplication(): \Joomla\CMS\Application\CMSApplication {}
+    }
+}
+
+namespace Joomla\CMS\User {
+    class User
+    {
+        public int $id;
+
+        public int $block;
+
+        public function authorise(string $action, ?string $assetname = null): bool {}
+    }
+
+    interface UserFactoryInterface
+    {
+        public function loadUserById(int $id): User;
+    }
+}
+
+namespace Joomla\CMS\Document {
+    class Document
+    {
+        /** @param array<string, string> $options */
+        public function setBuffer(string $content, array $options = []): static {}
+    }
+}
+
+namespace Joomla\CMS\Toolbar {
+    class ToolbarHelper
+    {
+        public static function title(string $title, string $icon = 'generic.png'): void {}
+    }
+}
+
+namespace Joomla\CMS\Menu {
+    class MenuItem
+    {
+        public ?string $link;
+
+        public ?string $type;
+
+        /** @param array<string, mixed> $data */
+        public function __construct(array $data = []) {}
+
+        public function getParent(): ?MenuItem {}
+
+        public function addChild(MenuItem $child): void {}
+    }
+
+    class AdministratorMenuItem extends MenuItem
+    {
+    }
+}
+
+namespace Joomla\CMS\Event\Menu {
+    class PreprocessMenuItemsEvent
+    {
+        public function getContext(): string {}
+
+        /** @return list<\Joomla\CMS\Menu\MenuItem> */
+        public function getItems(): array {}
+    }
+}
+
+namespace Joomla\CMS\Event\Module {
+    class AfterCleanModuleListEvent
+    {
+        /** @param list<object> $value */
+        public function updateModules(array $value): static {}
+    }
+}
+
+namespace Joomla\CMS\Application {
+    class CMSApplication
+    {
+        public function getIdentity(): ?\Joomla\CMS\User\User {}
+
+        public function isClient(string $identifier): bool {}
+
+        public function getDocument(): \Joomla\CMS\Document\Document {}
+
+        public function redirect(string $url, int $status = 303): void {}
+
+        public function enqueueMessage(string $msg, string $type = 'message'): void {}
+
+        public function getInput(): \Joomla\Input\Input {}
+    }
+}
+
+namespace Joomla\Input {
+    class Input
+    {
+        public function getMethod(): string {}
+
+        public function getString(string $name, ?string $default = null): ?string {}
+
+        public function getCmd(string $name, ?string $default = null): ?string {}
+
+        public function getInt(string $name, ?int $default = null): ?int {}
+    }
+}
+
+namespace Joomla\CMS\Uri {
+    class Uri
+    {
+        public static function root(bool $pathonly = false, ?string $path = null): string {}
     }
 }
 
@@ -35,6 +143,8 @@ namespace Joomla\CMS\Session {
     class Session
     {
         public static function getFormToken(bool $forceNew = false): string {}
+
+        public static function checkToken(string $method = 'post'): bool {}
     }
 }
 
@@ -61,6 +171,20 @@ namespace Joomla\CMS\Table {
     {
         /** @return list<string> */
         public static function addIncludePath(string $path = ''): array {}
+
+        /** @param array<string, mixed>|object $src */
+        public function save(array|object $src): bool {}
+
+        public function delete(mixed $pk = null): bool {}
+
+        public function getError(): string|false {}
+    }
+
+    class Module extends Table
+    {
+        public ?int $id;
+
+        public function __construct(\Joomla\Database\DatabaseInterface $db) {}
     }
 }
 
@@ -75,13 +199,25 @@ namespace Joomla\Database {
         public function where(string $condition): static;
 
         public function order(string $columns): static;
+
+        public function delete(?string $table = null): static;
+
+        public function join(string $type, string $table, ?string $condition = null): static;
+
+        public function bind(string $key, mixed &$value, string $dataType = ParameterType::STRING): static;
+    }
+
+    final class ParameterType
+    {
+        public const INTEGER = 'int';
+        public const STRING = 'string';
     }
 
     interface DatabaseInterface
     {
         public function getQuery(bool $new = false): QueryInterface;
 
-        public function quoteName(string $name): string;
+        public function quoteName(string $name, ?string $as = null): string;
 
         public function quote(string $text): string;
 
@@ -91,6 +227,15 @@ namespace Joomla\Database {
         public function loadAssocList(): ?array;
 
         public function loadResult(): mixed;
+
+        /** @return array<string, mixed>|null */
+        public function loadAssoc(): ?array;
+
+        public function loadObject(): ?\stdClass;
+
+        public function execute(): mixed;
+
+        public function insertObject(string $table, object &$object, ?string $key = null): bool;
     }
 }
 

@@ -88,6 +88,16 @@ final class GfFormWriter implements FormWriter
 
     public function __construct(private readonly GfFormGateway $gf) {}
 
+    public function inputName(string $formId, string $fieldId): string
+    {
+        return $fieldId;
+    }
+
+    public function kinds(): array
+    {
+        return array_values(Canvas::KINDS);
+    }
+
     public function sync(string $formId, string $title, array $fields, string $owner): array
     {
         $version = $this->gf->version() ?? throw new \RuntimeException('bfforms: Gravity Forms is not active');
@@ -237,7 +247,7 @@ final class GfFormWriter implements FormWriter
         unset($this->cache[$formId]);
     }
 
-    public function read(string $formId, string $fieldId): ?array
+    public function read(string $formId, string $fieldId, string $kind = ''): ?array
     {
         $form = $formId !== '' && $fieldId !== '' ? $this->load($formId) : null;
         foreach ($form['fields'] ?? [] as $f) {

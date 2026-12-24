@@ -85,6 +85,19 @@ final class WpformsFormWriter implements FormWriter
         return [$fieldId . '.first', $fieldId . '.last'];
     }
 
+    public function inputName(string $formId, string $fieldId): string
+    {
+        return $fieldId;
+    }
+
+    public function kinds(): array
+    {
+        $kinds = array_values(Canvas::KINDS);
+
+        return $this->wpforms->pro() ? $kinds
+            : array_values(array_filter($kinds, static fn(string $kind): bool => !in_array(self::TYPES[$kind], self::PRO_TYPES, true)));
+    }
+
     public function sync(string $formId, string $title, array $fields, string $owner): array
     {
         if (!$this->active()) {
@@ -231,7 +244,7 @@ final class WpformsFormWriter implements FormWriter
         unset($this->cache[$formId]);
     }
 
-    public function read(string $formId, string $fieldId): ?array
+    public function read(string $formId, string $fieldId, string $kind = ''): ?array
     {
         $field = $this->field($formId, $fieldId);
 
@@ -341,7 +354,7 @@ final class WpformsFormWriter implements FormWriter
                 $need['Page break'] = true;
             }
             $kind = (string) ($node->props['field_kind'] ?? '');
-            if (($node->type ?? '') === Canvas::INPUT && in_array(self::TYPES[$kind] ?? '', self::PRO_TYPES, true)) {
+            if (($node->type ?? '') === Canvas::INPUT && in_array(self::TYPES[$kind], self::PRO_TYPES, true)) {
                 $need[trim((string) ($node->props['label'] ?? '')) ?: $kind] = true;
             }
         }

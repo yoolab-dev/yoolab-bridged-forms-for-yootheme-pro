@@ -150,6 +150,10 @@ final class SubmitHandler
                 $list = is_array($raw) ? array_values(array_filter($raw, 'is_string')) : (is_string($raw) ? [$raw] : []);
                 $values[$field->id] = array_map(self::cap(...), array_slice($list, 0, self::MAX_CHOICES));
             } else {
+                // A Checkboxes element with one choice posts a list of one: to the plugins, consent.
+                if ($field->type === 'consent' && is_array($raw) && count($raw) === 1) {
+                    $raw = reset($raw);
+                }
                 $values[$field->id] = is_string($raw) ? self::cap($raw) : '';
             }
         }

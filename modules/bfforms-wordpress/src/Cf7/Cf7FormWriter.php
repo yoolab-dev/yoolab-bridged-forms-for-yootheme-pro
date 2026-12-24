@@ -102,6 +102,16 @@ final class Cf7FormWriter implements FormWriter
         return ctype_digit($formId) && $this->cf7->flamingo() ? admin_url('admin.php?page=flamingo_inbound') : '';
     }
 
+    public function inputName(string $formId, string $fieldId): string
+    {
+        return $fieldId;
+    }
+
+    public function kinds(): array
+    {
+        return array_values(Canvas::KINDS);
+    }
+
     public function sync(string $formId, string $title, array $fields, string $owner): array
     {
         $version = $this->cf7->version() ?? throw new \RuntimeException('bfforms: Contact Form 7 is not active');
@@ -240,7 +250,7 @@ final class Cf7FormWriter implements FormWriter
         unset($this->cache[$formId]);
     }
 
-    public function read(string $formId, string $fieldId): ?array
+    public function read(string $formId, string $fieldId, string $kind = ''): ?array
     {
         $template = $fieldId !== '' ? ($this->load($formId)['form'] ?? '') : '';
         $tags = self::scan($template);

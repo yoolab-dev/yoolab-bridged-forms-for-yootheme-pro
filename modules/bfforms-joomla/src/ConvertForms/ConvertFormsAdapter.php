@@ -237,8 +237,9 @@ final class ConvertFormsAdapter implements AdapterInterface
             $value = $values[$id];
             $choices = self::choices($cf);
             if ($type === 'checkbox' && count($choices) === 1) {
-                // Consent: the bridge posts "1"; Convert Forms expects the box's own value.
-                $out[$id] = in_array(is_array($value) ? ($value[0] ?? '') : $value, ['1', 'on', 'yes', 'true'], true) ? [$choices[0]->value] : [];
+                // Consent: the bridge posts "1" (a Checkboxes element: the value); Convert Forms
+                // expects the box's own value.
+                $out[$id] = in_array(is_array($value) ? ($value[0] ?? '') : $value, ['1', 'on', 'yes', 'true', $choices[0]->value], true) ? [$choices[0]->value] : [];
             } elseif ($type === 'checkbox' || ($type === 'dropdown' && self::str($cf, 'multiple') === '1')) {
                 $out[$id] = is_array($value) ? $value : ($value === '' ? [] : [$value]);
             } else {
