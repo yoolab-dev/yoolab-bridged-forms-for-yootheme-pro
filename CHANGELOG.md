@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+Upgrading from 0.4.0 keeps every design, its form plugin form and settings.
+
 ### Added
 
 - **Design forms in the builder on Joomla with Convert Forms.** *Components → Bridged Forms* lists

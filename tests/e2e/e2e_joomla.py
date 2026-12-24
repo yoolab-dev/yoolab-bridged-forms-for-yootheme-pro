@@ -1,7 +1,7 @@
 """Builder-first forms on Joomla, end to end over HTTP (spec 0.5.0, J0).
 
 Runs against the local stack in dev/joomla/compose.yml with YOOtheme Pro, Convert Forms and this
-plugin installed:  python3 -I tests/e2e/e2e_joomla.py dev/joomla/compose.yml
+plugin installed:  python3 -I tests/e2e/e2e_joomla.py dev/joomla/compose.yml [project port]
 It leaves its forms and modules in the lab (titles start with "E2E").
 """
 import html
@@ -15,7 +15,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-ROOT = 'http://127.0.0.1:8091'
+PROJECT, PORT = sys.argv[2:4] or ('bfforms-jm', '8091')
+ROOT = f'http://127.0.0.1:{PORT}'
 ADMIN = ROOT + '/administrator/index.php'
 SCREEN = ADMIN + '?option=com_ajax&plugin=bfforms&group=system&format=html'
 # Throwaway credentials of the local stack.
@@ -31,7 +32,7 @@ def check(name, ok, detail=''):
 
 
 def db(sql):
-    cmd = ['docker', 'exec', '-i', 'bfforms-jm-db-1', 'mariadb', '-uapp', '-papp-local', '-N', '--raw', 'joomla']
+    cmd = ['docker', 'exec', '-i', f'{PROJECT}-db-1', 'mariadb', '-uapp', '-papp-local', '-N', '--raw', 'joomla']
     return subprocess.run(cmd, input=sql, capture_output=True, text=True, check=True).stdout.strip()
 
 
