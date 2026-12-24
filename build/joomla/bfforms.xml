@@ -20,6 +20,6 @@
         <filename>NOTICE</filename>
     </files>
     <updateservers>
-        <server type="extension" name="Bridged Forms for YOOtheme Pro">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/latest/download/bfforms-joomla-update.xml</server>
+        <server type="extension" name="Bridged Forms for YOOtheme Pro">https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro/releases/latest/download/bfforms-joomla-update.xml</server>
     </updateservers>
 </extension>

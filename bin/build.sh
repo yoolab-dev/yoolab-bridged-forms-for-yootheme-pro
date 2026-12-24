@@ -82,9 +82,9 @@ update_xml() {
         <folder>system</folder>
         <client>site</client>
         <version>$version</version>
-        <infourl title="Release notes">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/tag/v$version</infourl>
+        <infourl title="Release notes">https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro/releases/tag/v$version</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/lvl99pro/bridged-forms-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>

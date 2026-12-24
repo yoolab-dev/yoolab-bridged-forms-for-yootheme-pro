@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Bridged Forms for YOOtheme Pro
- * Plugin URI: https://github.com/lvl99pro/bridged-forms-for-yootheme-pro
+ * Plugin URI: https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro
  * Description: Design forms in the YOOtheme Pro builder; an existing form plugin (Contact Form 7, …) keeps processing them.
  * Version: {{VERSION}}
  * Author: Lucas C.S.
@@ -11,7 +11,7 @@
  * Text Domain: bfforms
  * Requires at least: 6.4
  * Requires PHP: 8.3
- * Update URI: https://github.com/lvl99pro/bridged-forms-for-yootheme-pro
+ * Update URI: https://github.com/yoolab-dev/bridged-forms-for-yootheme-pro
  */
 
 defined('ABSPATH') || exit();
