@@ -37,7 +37,7 @@ final class WpDefinitionStore implements DefinitionStore
     public static function register(): void
     {
         register_post_type(self::TYPE, [
-            'label' => __('Forms', 'bfforms'),
+            'label' => __('Forms', 'yoolab-bridged-forms-for-yootheme-pro'),
             'public' => false,
             // The customizer previews the definition at its own URL (singular query).
             'publicly_queryable' => true,

@@ -1,21 +1,26 @@
-# Bridged Forms for YOOtheme Pro
+# Yoolab Bridged Forms for YOOtheme Pro
 
 Design forms in the YOOtheme Pro builder while an existing form plugin keeps processing them.
 The builder renders every field with UIkit; each field is bound to a field of a form in
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.5.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
+- **Status:** 0.6.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
 ## Install
 
-1. Download `bfforms-wordpress-<version>.zip` or `bfforms-joomla-<version>.zip` from the release.
+1. Download `yoolab-bridged-forms-for-yootheme-pro-wordpress-<version>.zip` or
+   `yoolab-bridged-forms-for-yootheme-pro-joomla-<version>.zip` from the release.
 2. WordPress: *Plugins → Add New → Upload Plugin*, then activate. Joomla: *System → Install →
-   Extensions*, then enable *System - Bridged Forms for YOOtheme Pro*.
+   Extensions*, then enable *System - Yoolab Bridged Forms for YOOtheme Pro*.
 3. In the YOOtheme builder, add a **Bridged Form** element, pick a form of your form plugin and
    click **Sync fields**. Each field becomes a child element you can resize and relabel.
+
+Coming from 0.5.0 or older on WordPress: the plugin folder changed, so the older copy (folder
+`bfforms`) shows as a second plugin. Activate the new one, deactivate the older one, then delete it;
+forms and settings are kept. Joomla updates in place.
 
 ## Design a form in the builder
 
@@ -93,6 +98,8 @@ reason, and works in Embed mode.
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
 
+0.6.0 only changes the name and the WordPress folder. It ran the same tests as 0.5.0 on WordPress 7.2 and Joomla 6.2.2 (not on Joomla 5.4), static export of a Joomla design included, plus the move from 0.5.0: both copies active, the older one deactivated and deleted, every form kept; on Joomla, an update in place.
+
 0.5.0 was tested with YOOtheme Pro 5.0.60, on Joomla 6.2.2 + Convert Forms 5.2.7 Free (design, two-way sync, import, two pages, submit; clean install, uninstall and upgrade from 0.4.0; the static export of a design: forward, queue and replay), on Joomla 5.4.12 + PHP 8.3 (clean install and the same design tests), and on WordPress 7.2 + Gravity Forms 3.2.2 + Contact Form 7 6.2.6 + WPForms Pro 2.0.5.3 (design, sync, submit and the plugin's own mail; uninstall and upgrade from 0.4.0); on WPForms Lite 2.0.6, creating a form and the fields offered. PostgreSQL and Convert Forms Pro were not run.
 
 0.4.0 was tested on WordPress 7.2 + YOOtheme Pro 5.0.58 + WPForms Pro 2.0.5.3 + Contact Form 7 6.2.6 + Gravity Forms 3.2.2 (builder-first WPForms forms: design, two-way sync, import, every field kind, pages, conditional logic in the browser, kind change, unplaced fields, file upload, submit, mail; Gravity Forms and Contact Form 7 submits after the upgrade; clean install, uninstall and upgrade from 0.3.0) and on Joomla 6.2.2 (upgrade from 0.3.0, uninstall); the static export of a WPForms design (forward, queue and replay, file included) was run end to end. WPForms Lite was not run: its refusal of Pro-only fields is unit-tested only. 0.3.0 was tested on WordPress 7.2 + YOOtheme Pro 5.0.58 + Contact Form 7 6.2.6 + Gravity Forms 3.2.2 (builder-first Contact Form 7 forms: design, two-way sync, import, every field kind, mail, file upload, multi-step, submit; both plugins on one page; clean install, uninstall and upgrade from 0.2.0) and on Joomla 6.2.2 (upgrade from 0.2.0, uninstall); the static export of a Contact Form 7 design (forward, queue and replay, file included) was run end to end. 0.2.0 was tested on WordPress 7.1 + YOOtheme Pro 5.0.56 + Gravity Forms 3.2.2 (builder-first forms: design, sync, import, multi-page, conditional logic, submit; clean install, uninstall and upgrade from 0.1.0) and on Joomla 6.2.2 (clean install, upgrade from 0.1.0, uninstall); the static export of builder-first forms (forward, queue and replay) was run end to end. 0.1.0 was tested with CF7 6.2.6, WPForms Pro 2.0.5.3 and Convert Forms 5.2.7 Free, whose adapters did not change in behaviour.
@@ -120,7 +127,7 @@ Requires PHP ≥ 8.3 and Composer.
 ```bash
 composer install
 composer check            # pint --test, phpstan (level 8), pest
-bin/build.sh all 0.2.0    # dist/bfforms-{wordpress,joomla}-0.2.0.zip, the Joomla update feed, SHA256SUMS
+bin/build.sh all 0.6.0    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.6.0.zip, the Joomla update feed, SHA256SUMS
 ```
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header

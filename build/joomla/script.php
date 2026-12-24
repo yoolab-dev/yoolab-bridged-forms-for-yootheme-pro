@@ -30,7 +30,7 @@ class PlgSystemBfformsInstallerScript
         }
 
         Factory::getApplication()->enqueueMessage(
-            htmlspecialchars('Bridged Forms for YOOtheme Pro ' . $problem . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars('Yoolab Bridged Forms for YOOtheme Pro ' . $problem . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
             'error',
         );
 
