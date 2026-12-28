@@ -93,7 +93,7 @@ return [
 
                 return;
             }
-            Events::synced(new SyncedForm($writer->provider(), $result['id'], (string) $node->props['form_key'], (array) $node->props));
+            Events::synced(SyncedForm::of($writer, $result['id'], $node));
         },
         'render' => function ($node, array $params = []) {
             if (Canvas::ancestor($params['path'] ?? []) !== null) {

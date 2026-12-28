@@ -221,6 +221,8 @@ if m:
     heard = events('submitted')
     check('an add-on hears of it once, with values and consent', len(heard) == 1 and (heard[0]['provider'], heard[0]['formId'], heard[0]['formKey']) == ('convertforms', str(form_id), props['form_key'])
           and heard[0]['values'].get('email_1') == f'e2e{RUN}@example.com' and consent[2:-1] in heard[0]['consents'], heard)
+    ids = [i for y in [e for e in events('synced') if e['formKey'] == props['form_key']][-1]['fields'] for i in y['ids']]
+    check('the field ids an add-on got at save time are those of the submission', ids == list(heard[0]['values']), (ids, heard))
     status, _, body = send([(n, 'Break the add-on' if v == 'Hello' else v) for n, v in values] + [(consent, '1')])
     check('a failing add-on does not reach the visitor', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
 

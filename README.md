@@ -117,7 +117,7 @@ Other plugins can react to a form through two YOOtheme events, the same on WordP
 | Event | When | Payload |
 |---|---|---|
 | `bfforms.submitted` | A form plugin accepted a submission and did not file it as spam | `Bfforms\Submit\Submission`: provider, form id, form key, fields, values, `consented($fieldId)`, `replay` |
-| `bfforms.synced` | Saving a layout wrote a Form element to its form plugin | `Bfforms\Builder\SyncedForm`: provider, form id, form key and the element's settings |
+| `bfforms.synced` | Saving a layout wrote a Form element to its form plugin | `Bfforms\Builder\SyncedForm`: provider, form id, form key, the element's settings, and its fields with their settings and submission ids |
 
 ```php
 // bootstrap.php of your YOOtheme module
@@ -131,7 +131,7 @@ return [
 public function submitted(object $submission): void
 ```
 
-- **Settings:** add your own to the Form element with YOOtheme's `builder.type` event. A submission
+- **Settings:** add your own to the Form or Form field element with YOOtheme's `builder.type` event. A submission
   does not carry them, so keep what you need on the server when `bfforms.synced` fires, under
   provider + form id.
 - **Be quick:** listeners run while the visitor waits. Queue API calls and send them later.

@@ -25,7 +25,7 @@ if (!class_exists(Probe::class, false)) {
                     $consents[] = $field->id;
                 }
             }
-            self::write(['event' => 'submitted', 'consents' => $consents, 'types' => array_column($s->fields, 'type', 'id')] + get_object_vars($s));
+            self::write(['event' => 'submitted', 'consents' => $consents, 'types' => array_column($s->fields, 'type', 'id'), 'fields' => []] + get_object_vars($s));
             // A broken add-on: the visitor must still see "sent".
             if (str_contains((string) json_encode($s->values), 'Break the add-on')) {
                 throw new \RuntimeException('Probe failure');
@@ -51,7 +51,6 @@ if (!class_exists(Probe::class, false)) {
 
         private static function write(array $row): void
         {
-            unset($row['fields']);
             file_put_contents(__DIR__ . '/events.jsonl', json_encode($row) . "\n", FILE_APPEND);
         }
     }

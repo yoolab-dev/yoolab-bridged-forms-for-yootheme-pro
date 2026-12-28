@@ -130,6 +130,8 @@ for f, client, action, form in visits:
     got = [e for e in events('submitted') if (e['provider'], e['formId']) == (p, str(f['form']))]
     check(f'{p}: an add-on hears of it once, with values and consent', len(got) == 1 and got[0]['formKey'] == f['key']
           and 'visitor@bf-e2e.test' in got[0]['values'].values() and len(got[0]['consents']) == 1, got)
+    ids = [i for x in [e for e in events('synced') if e['formKey'] == f['key']][-1:] for y in x['fields'] for i in y['ids']]
+    check(f'{p}: the field ids an add-on got at save time are those of the submission', got and ids == list(got[0]['values']), (ids, got))
     renamed = lambda text: [(n, text if v == 'Ada Lovelace' else v) for n, v in values] + [consent]
     status, body = send(renamed('Break the add-on'))
     check(f'{p}: a failing add-on does not reach the visitor', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
