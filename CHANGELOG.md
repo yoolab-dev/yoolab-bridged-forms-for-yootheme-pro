@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
 ### Added
 
 - **Events for add-ons**, the same on WordPress and Joomla (README, "Extend"): `bfforms.submitted`
