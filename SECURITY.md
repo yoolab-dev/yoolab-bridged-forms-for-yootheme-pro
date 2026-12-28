@@ -2,13 +2,17 @@
 
 Please report vulnerabilities **privately**, never in a public issue.
 
-- Once the repository is published, use its private vulnerability reporting: "Security" tab, then
-  "Report a vulnerability".
+- Use the repository's private vulnerability reporting: "Security" tab, then "Report a vulnerability".
+- No GitHub account? Write to security@yoolab.dev.
 - Include the affected version, the CMS (WordPress / Joomla), the YOOtheme Pro version, the form
   plugin and its version, and the steps to reproduce.
 
 You will get an acknowledgement within 7 days. Fixes are released as patch versions and credited
 unless you ask otherwise.
+
+## Supported versions
+
+Only the latest release gets security fixes. Update before you report, if you can.
 
 ## Scope notes
 
