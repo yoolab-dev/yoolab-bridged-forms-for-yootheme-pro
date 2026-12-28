@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **WordPress, Gravity Forms:** a visitor could add an extra value to a submission and make Gravity
+  Forms save a draft instead of checking the form. Required fields, captcha and spam filters were
+  skipped, no entry was stored, and the bridge still reported the form as sent to add-ons: with the
+  Newsletter Bridge, any address could be subscribed to the list. Only the form's own fields reach
+  Gravity Forms now, and a draft never counts as a submission. Contact Form 7, WPForms and Convert
+  Forms were not affected.
+
+### Fixed
+
+- **WordPress, Gravity Forms:** backslashes typed by a visitor are kept.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

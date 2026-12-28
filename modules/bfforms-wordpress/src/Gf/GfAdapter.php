@@ -175,6 +175,12 @@ final class GfAdapter implements AdapterInterface
             return SubmitResult::invalid($this->source->invalidSummary(), self::errors($result['validation_messages'] ?? null, $form['fields']));
         }
 
+        // A draft ("save and continue") is valid to GF without any check and is not a submission: no entry
+        // exists. The bridge never asks for one.
+        if (($result['resume_token'] ?? null) !== null) {
+            return SubmitResult::error('The form could not be sent.');
+        }
+
         // A redirect confirmation has no text: the element's own success message is shown.
         $message = ($result['confirmation_type'] ?? 'message') === 'message' && is_string($result['confirmation_message'] ?? null)
             ? self::text($result['confirmation_message'])

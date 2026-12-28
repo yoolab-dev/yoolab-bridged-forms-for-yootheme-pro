@@ -65,6 +65,11 @@ final class WpGfSource implements GfSource
         // move into its uploads folder): swap it in for this call only and always restore it.
         $savedFiles = $_FILES;
         $_FILES = $files;
+        // submit_form() merges its input into $_POST and reads it back with stripslashes. Start from
+        // an empty request, or anything else the visitor posted would count as form input too:
+        // `gform_save` alone makes Gravity Forms skip validation, captcha and spam checks.
+        $savedPost = $_POST;
+        $_POST = [];
         try {
             // A multi-page form validates every page and saves the entry only when the source
             // page is the last one (GFFormDisplay::validate); the bridge always sends all pages.
@@ -72,8 +77,9 @@ final class WpGfSource implements GfSource
             foreach ($form['fields'] as $field) {
                 $last = max($last, (int) ($field['pageNumber'] ?? 1));
             }
-            $result = \GFAPI::submit_form((int) $formId, $inputs, [], 0, $last);
+            $result = \GFAPI::submit_form((int) $formId, wp_slash($inputs), [], 0, $last);
         } finally {
+            $_POST = $savedPost;
             $_FILES = $savedFiles;
         }
         if ($result instanceof \WP_Error) {
