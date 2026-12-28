@@ -10,8 +10,8 @@ Each script needs its own stack, with YOOtheme Pro, the form plugins and this pl
 | `python3 -I tests/e2e/e2e_joomla.py` | `dev/joomla/compose.yml` | Convert Forms: create, two-way sync, import, place, submit, refusals |
 | `python3 -I tests/e2e/e2e_joomla_static.py ../exporter` | `dev/joomla/compose.yml` + Bifrost | The same form on the static copy: forwarded, queued while Joomla is stopped, replayed by the cron |
 
-The first two also install `event-probe/`, a test add-on that listens to the plugin's events, and
-remove it at the end.
+They also install `event-probe/`, a test add-on that listens to the plugin's events, and remove it at
+the end.
 
 They leave their forms and pages in the lab; titles start with "E2E".
 

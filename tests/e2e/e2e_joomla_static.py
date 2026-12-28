@@ -9,6 +9,7 @@ it is stopped, replayed by the cron afterwards. Nothing is deployed.
 Needs: e2e_joomla.py run before (it places the form on every page), URL rewriting on in Joomla, the
 exporter's connector (pkg_staticexport) installed, `npm ci` done in the exporter's worker/.
 It stops and starts the stack's web container and replaces its connector token and forward secret.
+The test add-on event-probe/ is installed for the run and removed at the end.
 """
 import http.client
 import json
@@ -78,6 +79,20 @@ def post(values, script=True):
     return r.status, r.headers.get('Location', ''), r.read().decode('utf8', 'replace')
 
 
+# Next to the plugin's own modules, so YOOtheme loads it without a second Joomla plugin.
+PROBE = '/var/www/html/plugins/system/bfforms/modules/event-probe'
+
+
+def remove_probe():
+    subprocess.run(['docker', 'exec', WEB, 'rm', '-rf', PROBE], check=True)
+
+
+def heard(email):
+    """What the add-on was told about this visitor: one replay flag per event."""
+    r = subprocess.run(['docker', 'exec', WEB, 'cat', PROBE + '/events.jsonl'], capture_output=True, text=True, check=False)
+    return [e['replay'] for e in map(json.loads, r.stdout.splitlines()) if e['event'] == 'submitted' and email in e['values'].values()]
+
+
 def stored(email):
     return int(db(f"select count(*) from jl_convertforms_conversions where params like '%{email}%'"))
 
@@ -85,7 +100,12 @@ def stored(email):
 tmp = tempfile.mkdtemp(prefix='bfforms-static.')
 out = os.path.join(tmp, 'out')
 worker = None
+remove_probe()
 try:
+    subprocess.run(['docker', 'exec', '-u', 'www-data', WEB, 'mkdir', PROBE], check=True)
+    subprocess.run(['docker', 'cp', '-q', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'event-probe/bootstrap.php'),
+                    f'{WEB}:{PROBE}/bootstrap.php'], check=True)
+
     # --- export -------------------------------------------------------------------------------
     subprocess.run([*CPUS, 'go', 'build', '-o', tmp + '/exporter', './cmd/exporter'], cwd=EXPORTER + '/engine', check=True)
     token, forward = secret('token'), secret('forward-secret')
@@ -123,6 +143,7 @@ try:
     check("Convert Forms' refusal reaches the visitor, on its field", status == 422 and 'checkbox_4' in body and not stored(live), (status, body))
     status, _, body = post(fields(live, consent))
     check('a submission reaches Convert Forms, once', status == 200 and stored(live) == 1, (status, body, stored(live)))
+    check('an add-on is told once, and not about the refusal', heard(live) == [False], heard(live))
     plain = f'plain{RUN}@example.com'
     status, location, body = post(fields(plain, consent), script=False)
     check('it works without JavaScript', status == 303 and stored(plain) == 1, (status, location, body, stored(plain)))
@@ -146,6 +167,7 @@ try:
     check('the cron delivers it to Convert Forms', stored(late) == 1, stored(late))
     urllib.request.urlopen(cron, timeout=30).read()
     check('and only once', stored(late) == 1, stored(late))
+    check('an add-on is told once, and that it is a replay', heard(late) == [True], heard(late))
     row = json.loads(db(f"select params from jl_convertforms_conversions where params like '%{late}%'") or '{}')
     check('with every value', (row.get('dropdown_2'), row.get('note')) == ('pro', 'Static') and row.get('checkbox_4'), row)
     text = open(tmp + '/worker.log', encoding='utf8').read()
@@ -160,6 +182,7 @@ finally:
         os.killpg(worker.pid, signal.SIGTERM)
         worker.wait(15)
     shutil.rmtree(tmp)
+    remove_probe()
 
 print('failed:', failed)
 sys.exit(1 if failed else 0)
