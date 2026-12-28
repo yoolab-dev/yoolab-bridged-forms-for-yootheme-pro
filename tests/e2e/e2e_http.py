@@ -73,7 +73,7 @@ check("CF7 sent the mail with the posted values", len(m) == before + 1 and "Ada 
 
 s, h, _ = post(action, {**base, **VALID}, json_accept=False)
 loc = h.get("Location", "")
-check("no-JS -> 303 back to the page with status", s == 303 and "bf_status=sent" in loc and loc.startswith("http://localhost:8080/") and "#bf-" in loc, f"{s} {loc}")
+check("no-JS -> 303 back to the page with status", s == 303 and "bf_status=sent" in loc and loc.startswith(urllib.parse.urljoin(PAGE, "/")) and "#bf-" in loc, f"{s} {loc}")
 
 s, h, _ = post(action, {**base, **VALID}, json_accept=False, referer="https://evil.example/phish")
 loc = h.get("Location", "")

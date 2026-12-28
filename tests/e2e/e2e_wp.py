@@ -47,6 +47,14 @@ def events(name):
     return [e for e in map(json.loads, r.stdout.splitlines()) if e['event'] == name]
 
 
+def gf_stored(form):
+    """Entries and "save and continue" drafts of a Gravity Forms form, and the newest entry's values."""
+    return wp(f"""<?php global $wpdb; $id = {int(form)};
+$last = GFAPI::get_entries($id, [], ['key' => 'id', 'direction' => 'DESC'], ['page_size' => 1])[0] ?? [];
+echo json_encode(['entries' => GFAPI::count_entries($id), 'drafts' => (int) $wpdb->get_var("SELECT COUNT(*) FROM {{$wpdb->prefix}}gf_draft_submissions WHERE form_id = $id"),
+    'last' => (object) array_filter($last, 'is_numeric', ARRAY_FILTER_USE_KEY)]);""")
+
+
 MU = '/var/www/html/wp-content/mu-plugins/'
 PROBE = [MU + 'event-probe', MU + 'event-probe.mu-plugin.php']
 # In the shared volume: WP-CLI runs in another container.
@@ -107,13 +115,14 @@ for f, client, action, form in visits:
         elif n.startswith('f['):
             values.append((n, 'Ada Lovelace'))
 
-    def send(v):
-        r = urllib.request.Request(action, urllib.parse.urlencode(v).encode(), {'Accept': 'application/json', 'Referer': f['page']})
+    def send(v, script=True):
+        """The answer's body; without JavaScript, the address the browser is sent to."""
+        r = urllib.request.Request(action, urllib.parse.urlencode(v).encode(), {'Accept': 'application/json' if script else 'text/html', 'Referer': f['page']})
         try:
             a = client.open(r, timeout=30)
         except urllib.error.HTTPError as e:
             a = e
-        return a.status, a.read().decode()
+        return a.status, a.read().decode() if script else a.geturl()
 
     status, body = send(values)
     check(f'{p}: a missing consent is refused', status == 422, (status, body))
@@ -136,6 +145,28 @@ for f, client, action, form in visits:
     renamed = lambda text: [(n, text if v == 'Ada Lovelace' else v) for n, v in values] + [consent]
     status, body = send(renamed('Break the add-on'))
     check(f'{p}: a failing add-on does not reach the visitor', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
+    if p == 'gf':
+        # Extra request fields are not form input: `gform_save` alone makes Gravity Forms store a draft
+        # and skip every check, `input_<id>` is its own name for a field.
+        told, had = len(events('submitted')), gf_stored(f['form'])
+        forged = [('gform_save', '1'), ('gform_submit', str(f['form'])), (f"is_submit_{f['form']}", '1')]
+        status, body = send(values + forged)
+        check('gf: a forged "save" does not skip the checks', status == 422, (status, body))
+        status, where = send(values + forged, script=False)
+        check('gf: nor does it without JavaScript', 'bf_status=' in where and 'bf_status=sent' not in where, (status, where))
+        check('gf: no draft, no entry, nothing told to add-ons', gf_stored(f['form']) == had and len(events('submitted')) == told, (had, gf_stored(f['form']), len(events('submitted')) - told))
+        # `gform_save` stays out here, so that each of the next two stands on its own.
+        send(renamed('Own value') + [(f'input_{i}', 'forged') for i in ids])
+        last = gf_stored(f['form'])['last'].values()
+        check('gf: a forged input is ignored', 'Own value' in last and not any('forged' in v for v in last), last)
+        typed = 'C:\\new "x" \'y\''
+        send(renamed(typed))
+        check('gf: backslashes and quotes are kept', typed in gf_stored(f['form'])['last'].values(), gf_stored(f['form'])['last'])
+        status, body = send(renamed('Complete') + forged)
+        now = gf_stored(f['form'])
+        check('gf: a complete form is an entry, never a draft', status == 200 and now['drafts'] == had['drafts'] and 'Complete' in now['last'].values(), (status, body, now))
+        status, where = send(renamed('No script'), script=False)
+        check('gf: a complete form is sent without JavaScript', 'bf_status=sent' in where and 'No script' in gf_stored(f['form'])['last'].values(), (status, where))
     if p != 'cf7':
         # Filed as spam by the plugin, which still confirms it to the visitor.
         before = len(events('submitted'))

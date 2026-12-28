@@ -6,7 +6,7 @@ Each script needs its own stack, with YOOtheme Pro, the form plugins and this pl
 
 | Script | Stack | Covers |
 |---|---|---|
-| `python3 -I tests/e2e/e2e_wp.py` | `dev/wordpress/compose.yml` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail (needs `mail-sink.mu-plugin.php`, see below) |
+| `python3 -I tests/e2e/e2e_wp.py` | `dev/wordpress/compose.yml` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail, forged extra fields on Gravity Forms (needs `mail-sink.mu-plugin.php`, see below) |
 | `python3 -I tests/e2e/e2e_joomla.py` | `dev/joomla/compose.yml` | Convert Forms: create, two-way sync, import, place, submit, refusals |
 | `python3 -I tests/e2e/e2e_joomla_static.py ../exporter` | `dev/joomla/compose.yml` + Bifrost | The same form on the static copy: forwarded, queued while Joomla is stopped, replayed by the cron |
 
