@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.6.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
+- **Status:** 0.7.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -98,6 +98,8 @@ reason, and works in Embed mode.
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
 
+0.7.0 was tested with YOOtheme Pro 5.0.60, on WordPress 7.2 + Gravity Forms 3.2.2 + Contact Form 7 6.2.7 + WPForms Pro 2.0.5.3 and Lite 2.0.6 (design, sync, submit, the plugin's own mail, both add-on events, stored spam on Gravity Forms and WPForms Pro; clean install, uninstall and upgrade from 0.6.0), on Joomla 6.2.2 + Convert Forms 5.2.7 Free (the same design and event tests, upgrade in place, and the static export: forward, queue and replay, with the event fired once), and on Joomla 5.4.12 + PHP 8.3 (the same design and event tests, clean install, uninstall and upgrade from 0.6.0). Not run: spam that WPForms Lite stores through Akismet, the events on a static export of a WordPress site, PostgreSQL and Convert Forms Pro.
+
 0.6.0 only changes the name and the WordPress folder. It ran the same tests as 0.5.0 on WordPress 7.2 and Joomla 6.2.2 (not on Joomla 5.4), static export of a Joomla design included, plus the move from 0.5.0: both copies active, the older one deactivated and deleted, every form kept; on Joomla, an update in place.
 
 0.5.0 was tested with YOOtheme Pro 5.0.60, on Joomla 6.2.2 + Convert Forms 5.2.7 Free (design, two-way sync, import, two pages, submit; clean install, uninstall and upgrade from 0.4.0; the static export of a design: forward, queue and replay), on Joomla 5.4.12 + PHP 8.3 (clean install and the same design tests), and on WordPress 7.2 + Gravity Forms 3.2.2 + Contact Form 7 6.2.6 + WPForms Pro 2.0.5.3 (design, sync, submit and the plugin's own mail; uninstall and upgrade from 0.4.0); on WPForms Lite 2.0.6, creating a form and the fields offered. PostgreSQL and Convert Forms Pro were not run.
@@ -109,6 +111,38 @@ Front-end events bubble from the `<form>`: `bfforms:sent` (`detail.key`) and `bf
 
 Set `BFFORMS_DEBUG=1` (env var or PHP constant) to also log `info` events; warnings and errors
 are always logged as one JSON object per line, with ids and outcomes only — never field values.
+
+## Extend
+
+Other plugins can react to a form through two YOOtheme events, the same on WordPress and Joomla:
+
+| Event | When | Payload |
+|---|---|---|
+| `bfforms.submitted` | A form plugin accepted a submission and did not file it as spam | `Bfforms\Submit\Submission`: provider, form id, form key, fields, values, `consented($fieldId)`, `replay` |
+| `bfforms.synced` | Saving a layout wrote a Form element to its form plugin | `Bfforms\Builder\SyncedForm`: provider, form id, form key, the element's settings, and its fields with their settings and submission ids |
+
+```php
+// bootstrap.php of your YOOtheme module
+return [
+    'events' => [
+        'bfforms.submitted' => [MyListener::class => '@submitted'],
+    ],
+];
+
+// MyListener: type the parameter as object, never Submission (YOOtheme would try to build one).
+public function submitted(object $submission): void
+```
+
+- **Settings:** add your own to the Form or Form field element with YOOtheme's `builder.type` event. A submission
+  does not carry them, so keep what you need on the server when `bfforms.synced` fires, under
+  provider + form id.
+- **Be quick:** listeners run while the visitor waits. Queue API calls and send them later.
+- **Consent:** ask `consented()` about the one field the site owner chose, never about "any consent".
+- **Personal data:** the values are the visitor's. Do not log them; store only what you need.
+- **Not covered:** embed mode and forms outside the builder, which the form plugin handles alone. For
+  a submission queued on a static export, `acceptedAt` is the delivery time, not the visitor's click.
+
+`tests/e2e/event-probe/` is a small working example.
 
 ## Layout
 
@@ -127,7 +161,7 @@ Requires PHP ≥ 8.3 and Composer.
 ```bash
 composer install
 composer check            # pint --test, phpstan (level 8), pest
-bin/build.sh all 0.6.0    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.6.0.zip, the Joomla update feed, SHA256SUMS
+bin/build.sh all 0.7.0    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.7.0.zip, the Joomla update feed, SHA256SUMS
 ```
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header

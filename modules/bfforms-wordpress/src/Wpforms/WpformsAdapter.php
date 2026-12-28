@@ -181,7 +181,7 @@ final class WpformsAdapter implements AdapterInterface
         }
 
         // A redirect confirmation (turned into an empty message) gives the element's own message.
-        return SubmitResult::sent(self::text($result['confirmation']));
+        return SubmitResult::sent(self::text($result['confirmation']), spam: $result['spam']);
     }
 
     /** @return array{title: string, fields: list<array<string, mixed>>, settings: array<string, mixed>} */

@@ -234,6 +234,7 @@ final class Cf7Adapter implements AdapterInterface
                 // The acceptance tag's enclosed text is its label; "optional" makes it not required.
                 label: trim(strip_tags(self::str($tag, 'content'))) ?: $label,
                 required: !self::has($options, 'optional'),
+                inverted: self::has($options, 'invert'),
             ),
             'hidden' => new Field(id: $name, type: 'hidden', label: $label, default: (string) ($values[0] ?? '')),
             'file' => new Field(

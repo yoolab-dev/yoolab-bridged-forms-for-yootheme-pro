@@ -33,16 +33,23 @@ final class SubmitHandler
     /** @var \Closure(string, array<string, scalar>): void */
     private \Closure $log;
 
+    /** @var \Closure(Submission): void */
+    private \Closure $onAccepted;
+
     /**
      * @param (callable(string, array<string, scalar>): void)|null $log level, context; never field values
+     * @param (callable(Submission): void)|null $onAccepted told once per submission the plugin accepted and did not
+     *        file as spam; must not throw (Events::submitted)
      */
     public function __construct(
         private readonly AdapterRegistry $registry,
         private readonly Signer $signer,
         private readonly RateLimiter $limiter,
         ?callable $log = null,
+        ?callable $onAccepted = null,
     ) {
         $this->log = $log !== null ? \Closure::fromCallable($log) : static function (): void {};
+        $this->onAccepted = $onAccepted !== null ? \Closure::fromCallable($onAccepted) : static function (): void {};
     }
 
     public function handle(SubmitInput $input): SubmitResult
@@ -106,7 +113,20 @@ final class SubmitHandler
             return SubmitResult::error('The form could not be sent. Please try again later.');
         }
 
-        ($this->log)($result->status === SubmitResult::ERROR ? 'warning' : 'info', $context + ['event' => 'bfforms.submit', 'status' => $result->status]);
+        ($this->log)($result->status === SubmitResult::ERROR ? 'warning' : 'info', $context + ['event' => 'bfforms.submit', 'status' => $result->status, 'spam' => $result->spam]);
+
+        if ($result->status === SubmitResult::SENT && !$result->spam) {
+            ($this->onAccepted)(new Submission(
+                bin2hex(random_bytes(16)),
+                $binding->provider,
+                $binding->formId,
+                $binding->key,
+                $schema->fields,
+                $values,
+                $input->now,
+                $input->replay,
+            ));
+        }
 
         return $result;
     }

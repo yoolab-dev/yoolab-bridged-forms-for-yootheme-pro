@@ -67,7 +67,7 @@ return [
         Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),
         FormCatalog::class => fn(AdapterRegistry $registry): FormCatalog => new FormCatalog($registry),
         FormRenderer::class => fn(AdapterRegistry $registry, Signer $signer): FormRenderer => new FormRenderer($registry, $signer),
-        SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...)),
+        SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...), Events::submitted(...)),
 
         AdminController::class => fn(FormCatalog $catalog): AdminController => new AdminController($catalog),
         SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust, Signer $signer, RateLimiter $limiter): SubmitController => new SubmitController($handler, $trust, Log::write(...), $signer, TrustedProxies::fromEnvironment(), $limiter),

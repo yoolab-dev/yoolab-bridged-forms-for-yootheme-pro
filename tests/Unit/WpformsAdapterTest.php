@@ -156,7 +156,7 @@ it('maps field errors, Name and Date sub-errors included, to bridge field ids', 
         2 => 'The provided email is not valid.',
         10 => ['date' => 'This field is required.'],
         'header' => 'Form has not been submitted, please see the errors below.',
-    ], 'entryId' => 0, 'confirmation' => ''];
+    ], 'entryId' => 0, 'confirmation' => '', 'spam' => false];
     $result = (new WpformsAdapter($source))->submit('1010', [], [])->toArray();
 
     expect($result['status'])->toBe('invalid')
@@ -171,7 +171,7 @@ it('maps field errors, Name and Date sub-errors included, to bridge field ids', 
 
 it('answers a form-level rejection (spam, captcha, nonce) as an error with WPForms message', function () {
     $source = wpfsource(['1010' => wpfForm()]);
-    $source->result = ['errors' => ['footer_styled' => 'The form could not be submitted due to a security issue.'], 'entryId' => 0, 'confirmation' => ''];
+    $source->result = ['errors' => ['footer_styled' => 'The form could not be submitted due to a security issue.'], 'entryId' => 0, 'confirmation' => '', 'spam' => false];
 
     expect((new WpformsAdapter($source))->submit('1010', [], [])->toArray())
         ->toMatchArray(['status' => 'error', 'message' => 'The form could not be submitted due to a security issue.']);

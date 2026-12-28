@@ -2,8 +2,10 @@
 
 Runs against dev/wordpress/compose.yml with YOOtheme Pro, the form plugins, this plugin and
 mail-sink.mu-plugin.php installed:  python3 -I tests/e2e/e2e_wp.py
-It leaves its forms and pages in the lab (titles start with "E2E").
+It leaves its forms and pages in the lab (titles start with "E2E"). The test add-on event-probe/ is
+installed for the run and removed at the end.
 """
+import atexit
 import html
 import http.cookiejar
 import json
@@ -40,11 +42,36 @@ def mails():
     return [json.loads(line) for line in r.stdout.splitlines() if line]
 
 
+def events(name):
+    r = subprocess.run(['docker', 'exec', WEB, 'cat', LOG], capture_output=True, text=True, check=False)
+    return [e for e in map(json.loads, r.stdout.splitlines()) if e['event'] == name]
+
+
+MU = '/var/www/html/wp-content/mu-plugins/'
+PROBE = [MU + 'event-probe', MU + 'event-probe.mu-plugin.php']
+# In the shared volume: WP-CLI runs in another container.
+LOG = PROBE[0] + '/events.jsonl'
+
+
+def remove_probe():
+    subprocess.run(['docker', 'exec', WEB, 'rm', '-rf', *PROBE], check=True)
+
+
+remove_probe()
+atexit.register(remove_probe)
+subprocess.run(['docker', 'exec', '-u', 'www-data', WEB, 'mkdir', PROBE[0]], check=True)
+subprocess.run(['docker', 'cp', '-q', os.path.join(HERE, 'event-probe/bootstrap.php'), f'{WEB}:{PROBE[0]}/bootstrap.php'], check=True)
+subprocess.run(['docker', 'cp', '-q', os.path.join(HERE, 'event-probe/event-probe.mu-plugin.php'), f'{WEB}:{PROBE[1]}'], check=True)
+
 data = wp(open(os.path.join(HERE, 'wp_builder.php'), encoding='utf8').read())
+check('an add-on can add a setting to the Form element', data['probe_field'], data)
+PRO = wp("<?php echo json_encode(['pro' => wpforms()->is_pro()]);")['pro']  # spam in WPForms is made with a Pro-only filter
 visits = []
 for f in data['forms']:
     p = f['provider']
     check(f'{p}: a save creates the form and a second save changes nothing', f['form'] and f['stable'] and not f['error'], f)
+    synced = [e for e in events('synced') if (e['provider'], e['formId'], e['formKey']) == (p, str(f['form']), f['key'])]
+    check(f'{p}: an add-on gets the settings of the form on every save, the first included', [e['props'].get('probe_list') for e in synced] == ['news', 'news'], synced)
     if p == 'cf7':
         mail = {k: v for k, v in f['mail'].items() if k in ('subject', 'body', 'additional_headers', 'attachments')}
         check('cf7: the mail is its own default', mail == {k: f['default_mail'][k] for k in mail}, mail)
@@ -99,6 +126,32 @@ for f, client, action, form in visits:
     time.sleep(1)
     sent = mails()[before:]
     check(f'{p}: its own mail goes out, once', len(sent) == 1 and 'Ada Lovelace' in sent[0]['message'], sent)
+
+    # Events for add-ons: only the accepted submission, not the refused one before it.
+    got = [e for e in events('submitted') if (e['provider'], e['formId']) == (p, str(f['form']))]
+    check(f'{p}: an add-on hears of it once, with values and consent', len(got) == 1 and got[0]['formKey'] == f['key']
+          and 'visitor@bf-e2e.test' in got[0]['values'].values() and len(got[0]['consents']) == 1, got)
+    ids = [i for x in [e for e in events('synced') if e['formKey'] == f['key']][-1:] for y in x['fields'] for i in y['ids']]
+    check(f'{p}: the field ids an add-on got at save time are those of the submission', got and ids == list(got[0]['values']), (ids, got))
+    renamed = lambda text: [(n, text if v == 'Ada Lovelace' else v) for n, v in values] + [consent]
+    status, body = send(renamed('Break the add-on'))
+    check(f'{p}: a failing add-on does not reach the visitor', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
+    if p != 'cf7':
+        # Filed as spam by the plugin, which still confirms it to the visitor.
+        before = len(events('submitted'))
+        status, body = send(renamed('earn extra cash'))
+        told = len(events('submitted')) - before
+        if p == 'wpforms' and not PRO:
+            check('wpforms: Lite has no keyword filter, so the message is an ordinary one', status == 200 and told == 1, (status, body, told))
+        else:
+            check(f'{p}: stored spam looks sent and stays silent', status == 200 and told == 0, (status, body, told))
+
+spam = wp("""<?php global $wpdb; $w = $wpdb->get_row("SELECT status, fields FROM {$wpdb->prefix}wpforms_entries ORDER BY entry_id DESC LIMIT 1");
+$g = GFAPI::get_entries(0, ['status' => 'spam'], ['key' => 'id', 'direction' => 'DESC'], ['page_size' => 1])[0] ?? [];
+echo json_encode(['wpforms' => $w ? $w->status . $w->fields : '', 'gf' => json_encode($g)]);""")
+check('Gravity Forms did store it as spam', 'earn extra cash' in spam['gf'], spam)
+if PRO:
+    check('and so did WPForms', spam['wpforms'].startswith('spam') and 'earn extra cash' in spam['wpforms'], spam)
 
 print('failed:', failed)
 sys.exit(1 if failed else 0)

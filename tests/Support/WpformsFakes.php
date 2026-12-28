@@ -26,7 +26,7 @@ function wpfsource(array $forms, bool $active = true): WpformsSource
         public array $submittedModern = [];
 
         /** What submit() answers, as WpWpformsSource would after WPForms_Process::process(). */
-        public array $result = ['errors' => [], 'entryId' => 7, 'confirmation' => "<p>Thanks, WPForms got it.</p>\n"];
+        public array $result = ['errors' => [], 'entryId' => 7, 'confirmation' => "<p>Thanks, WPForms got it.</p>\n", 'spam' => false];
 
         public ?array $captcha = null;
 
