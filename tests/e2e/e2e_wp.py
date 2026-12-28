@@ -65,6 +65,7 @@ subprocess.run(['docker', 'cp', '-q', os.path.join(HERE, 'event-probe/event-prob
 
 data = wp(open(os.path.join(HERE, 'wp_builder.php'), encoding='utf8').read())
 check('an add-on can add a setting to the Form element', data['probe_field'], data)
+PRO = wp("<?php echo json_encode(['pro' => wpforms()->is_pro()]);")['pro']  # spam in WPForms is made with a Pro-only filter
 visits = []
 for f in data['forms']:
     p = f['provider']
@@ -139,12 +140,18 @@ for f, client, action, form in visits:
         # Filed as spam by the plugin, which still confirms it to the visitor.
         before = len(events('submitted'))
         status, body = send(renamed('earn extra cash'))
-        check(f'{p}: stored spam looks sent and stays silent', status == 200 and len(events('submitted')) == before, (status, body))
+        told = len(events('submitted')) - before
+        if p == 'wpforms' and not PRO:
+            check('wpforms: Lite has no keyword filter, so the message is an ordinary one', status == 200 and told == 1, (status, body, told))
+        else:
+            check(f'{p}: stored spam looks sent and stays silent', status == 200 and told == 0, (status, body, told))
 
 spam = wp("""<?php global $wpdb; $w = $wpdb->get_row("SELECT status, fields FROM {$wpdb->prefix}wpforms_entries ORDER BY entry_id DESC LIMIT 1");
 $g = GFAPI::get_entries(0, ['status' => 'spam'], ['key' => 'id', 'direction' => 'DESC'], ['page_size' => 1])[0] ?? [];
-echo json_encode(['wpforms' => $w->status . $w->fields, 'gf' => json_encode($g)]);""")
-check('WPForms and Gravity Forms did store those as spam', spam['wpforms'].startswith('spam') and 'earn extra cash' in spam['wpforms'] and 'earn extra cash' in spam['gf'], spam)
+echo json_encode(['wpforms' => $w ? $w->status . $w->fields : '', 'gf' => json_encode($g)]);""")
+check('Gravity Forms did store it as spam', 'earn extra cash' in spam['gf'], spam)
+if PRO:
+    check('and so did WPForms', spam['wpforms'].startswith('spam') and 'earn extra cash' in spam['wpforms'], spam)
 
 print('failed:', failed)
 sys.exit(1 if failed else 0)
