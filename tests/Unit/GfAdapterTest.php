@@ -201,6 +201,14 @@ it('turns a WP_Error into an error and a redirect confirmation into a plain succ
     expect($adapter->submit('1', [], [])->toArray())->toMatchArray(['status' => 'sent', 'message' => '']);
 });
 
+it('never reports a saved draft as a sent form', function () {
+    $source = gfsource(['1' => gfForm()]);
+    $source->result = ['is_valid' => true, 'page_number' => 1, 'confirmation_message' => 'Use this link to return', 'confirmation_type' => 'message',
+        'entry_id' => null, 'is_spam' => null, 'resume_token' => '045f941cc4c04d479556bab1db6d3495'];
+
+    expect((new GfAdapter($source))->submit('1', [], [])->toArray()['status'])->toBe('error');
+});
+
 it('throws FormNotFound for an unknown form', function () {
     $adapter = new GfAdapter(gfsource(['1' => gfForm()]));
 
