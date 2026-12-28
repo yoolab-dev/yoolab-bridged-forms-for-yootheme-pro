@@ -60,8 +60,9 @@ interface WpformsSource
      * @param array<string, list<array{name: string, type: string, tmp_name: string, error: int, size: int}>> $modern
      *        "modern" upload fields, keyed wpforms_<form>_<field>: staged in WPForms' tmp folder the way
      *        its own asynchronous uploader leaves them, then listed in that `$_POST` key
-     * @return array{errors: array<int|string, mixed>, entryId: int, confirmation: string}|null
-     *         null when the form does not exist
+     * @return array{errors: array<int|string, mixed>, entryId: int, confirmation: string, spam: bool}|null
+     *         null when the form does not exist; spam: stored as a spam entry (WPForms' "Store spam
+     *         entries"), which it confirms to the visitor like any other
      */
     public function submit(string $formId, array $fields, array $tokens, array $files = [], array $modern = []): ?array;
 }

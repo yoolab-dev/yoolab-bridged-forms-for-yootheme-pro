@@ -25,10 +25,12 @@ $save = static function (int $id, object $layout): object {
     return json_decode($json);
 };
 
-$out = ['kinds' => $writers->kinds(), 'pages' => $writers->pages(), 'forms' => []];
+$out = ['probe_field' => isset(json_decode((string) json_encode(app(Builder::class)->getType(Canvas::TYPE)), true)['fields']['probe_list']), 'kinds' => $writers->kinds(), 'pages' => $writers->pages(), 'forms' => []];
 foreach ($writers->active() as $writer) {
     $id = $store->create("E2E {$writer->label()} {$run}", $writer->provider());
     $layout = json_decode((string) app(Bfforms\Builder\DefinitionStore::class)->layout((string) $id) ?: preg_replace('/^<!--\s*|\s*-->$/', '', get_post($id)->post_content));
+    // A setting an add-on put on the Form element (tests/e2e/event-probe).
+    Canvas::find($layout)->props->probe_list = 'news';
     Canvas::find($layout)->children = [
         Canvas::row($field('text', ['label' => 'Your name', 'field_required' => true])),
         Canvas::row($field('email', ['label' => 'Your email', 'field_required' => true])),
@@ -41,7 +43,7 @@ foreach ($writers->active() as $writer) {
     $b = Canvas::find($second)->props;
     $page = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => "E2E page {$writer->provider()} {$run}", 'post_content' => wp_slash('<!-- ' . json_encode(['type' => 'layout', 'children' => [['type' => 'section', 'props' => new stdClass(), 'children' => [['type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [['type' => Canvas::REF, 'props' => ['definition' => (string) $id]]]]]]]]]]) . ' -->')]);
     $out['forms'][] = [
-        'provider' => $writer->provider(), 'definition' => $id, 'form' => $b->form_id ?? '', 'page' => get_permalink($page),
+        'provider' => $writer->provider(), 'definition' => $id, 'form' => $b->form_id ?? '', 'key' => $b->form_key ?? '', 'page' => get_permalink($page),
         'error' => $a->sync_error ?? $b->sync_error ?? '', 'notices' => $a->sync_notices ?? [],
         'stable' => ($a->form_id ?? '') === ($b->form_id ?? '-') && empty((array) ($b->sync_overwritten ?? [])),
         'mail' => $writer->provider() === 'cf7' && !empty($b->form_id) ? get_post_meta((int) $b->form_id, '_mail', true) : null,

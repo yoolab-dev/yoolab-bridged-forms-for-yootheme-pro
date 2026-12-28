@@ -110,6 +110,38 @@ Front-end events bubble from the `<form>`: `bfforms:sent` (`detail.key`) and `bf
 Set `BFFORMS_DEBUG=1` (env var or PHP constant) to also log `info` events; warnings and errors
 are always logged as one JSON object per line, with ids and outcomes only — never field values.
 
+## Extend
+
+Other plugins can react to a form through two YOOtheme events, the same on WordPress and Joomla:
+
+| Event | When | Payload |
+|---|---|---|
+| `bfforms.submitted` | A form plugin accepted a submission and did not file it as spam | `Bfforms\Submit\Submission`: provider, form id, form key, fields, values, `consented($fieldId)`, `replay` |
+| `bfforms.synced` | Saving a layout wrote a Form element to its form plugin | `Bfforms\Builder\SyncedForm`: provider, form id, form key and the element's settings |
+
+```php
+// bootstrap.php of your YOOtheme module
+return [
+    'events' => [
+        'bfforms.submitted' => [MyListener::class => '@submitted'],
+    ],
+];
+
+// MyListener: type the parameter as object, never Submission (YOOtheme would try to build one).
+public function submitted(object $submission): void
+```
+
+- **Settings:** add your own to the Form element with YOOtheme's `builder.type` event. A submission
+  does not carry them, so keep what you need on the server when `bfforms.synced` fires, under
+  provider + form id.
+- **Be quick:** listeners run while the visitor waits. Queue API calls and send them later.
+- **Consent:** ask `consented()` about the one field the site owner chose, never about "any consent".
+- **Personal data:** the values are the visitor's. Do not log them; store only what you need.
+- **Not covered:** embed mode and forms outside the builder, which the form plugin handles alone. For
+  a submission queued on a static export, `acceptedAt` is the delivery time, not the visitor's click.
+
+`tests/e2e/event-probe/` is a small working example.
+
 ## Layout
 
 ```

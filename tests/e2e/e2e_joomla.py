@@ -2,8 +2,10 @@
 
 Runs against the local stack in dev/joomla/compose.yml with YOOtheme Pro, Convert Forms and this
 plugin installed:  python3 -I tests/e2e/e2e_joomla.py dev/joomla/compose.yml [project port]
-It leaves its forms and modules in the lab (titles start with "E2E").
+It leaves its forms and modules in the lab (titles start with "E2E"). The test add-on event-probe/ is
+installed for the run and removed at the end.
 """
+import atexit
 import html
 import http.cookiejar
 import json
@@ -52,6 +54,27 @@ class Client:
         except urllib.error.HTTPError as e:
             r = e
         return r.status, r.geturl(), r.read().decode('utf8', 'replace')
+
+
+WEB = f'{PROJECT}-web-1'
+# Next to the plugin's own modules, so YOOtheme loads it without a second Joomla plugin.
+PROBE = '/var/www/html/plugins/system/bfforms/modules/event-probe'
+LOG = PROBE + '/events.jsonl'
+
+
+def events(name):
+    r = subprocess.run(['docker', 'exec', WEB, 'cat', LOG], capture_output=True, text=True, check=False)
+    return [e for e in map(json.loads, r.stdout.splitlines()) if e['event'] == name]
+
+
+def remove_probe():
+    subprocess.run(['docker', 'exec', WEB, 'rm', '-rf', PROBE], check=True)
+
+
+remove_probe()
+atexit.register(remove_probe)
+subprocess.run(['docker', 'exec', '-u', 'www-data', WEB, 'mkdir', PROBE], check=True)
+subprocess.run(['docker', 'cp', '-q', sys.argv[1].rsplit('dev/', 1)[0] + 'tests/e2e/event-probe/bootstrap.php', f'{WEB}:{PROBE}/bootstrap.php'], check=True)
 
 
 def form(form_id):
@@ -108,6 +131,7 @@ def save(node):
     return status, body, stored
 
 
+canvas(layout)['props']['probe_list'] = 'news'
 canvas(layout)['children'] = [
     row_of(field('email', label='Email', field_required=True, field_placeholder='you@site')),
     row_of(field('select', label='Plan', field_choices_text='Basic\nPro|pro')),
@@ -120,6 +144,8 @@ status, body, stored = save(layout)
 props = canvas(stored)['props']
 check('the save creates a Convert Forms form', status == 200 and props.get('form_id') and not props.get('sync_error'), (status, body, props))
 form_id = props['form_id']
+synced = events('synced')[-1:]
+check('an add-on gets the settings of the saved form, from its first save', len(synced) == 1 and (synced[0]['provider'], synced[0]['formId'], synced[0]['formKey'], synced[0]['props'].get('probe_list')) == ('convertforms', str(form_id), props['form_key'], 'news'), synced)
 params = form(form_id)
 fields = {f['label']: f for f in params['fields'].values() if f['type'] != 'submit'}
 check('its fields match the layout', list(fields) == ['Email', 'Plan', 'Extras', 'Consent', 'Note'], list(fields))
@@ -192,6 +218,11 @@ if m:
     row = db(f"select params from jl_convertforms_conversions where form_id={form_id} order by id desc limit 1")
     got = json.loads(row) if row else {}
     check('and stored by Convert Forms', got.get('email_1') == f'e2e{RUN}@example.com' and got.get('note') == 'Hello' and got.get('dropdown_2') == 'pro', got)
+    heard = events('submitted')
+    check('an add-on hears of it once, with values and consent', len(heard) == 1 and (heard[0]['provider'], heard[0]['formId'], heard[0]['formKey']) == ('convertforms', str(form_id), props['form_key'])
+          and heard[0]['values'].get('email_1') == f'e2e{RUN}@example.com' and consent[2:-1] in heard[0]['consents'], heard)
+    status, _, body = send([(n, 'Break the add-on' if v == 'Hello' else v) for n, v in values] + [(consent, '1')])
+    check('a failing add-on does not reach the visitor', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
 
 _, _, page = admin.go(SCREEN)
 check('the screen says where the design is placed', f'>E2E page {RUN}</a>' in page and 'PLG_SYSTEM_BFFORMS' not in page, page[-900:])

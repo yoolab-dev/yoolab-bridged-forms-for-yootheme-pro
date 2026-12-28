@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Events for add-ons**, the same on WordPress and Joomla (README, "Extend"): `bfforms.submitted`
+  after a form plugin accepts a submission, `bfforms.synced` after a save writes a form to its plugin.
+  An add-on that fails is logged and changes nothing for the visitor. Submissions that Gravity Forms
+  or WPForms file as spam do not fire the event; the visitor still sees the usual confirmation.
+
 ## [0.6.0] - 2026-12-24
 
 ### Changed

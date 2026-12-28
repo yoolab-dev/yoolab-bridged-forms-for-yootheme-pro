@@ -64,6 +64,11 @@ class Path
     public static function get(string $path, ?string $base = null): string {}
 }
 
+class Event
+{
+    public static function emit(string $event, mixed ...$arguments): mixed {}
+}
+
 class Config
 {
     public function get(string $index, mixed $default = null): mixed {}

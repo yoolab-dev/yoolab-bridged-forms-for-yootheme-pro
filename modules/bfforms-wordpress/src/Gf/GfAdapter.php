@@ -180,7 +180,8 @@ final class GfAdapter implements AdapterInterface
             ? self::text($result['confirmation_message'])
             : '';
 
-        return SubmitResult::sent($message);
+        // GF confirms a submission it files as spam like any other: only this flag tells them apart.
+        return SubmitResult::sent($message, spam: !empty($result['is_spam']));
     }
 
     /** @return array{title: string, fields: list<array<string, mixed>>} */

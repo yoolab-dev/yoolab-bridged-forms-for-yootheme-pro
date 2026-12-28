@@ -245,7 +245,7 @@ final class WpWpformsSource implements WpformsSource
         if ($stageErrors !== []) {
             self::unlinkAll($tmpPaths);
 
-            return ['errors' => $stageErrors, 'entryId' => 0, 'confirmation' => ''];
+            return ['errors' => $stageErrors, 'entryId' => 0, 'confirmation' => '', 'spam' => false];
         }
 
         $entry = ['id' => $formId, 'fields' => $fields];
@@ -299,6 +299,8 @@ final class WpWpformsSource implements WpformsSource
             // Keyed by the form id as an integer (PHP turns numeric string keys into ints).
             $all = is_array($process->errors) ? $process->errors : [];
             $errors = is_array($all[(int) $formId] ?? null) ? $all[(int) $formId] : [];
+            // Set by any of its spam checks; with no error left, the entry was stored as spam.
+            $spam = $errors === [] && !empty($process->spam_reason);
             $entryId = is_numeric($process->entry_id) ? (int) $process->entry_id : 0;
             $confirmation = $errors === [] ? $process->get_confirmation_message($data, $process->fields, $entryId) : '';
         } finally {
@@ -311,6 +313,6 @@ final class WpWpformsSource implements WpformsSource
             self::unlinkAll($tmpPaths);
         }
 
-        return ['errors' => $errors, 'entryId' => $entryId, 'confirmation' => $confirmation];
+        return ['errors' => $errors, 'entryId' => $entryId, 'confirmation' => $confirmation, 'spam' => $spam];
     }
 }

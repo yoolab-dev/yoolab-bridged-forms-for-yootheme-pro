@@ -25,6 +25,7 @@ final class Field
      * @param list<string> $accept file fields: HTML `accept` tokens (".pdf", "image/*"); [] = any
      * @param ?int $maxBytes file fields: the plugin's size limit per file, when it has one
      * @param ?int $maxFiles multiple file fields: the plugin's limit on the number of files
+     * @param bool $inverted consent fields: ticking it means refusing (CF7's `invert` option)
      */
     public function __construct(
         public readonly string $id,
@@ -43,6 +44,7 @@ final class Field
         public readonly array $accept = [],
         public readonly ?int $maxBytes = null,
         public readonly ?int $maxFiles = null,
+        public readonly bool $inverted = false,
     ) {
         if ($id === '') {
             throw new \InvalidArgumentException('Field id must not be empty.');
@@ -79,6 +81,7 @@ final class Field
             'accept' => $this->accept,
             'maxBytes' => $this->maxBytes,
             'maxFiles' => $this->maxFiles,
+            'inverted' => $this->inverted,
         ];
     }
 }

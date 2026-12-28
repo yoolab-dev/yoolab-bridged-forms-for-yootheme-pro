@@ -20,16 +20,19 @@ final class SubmitResult
 
     /**
      * @param array<string, string> $errors field id => message
+     * @param bool $spam the plugin took the submission but filed it as spam. Server side only: the
+     *                   visitor gets the plugin's usual confirmation, as on its own form.
      */
     private function __construct(
         public readonly string $status,
         public readonly string $message = '',
         public readonly array $errors = [],
+        public readonly bool $spam = false,
     ) {}
 
-    public static function sent(string $message = ''): self
+    public static function sent(string $message = '', bool $spam = false): self
     {
-        return new self(self::SENT, $message);
+        return new self(self::SENT, $message, spam: $spam);
     }
 
     /** @param array<string, string> $errors */

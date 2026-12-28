@@ -6,6 +6,7 @@ namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriters;
+use Bfforms\Builder\SyncedForm;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
@@ -89,7 +90,10 @@ return [
                 // The layout still saves; the builder preview shows the error.
                 $node->props['sync_error'] = $e->getMessage();
                 Log::write('error', ['event' => 'bfforms.canvas.sync_failed', 'provider' => $writer->provider(), 'form_id' => (string) ($node->props['form_id'] ?? ''), 'error' => $e->getMessage()]);
+
+                return;
             }
+            Events::synced(new SyncedForm($writer->provider(), $result['id'], (string) $node->props['form_key'], (array) $node->props));
         },
         'render' => function ($node, array $params = []) {
             if (Canvas::ancestor($params['path'] ?? []) !== null) {

@@ -49,4 +49,7 @@ unless you ask otherwise.
   WordPress, the `edit_theme_options` capability.
 - **Output:** every plugin value and message is escaped in PHP templates and inserted as text in
   JavaScript, never as HTML.
+- **Add-on events** (`bfforms.submitted`, `bfforms.synced`) run inside the site, for plugins the owner
+  installed; nothing new is reachable from outside. The first carries the submitted values. An add-on's
+  exception is logged by class, code and place only, never by its message.
 - **Logs** carry ids and outcomes only — never field values, emails, IPs or tokens.

@@ -66,6 +66,9 @@ class WPForms_Process
     /** @var mixed */
     public $entry_id = 0;
 
+    /** @var mixed */
+    public $spam_reason;
+
     /** @param array<string, mixed> $entry */
     public function process(array $entry): void {}
 
