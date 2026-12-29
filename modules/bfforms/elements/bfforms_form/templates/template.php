@@ -71,13 +71,7 @@ $button = $this->el('button', [
     $key = (string) ($form['key'] ?? '');
     $captcha = $bridge['captcha'];
     // Outcome of a submission made without JavaScript (303 back with ?bf_status=).
-    $noJsStatus = ($_GET['bf_form'] ?? null) === $key && is_string($_GET['bf_status'] ?? null) ? $_GET['bf_status'] : '';
-    $noJsMessages = [
-        'sent' => $props['message_success'] ?: 'Thank you, your message has been sent.',
-        'invalid' => 'Some fields are not valid. Please check them and send again.',
-        'rate_limited' => 'Too many submissions. Try again in a few minutes.',
-        'error' => 'The form could not be sent. Please try again later.',
-    ];
+    $returned = \Bfforms\Submit\Returned::to($key, $_GET, (string) $props['message_success']);
     // A file field needs a multipart body (bfforms.js always sends FormData; this is for no-JS).
     $hasFile = false;
     foreach ($children as $child) {
@@ -114,9 +108,9 @@ $button = $this->el('button', [
             <?= $button($props, [], $this->e($props['label_button'] ?: 'Send')) ?>
         </div>
 
-        <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $noJsStatus === '' ? ' hidden' : '' ?>>
-            <?php if ($noJsStatus !== '') : ?>
-            <div class="uk-alert <?= $noJsStatus === 'sent' ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($noJsMessages[$noJsStatus] ?? $noJsMessages['error']) /* escaped by e(). nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?></div>
+        <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $returned === null ? ' hidden' : '' ?>>
+            <?php if ($returned !== null) : ?>
+            <div class="uk-alert <?= $returned->sent ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($returned->message) ?></div>
             <?php endif ?>
         </div>
 

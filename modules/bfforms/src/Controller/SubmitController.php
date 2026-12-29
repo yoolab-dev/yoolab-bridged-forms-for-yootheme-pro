@@ -8,6 +8,7 @@ use Bfforms\Forward\ClientAddress;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Forward\TrustedProxies;
 use Bfforms\Submit\RateLimiter;
+use Bfforms\Submit\Returned;
 use Bfforms\Submit\Signer;
 use Bfforms\Submit\SubmitHandler;
 use Bfforms\Submit\SubmitInput;
@@ -93,11 +94,7 @@ final class SubmitController
         $target = is_array($parts) && ($parts['host'] ?? null) === $host
             ? strtok($referer, '#')
             : '/';
-        $target = is_string($target) ? $target : '/';
-        $target = (string) preg_replace('/([?&])bf_(status|form)=[^&]*&?/', '$1', $target);
-        $target = rtrim($target, '?&');
-        $query = http_build_query(['bf_status' => $result->status, 'bf_form' => $key]);
 
-        return $target . (str_contains($target, '?') ? '&' : '?') . $query . ($key !== '' ? '#bf-' . rawurlencode($key) : '');
+        return Returned::address(is_string($target) ? $target : '/', $result->status, $key);
     }
 }

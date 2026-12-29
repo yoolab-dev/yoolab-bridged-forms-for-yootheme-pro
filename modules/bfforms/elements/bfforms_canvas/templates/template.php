@@ -18,6 +18,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  */
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Submit\Returned;
 
 $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer');
 $key = (string) ($props['form_key'] ?? '');
@@ -87,6 +88,7 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
 <?php if ($bridge === null) : ?>
     <?= $content ?>
 <?php else : ?>
+    <?php $returned = Returned::to($key, $_GET, (string) ($props['message_success'] ?? '')) ?>
 <form id="bf-<?= $this->e($key) ?>" class="uk-form <?= ($props['label_layout'] ?? '') === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" enctype="multipart/form-data" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-canvas data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e((string) ($props['message_success'] ?? '')) ?>">
 
     <div data-bfforms-steps><?= $content ?></div>
@@ -114,7 +116,11 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
         </span>
     </div>
 
-    <div class="el-status uk-margin-top" role="status" aria-live="polite" hidden></div>
+    <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $returned === null ? ' hidden' : '' ?>>
+        <?php if ($returned !== null) : ?>
+        <div class="uk-alert <?= $returned->sent ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($returned->message) ?></div>
+        <?php endif ?>
+    </div>
 </form>
 <?php endif ?>
 
