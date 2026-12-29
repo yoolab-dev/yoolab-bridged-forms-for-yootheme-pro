@@ -39,6 +39,17 @@ it('rejects tampered, foreign, malformed and cross-purpose tokens', function () 
         ->and($signer->verifyTime($token, new Binding('cf7', '556', 'k')))->toBeNull();               // binding as time token
 });
 
+it('refuses an oversized token without taking it apart', function () {
+    $signer = new Signer(SECRET);
+    $token = str_repeat('.', 7_000_000);
+    memory_reset_peak_usage();
+    $before = memory_get_usage();
+
+    expect($signer->verifyBinding($token))->toBeNull()
+        ->and($signer->verifyTime($token, new Binding('cf7', '556', 'k')))->toBeNull()
+        ->and(memory_get_peak_usage() - $before)->toBeLessThan(1_000_000);
+});
+
 it('refuses a short secret', function () {
     new Signer('short');
 })->throws(InvalidArgumentException::class);

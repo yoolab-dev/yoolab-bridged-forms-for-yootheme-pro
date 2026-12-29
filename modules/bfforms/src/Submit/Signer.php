@@ -73,8 +73,12 @@ final class Signer
 
     private function verify(string $purpose, string $token): ?string
     {
-        $parts = explode('.', $token);
-        if (count($parts) !== 2 || strlen($token) > 1024) {
+        // The length first: splitting megabytes of dots, which anyone can post, exhausts the memory.
+        if (strlen($token) > 1024) {
+            return null;
+        }
+        $parts = explode('.', $token, 3);
+        if (count($parts) !== 2) {
             return null;
         }
         [$encoded, $mac] = $parts;
