@@ -89,6 +89,24 @@ function bind(root) {
     };
     update();
 
+    // Leaving a field makes the plugin check it, and pressing Send leaves the last one: its message comes or goes
+    // between press and release, the button moves, and the browser sees no click on it. A release where the button was
+    // when it was pressed is one. Only the mouse and touch get here: keys and screen readers click without a press.
+    /** @type {{ button: HTMLElement, box: DOMRect } | null} */
+    let pressed = null;
+    document.addEventListener('mousedown', ({ target, button: which }) => {
+        const button = target instanceof Element ? target.closest('button, input') : null;
+        const sends = (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) && button.type === 'submit' && !button.disabled;
+        pressed = which === 0 && sends && root.contains(button) ? { button, box: button.getBoundingClientRect() } : null;
+    }, true);
+    document.addEventListener('mouseup', ({ target, button: which, clientX: x, clientY: y }) => {
+        if (which !== 0 || !pressed) return;
+        const { button, box } = pressed;
+        pressed = null;
+        if (target instanceof Node && button.contains(target)) return; // The browser's own click follows.
+        if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) button.click();
+    }, true);
+
     // Capture phase: some plugins (Convert Forms) dispatch non-bubbling events on an inner node.
     // Only CustomEvents count, so an image's native `error` event is not mistaken for a failure.
     /**

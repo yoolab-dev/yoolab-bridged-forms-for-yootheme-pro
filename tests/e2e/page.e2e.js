@@ -107,6 +107,95 @@ async main => {
       const seen = await page.evaluate(() => window.seen);
       check('embed: accepted, and other scripts are told', seen.at(-1) === 'bfforms:sent' && seen.includes('bfforms:failed'), seen);
     });
+
+    // Contact Form 7 checks a field when the visitor leaves it. Going to Send with the mouse does that at the press:
+    // the field's message goes away and the button with it, before the release.
+    await visit('embed', { viewport: { width: 1280, height: 800 } }, async page => {
+      let sent = 0;
+      page.on('request', r => { if (r.method() === 'POST' && r.url().includes('/feedback')) sent++; });
+      await page.waitForFunction(() => window.wpcf7?.submit);
+      const send = page.locator('form.wpcf7-form [type=submit]'), refused = page.locator('.el-status .uk-alert-danger');
+      const answered = async count => { // the request is out, and its answer is on the page
+        await page.waitForFunction(() => !document.querySelector('form.wpcf7-form.submitting'));
+        await page.waitForTimeout(1000);
+        return sent === count;
+      };
+      // Fills everything and stays in the last field; returns the middle of the button, scrolled into view.
+      const last = async () => {
+        await page.selectOption('[name=topic]', 'Sales');
+        // Typed: Firefox does not tell the page that a field filled by a script was changed.
+        for (const [name, value] of [['your-name', 'Ada'], ['your-email', 'ada@example.com'], ['your-message', 'Hello from a browser']]) {
+          await page.fill(`[name=${name}]`, '');
+          await page.focus(`[name=${name}]`);
+          await page.keyboard.type(value);
+        }
+        await page.waitForFunction(() => document.querySelectorAll('.wpcf7-not-valid-tip').length === 1);
+        await send.scrollIntoViewIfNeeded();
+        const box = await send.boundingBox();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2, top: box.y };
+      };
+      await page.check('[name=consent]');
+      await send.click();
+      await refused.waitFor({ state: 'visible' });
+
+      let at = await last();
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForFunction(() => !document.querySelector('.wpcf7-not-valid-tip'));
+      const moved = at.top - (await send.boundingBox()).y;
+      check('embed click: the button moves away under the mouse', moved > 20, moved);
+      await page.mouse.move(300, 5);
+      await page.mouse.up();
+      check('embed click: released elsewhere, nothing is sent', await answered(1), sent);
+
+      // The message again: emptied, left, and written.
+      await page.focus('[name=your-message]');
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.press('Delete');
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => document.querySelector('.wpcf7-not-valid-tip'));
+      at = await last();
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForFunction(() => !document.querySelector('.wpcf7-not-valid-tip'));
+      await page.mouse.up();
+      check('embed click: the first click sends, once', await answered(2) && await page.locator('.el-status .uk-alert-success').isVisible(), sent);
+
+      // Without a mouse: the keyboard, and what a screen reader does. Each asks once.
+      await page.check('[name=consent]');
+      await send.focus();
+      await page.keyboard.press('Enter');
+      check('embed click: Enter on the button asks once', await answered(3), sent);
+      await page.keyboard.press('Space');
+      check('embed click: the space bar too', await answered(4), sent);
+      check('embed click: the keyboard stays on the button', await send.evaluate(b => b === document.activeElement));
+      check('embed click: the refused fields say so to a screen reader', await page.locator('.wpcf7-form [name=your-message]').getAttribute('aria-invalid') === 'true' && (await page.locator('.screen-reader-response').textContent()).trim() !== '');
+      await send.evaluate(b => b.click());
+      check('embed click: a click without a mouse too', await answered(5), sent);
+      await send.click();
+      check('embed click: and an ordinary click', await answered(6), sent);
+    });
+
+    await visit('embed', { viewport: { width: 390, height: 800 }, hasTouch: true }, async page => {
+      let sent = 0;
+      page.on('request', r => { if (r.method() === 'POST' && r.url().includes('/feedback')) sent++; });
+      await page.waitForFunction(() => window.wpcf7?.submit);
+      const send = page.locator('form.wpcf7-form [type=submit]');
+      await page.check('[name=consent]');
+      await page.selectOption('[name=topic]', 'Sales');
+      const type = async (name, value) => { await page.focus(`[name=${name}]`); await page.keyboard.type(value); };
+      await type('your-name', 'Ada');
+      await type('your-email', 'ada@example.com');
+      await send.click();
+      await page.locator('.el-status .uk-alert-danger').waitFor({ state: 'visible' });
+      await type('your-message', 'Hello from a browser');
+      await send.scrollIntoViewIfNeeded();
+      const box = await send.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.locator('.el-status .uk-alert-success').waitFor({ state: 'visible' }).catch(() => {});
+      await page.waitForTimeout(1000);
+      check('embed touch: the first tap sends, once', sent === 2 && await page.locator('.el-status .uk-alert-success').isVisible(), [sent, await page.inputValue('[name=your-email]'), await page.locator('.el-status').innerHTML(), await page.locator('.wpcf7-not-valid-tip').allTextContents()]);
+    });
   }
   return JSON.stringify(results);
 }

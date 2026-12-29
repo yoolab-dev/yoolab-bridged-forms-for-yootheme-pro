@@ -24,6 +24,9 @@ All notable changes to this project are documented here. The format follows
 - **A fault in the plugin no longer takes the page down.** Whatever fails (a form plugin, an interrupted update), the
   page is served without the form, and a submission is answered with "could not be sent", never with the reason. The
   PHP error log gets one line. Running out of memory or time cannot be caught this way.
+- **Embed mode, Contact Form 7: the first click or tap on Send counts.** After a refused submission it could be lost:
+  the last corrected field's message disappeared while the button was being pressed, and the button moved away. A
+  second click was needed.
 - **Without JavaScript, a form designed in the builder shows its answer** after sending. The visitor used to come
   back to a page that said nothing.
 
