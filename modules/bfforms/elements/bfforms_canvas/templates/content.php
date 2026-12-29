@@ -118,7 +118,7 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
 
     <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $returned === null ? ' hidden' : '' ?>>
         <?php if ($returned !== null) : ?>
-        <div class="uk-alert <?= $returned->sent ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($returned->message) ?></div>
+        <div class="uk-alert <?= $returned->sent ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($returned->message) /* escaped by e(). nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?></div>
         <?php endif ?>
     </div>
 </form>
