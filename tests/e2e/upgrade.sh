@@ -9,14 +9,14 @@
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
 # Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|joomla54|all]
-#   FROM=0.7.1 (default) · needs gh to download that release
+#   FROM=0.7.2 (default) · needs gh to download that release
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
 [[ "$sites" != all ]] || sites="wordpress joomla joomla54"
 version="${VERSION:-0.0.0-dev}"
-from="${FROM:-0.7.1}"
+from="${FROM:-0.7.2}"
 later=9.9.9
 repo=yoolab-dev/$slug
 feed=bfforms-joomla-update.xml
@@ -84,7 +84,7 @@ submit() { # <address>: sends the form on that page as a visitor; prints the sta
 }
 send_all() { # <site>: every page's form; prints the statuses
     local address out=()
-    forget "$1" 2>/dev/null || true # 0.7.1 on Joomla has no table for it
+    forget "$1" 2>/dev/null || true # before 0.7.2 Joomla has no table for it
     for address in $(jq -r 'del(.embed, .bridge)[]' <<<"$pages"); do out+=("$(submit "$address")"); done
     echo "${out[*]}"
 }
