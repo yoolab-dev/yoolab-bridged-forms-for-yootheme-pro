@@ -247,6 +247,27 @@ it('normalises PHP\'s $_FILES[f] shape, single and multiple, and drops empty slo
         ->and(Bfforms\Submit\UploadedFile::fromPhp([]))->toBe([]);
 });
 
+it('tells the visitor what it cannot carry instead of sending the rest', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $fields = post($signer)['f'];
+    $twoFiles = ['name' => ['attachment' => ['a.pdf', 'b.pdf']], 'type' => ['attachment' => ['', '']], 'tmp_name' => ['attachment' => ['/tmp/a', '/tmp/b']],
+        'error' => ['attachment' => [0, 0]], 'size' => ['attachment' => [1, 1]]];
+    $long = ['f' => ['your-message' => str_repeat('é', SubmitHandler::MAX_VALUE_LENGTH + 1), 'interests' => array_fill(0, 201, 'Code')] + $fields];
+    $result = $handler->handle(SubmitInput::fromPost(post($signer, $long), '203.0.113.9', NOW, false, $twoFiles));
+
+    expect($result->status)->toBe('invalid')
+        ->and($result->errors)->toEqual([
+            'your-message' => 'This text is too long (at most 65535 characters).',
+            'interests' => 'Choose at most 200 options.',
+            'attachment' => 'Choose one file.',
+        ])
+        ->and($source->submitted)->toBeNull();
+
+    // A replay from the static export's queue has no visitor left to correct it.
+    $handler->handle(SubmitInput::fromPost(post($signer, $long), '10.0.0.1', NOW, true, $twoFiles));
+    expect(mb_strlen($source->submitted['your-message']))->toBe(SubmitHandler::MAX_VALUE_LENGTH);
+});
+
 it('answers a plugin failure generically and logs no message text', function () {
     [$handler, $source, $signer, $log] = handlerFixture();
     $source->throw = new RuntimeException('Duplicate entry ada@example.com for key email', 1062);

@@ -95,6 +95,13 @@ final class SubmitHandler
         try {
             $adapter = $this->registry->get($binding->provider);
             $schema = $adapter->getSchema($binding->formId);
+            // Nobody can correct a replay: there, a shortened submission beats none.
+            $tooMuch = $input->replay ? [] : self::tooMuch($schema->fields, $input->fields, $input->files);
+            if ($tooMuch !== []) {
+                ($this->log)('info', $context + ['event' => 'bfforms.submit.too_much', 'fields' => count($tooMuch)]);
+
+                return SubmitResult::invalid('Some fields are not valid. Please check them and send again.', $tooMuch);
+            }
             $values = self::values($schema->fields, $input->fields);
             $tokens = array_filter(
                 array_intersect_key($input->post, array_flip($adapter->tokenFields())),
@@ -157,6 +164,38 @@ final class SubmitHandler
         }
 
         return strlen($packed) === 16 ? inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64' : (string) inet_ntop($packed);
+    }
+
+    /**
+     * What values() and files() would cut off, told to the visitor instead of sent without it.
+     *
+     * @param list<Field> $fields
+     * @param array<mixed> $posted
+     * @param array<string, list<UploadedFile>> $files
+     * @return array<string, string> field id => message
+     */
+    public static function tooMuch(array $fields, array $posted, array $files): array
+    {
+        $errors = [];
+        foreach ($fields as $field) {
+            if (!$field->isSupported()) {
+                continue;
+            }
+            $raw = $posted[$field->id] ?? null;
+            $texts = array_filter(is_array($raw) ? $raw : [$raw], is_string(...));
+            $maxFiles = $field->multiple ? self::MAX_FILES : 1;
+            if ($field->type === 'file') {
+                if (count($files[$field->id] ?? []) > $maxFiles) {
+                    $errors[$field->id] = $maxFiles === 1 ? 'Choose one file.' : sprintf('Choose at most %d files.', $maxFiles);
+                }
+            } elseif (count($texts) > self::MAX_CHOICES) {
+                $errors[$field->id] = sprintf('Choose at most %d options.', self::MAX_CHOICES);
+            } elseif (array_filter($texts, static fn(string $t): bool => mb_strlen($t) > self::MAX_VALUE_LENGTH) !== []) {
+                $errors[$field->id] = sprintf('This text is too long (at most %d characters).', self::MAX_VALUE_LENGTH);
+            }
+        }
+
+        return $errors;
     }
 
     /**

@@ -176,6 +176,7 @@ final class WpWpformsSource implements WpformsSource
             $list = [];
             foreach ($files as $file) {
                 if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+                    $errors[$fieldId] = 'File(s) not uploaded. Remove and re-attach file(s).';
                     continue;
                 }
                 $name = sanitize_file_name($file['name']);

@@ -20,6 +20,25 @@ final class UploadedFile
     ) {}
 
     /**
+     * What to tell the visitor when the server refused one of these files ('' when all arrived).
+     * For the uploads whose form plugin does not say it itself.
+     *
+     * @param list<self> $files
+     */
+    public static function problem(array $files): string
+    {
+        foreach ($files as $file) {
+            if ($file->error !== UPLOAD_ERR_OK) {
+                return in_array($file->error, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                    ? 'This file is too large.'
+                    : 'This file could not be uploaded. Please try again.';
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * The `$_FILES[key]` entry PHP itself would have built for this file.
      *
      * @return array{name: string, type: string, tmp_name: string, error: int, size: int}

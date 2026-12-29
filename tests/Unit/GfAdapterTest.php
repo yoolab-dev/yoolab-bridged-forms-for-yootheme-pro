@@ -234,3 +234,14 @@ it('prints a nonce for logged-in visitors and refuses a submission without it', 
     (new GfAdapter($guest))->submit('1', ['1' => 'Ada'], []);
     expect($member->submitted)->not->toBeNull()->and($guest->submitted)->not->toBeNull();
 });
+
+it('names the field when the server refused one of several files', function () {
+    $source = gfsource(['1' => ['title' => 'Docs', 'fields' => [['id' => 3, 'type' => 'fileupload', 'label' => 'Docs', 'multipleFiles' => true]]]]);
+    $result = (new GfAdapter($source))->submit('1', [], [], ['3' => [
+        new UploadedFile('a.png', 'image/png', '/tmp/phpA', 0, 4),
+        new UploadedFile('big.png', '', '', UPLOAD_ERR_INI_SIZE, 0),
+    ]]);
+
+    expect($result->status)->toBe('invalid')
+        ->and($result->errors)->toBe(['3' => 'This file is too large.']);
+});
