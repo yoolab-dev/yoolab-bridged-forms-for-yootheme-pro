@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\Builder;
 
+use Bfforms\Value;
+
 /**
  * Builder-first forms (PoC): the form is a builder layout (a fragment container, like the
  * Popup element) whose field elements sit anywhere in its rows and columns. The bound form
@@ -88,12 +90,14 @@ final class Canvas
      * D1): no form id, and fields with no plugin id or snapshot, so the next sync creates them
      * all there. The builder's values are kept; the old plugin form is left as it is.
      *
-     * @param list<array{node: \stdClass, page: int}> $fields
+     * @param list<array{node: object{props: array<string, mixed>}&\stdClass, page: int}> $fields
      */
     public static function unbind(\stdClass $canvas, array $fields): void
     {
-        $canvas->props['form_id'] = '';
-        unset($canvas->props['sync_unplaced'], $canvas->props['sync_overwritten'], $canvas->props['sync_notices']);
+        $props = Value::map($canvas->props ?? []);
+        $props['form_id'] = '';
+        unset($props['sync_unplaced'], $props['sync_overwritten'], $props['sync_notices']);
+        $canvas->props = $props;
         foreach ($fields as ['node' => $node]) {
             if (($node->type ?? '') === self::INPUT) {
                 unset($node->props['field_id'], $node->props[self::SNAPSHOT]);
@@ -161,6 +165,18 @@ final class Canvas
     }
 
     /**
+     * The settings of the first Form canvas in a stored layout.
+     *
+     * @return array<string, mixed>
+     */
+    public static function settings(mixed $layout): array
+    {
+        $canvas = is_object($layout) ? self::find($layout) : null;
+
+        return Value::map($canvas === null ? [] : ($canvas->props ?? []));
+    }
+
+    /**
      * Definition ids placed by the Saved form elements of a layout, in document order.
      *
      * @return list<string>
@@ -169,7 +185,7 @@ final class Canvas
     {
         $out = [];
         if (($node->type ?? '') === self::REF) {
-            $id = (string) (((array) ($node->props ?? []))['definition'] ?? '');
+            $id = Value::text(((array) ($node->props ?? []))['definition'] ?? '');
             if ($id !== '') {
                 $out[] = $id;
             }
@@ -191,9 +207,9 @@ final class Canvas
     public static function autoName(\stdClass $node): void
     {
         $props = (array) ($node->props ?? []);
-        $label = trim((string) ($props['label'] ?? ''));
-        $name = (string) ($node->name ?? '');
-        $auto = (string) ($props['_bf_autoname'] ?? '');
+        $label = trim(Value::text($props['label'] ?? ''));
+        $name = Value::text($node->name ?? '');
+        $auto = Value::text($props['_bf_autoname'] ?? '');
         if ($label === '' || ($name !== '' && $name !== $auto)) {
             return;
         }
@@ -212,7 +228,7 @@ final class Canvas
      * the new page, several breaks in one row count once, and a break in the first row is ignored. bfforms-steps.js splits the steps
      * by the same rule, so the browser never hides a field the plugin expects on another page.
      *
-     * @return list<array{node: \stdClass, page: int}>
+     * @return list<array{node: object{props: array<string, mixed>}&\stdClass, page: int}>
      */
     public static function fields(object $canvas): array
     {
@@ -225,6 +241,7 @@ final class Canvas
                 }
                 $type = $child->type ?? '';
                 if ($type === self::INPUT || $type === self::NATIVE) {
+                    self::readProps($child);
                     $out[] = ['node' => $child, 'page' => $page];
                 } elseif ($type !== self::TYPE && $type !== self::BREAK) {
                     $walk($child);
@@ -245,6 +262,16 @@ final class Canvas
         }
 
         return $out;
+    }
+
+    /**
+     * A stored layout decodes settings as an object, YOOtheme hands them over as an array: always an array here.
+     *
+     * @phpstan-assert object{props: array<string, mixed>}&\stdClass $node
+     */
+    private static function readProps(\stdClass $node): void
+    {
+        $node->props = Value::map($node->props ?? []);
     }
 
     /** Whether a node is or holds a page break (a nested Form's breaks are its own). */
@@ -327,7 +354,7 @@ final class Canvas
         }
         $snap = json_decode($raw, true);
 
-        return is_array($snap) ? $snap : null;
+        return is_array($snap) ? Value::map($snap) : null;
     }
 
     /** @param array<string, mixed> $values */

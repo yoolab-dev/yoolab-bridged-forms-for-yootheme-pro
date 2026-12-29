@@ -14,14 +14,14 @@ class PlgSystemBfformsInstallerScript
 {
     public function preflight(string $type, InstallerAdapter $adapter): bool
     {
-        // The plugin's code targets PHP 8.3 and would break every request on older PHP with a
+        // The plugin's code targets PHP 8.4 and would break every request on older PHP with a
         // parse error.
         if ($type === 'uninstall') {
             return true;
         }
 
         $problem = match (true) {
-            PHP_VERSION_ID < 80300 => 'needs PHP 8.3 or newer (this site runs ' . PHP_VERSION . ')',
+            PHP_VERSION_ID < 80400 => 'needs PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')',
             version_compare(JVERSION, '5.4', '<') => 'needs Joomla 5.4 or newer (this site runs ' . JVERSION . ')',
             default => '',
         };

@@ -33,7 +33,7 @@ interface FormWriter
      * user lacks the plugin's own permission, or when the form belongs to another layout ($owner
      * is the canvas' form key, recorded in the plugin form on creation or import).
      *
-     * @param list<array{node: \stdClass, page: int}> $fields
+     * @param list<array{node: object{props: array<string, mixed>}&\stdClass, page: int}> $fields
      * @return array{id: string, unplaced: list<array{id: string, label: string, required: bool, kind: string, core: array<string, mixed>, type: string}>, overwritten: list<array{field: string, option: string, plugin: string, builder: string}>, notices: list<string>}
      *         form id; plugin fields with no element (kind '' = not modelled by the builder); options both sides changed, where the builder won; other warnings for the editor
      */

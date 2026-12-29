@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Wpforms;
 
+use Bfforms\Value;
 use Bfforms\Adapter\AdapterInterface;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\FormRef;
@@ -206,7 +207,7 @@ final class WpformsAdapter implements AdapterInterface
      */
     private function captcha(array $form): ?array
     {
-        if ((string) ($form['settings']['recaptcha'] ?? '') !== '1') {
+        if (Value::text($form['settings']['recaptcha'] ?? '') !== '1') {
             return null;
         }
         $captcha = $this->source->captcha();
@@ -454,7 +455,7 @@ final class WpformsAdapter implements AdapterInterface
      */
     private static function rawChoices(array $wf): array
     {
-        return is_array($wf['choices'] ?? null) ? array_filter($wf['choices'], 'is_array') : [];
+        return Value::maps($wf['choices'] ?? []);
     }
 
     /** WPForms messages and confirmations are HTML: the bridge shows text. */

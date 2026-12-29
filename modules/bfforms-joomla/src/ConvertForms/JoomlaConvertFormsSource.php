@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\Value;
 use Bfforms\Log;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
@@ -47,7 +48,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
             ->order($db->quoteName('id'));
         $out = [];
         foreach ((array) $db->setQuery($query)->loadAssocList() as $row) {
-            $out[] = ['id' => (string) $row['id'], 'title' => (string) $row['name']];
+            $out[] = ['id' => Value::text($row['id']), 'title' => Value::text($row['name'])];
         }
 
         return $out;
@@ -66,14 +67,14 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         foreach ($form['fields'] as $key => $field) {
             if (is_array($field)) {
                 // Form::load() keys fields by name, falling back to the stored key.
-                $fields[] = $field + ['name' => is_string($key) && !str_starts_with($key, 'fields') ? $key : ''];
+                $fields[] = Value::map($field) + ['name' => is_string($key) && !str_starts_with($key, 'fields') ? $key : ''];
             }
         }
 
         return [
-            'title' => (string) ($form['name'] ?? ''),
+            'title' => Value::text($form['name'] ?? ''),
             'fields' => $fields,
-            'params' => is_array($form['params'] ?? null) ? $form['params'] : [],
+            'params' => Value::map($form['params'] ?? []),
         ];
     }
 
@@ -131,7 +132,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
             // Convert Forms reports a field's validation error as a plain \Exception, meant for the
             // visitor. Anything else (a database or runtime subclass, or a failed save, whose text
             // comes from the database layer) stays in the log: class and code, never the text.
-            $saveError = is_object($model) && method_exists($model, 'getError') ? (string) $model->getError() : '';
+            $saveError = is_object($model) && method_exists($model, 'getError') ? Value::text($model->getError()) : '';
             if (self::forVisitor($e, $saveError)) {
                 return ['ok' => false, 'error' => $e->getMessage(), 'thrownBy' => ''];
             }
@@ -147,7 +148,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         if (($settings['onsuccess'] ?? '') === 'msg' && is_string($settings['successmsg'] ?? null)) {
             $message = $settings['successmsg'];
             \ConvertForms\Helper::parseIfShortcode($message, $submission);
-            $message = (string) \ConvertForms\SmartTags::replace($message, $submission);
+            $message = Value::text(\ConvertForms\SmartTags::replace($message, $submission));
         }
 
         return ['ok' => true, 'message' => $message];

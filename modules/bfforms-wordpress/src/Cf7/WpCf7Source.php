@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Cf7;
 
+use Bfforms\Value;
+
 /**
  * Reads Contact Form 7 through its public PHP classes (CF7 ≥ 5.8; read against 6.2.6).
  * Every call is guarded, so a missing or deactivated CF7 never breaks the builder.
@@ -80,7 +82,7 @@ final class WpCf7Source implements Cf7Source
         // The hidden inputs CF7's own form carries (WPCF7_ContactForm::form_hidden_fields()).
         $post += [
             '_wpcf7' => (string) $form->id(),
-            '_wpcf7_version' => \defined('WPCF7_VERSION') ? (string) \constant('WPCF7_VERSION') : '',
+            '_wpcf7_version' => \defined('WPCF7_VERSION') ? Value::text(\constant('WPCF7_VERSION')) : '',
             '_wpcf7_locale' => (string) $form->locale(),
             '_wpcf7_unit_tag' => 'wpcf7-f' . $form->id() . '-o1',
             '_wpcf7_container_post' => '0',

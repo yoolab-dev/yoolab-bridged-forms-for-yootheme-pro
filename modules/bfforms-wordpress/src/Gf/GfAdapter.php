@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Gf;
 
+use Bfforms\Value;
 use Bfforms\Adapter\AdapterInterface;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\FormRef;
@@ -449,7 +450,7 @@ final class GfAdapter implements AdapterInterface
      */
     private static function subInputs(array $gf): array
     {
-        return is_array($gf['inputs'] ?? null) ? array_values(array_filter($gf['inputs'], 'is_array')) : [];
+        return array_values(Value::maps($gf['inputs'] ?? []));
     }
 
     /** GF messages and confirmations are HTML: the bridge shows text. */

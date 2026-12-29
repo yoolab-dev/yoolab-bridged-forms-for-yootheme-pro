@@ -5,12 +5,15 @@
 // the browser's own validation; the plugin still validates every page on the final submit, and
 // the step holding its first error is shown again.
 
+/** @param {HTMLFormElement} form */
 function setup(form) {
     const box = form.querySelector('[data-bfforms-steps]');
     if (!box) return;
 
+    /** @type {HTMLElement[][]} */
     const steps = [[]];
-    for (const row of box.children) {
+    for (const row of /** @type {HTMLCollectionOf<HTMLElement>} */ (box.children)) {
+        /** @type {NodeListOf<HTMLElement>} */
         const breaks = row.querySelectorAll('[data-bfforms-break]');
         breaks.forEach((el) => { el.hidden = true; });
         // A break in the first row has no step before it.
@@ -19,11 +22,16 @@ function setup(form) {
     }
     if (steps.length < 2) return;
 
+    /** @type {HTMLElement | null} */
     const back = form.querySelector('[data-bfforms-back]');
+    /** @type {HTMLElement | null} */
     const next = form.querySelector('[data-bfforms-next]');
+    /** @type {HTMLElement | null} */
     const send = form.querySelector('[data-bfforms-submit]');
+    if (!back || !next || !send) return;
     let current = 0;
 
+    /** @param {number} i */
     const show = (i) => {
         current = Math.max(0, Math.min(i, steps.length - 1));
         steps.forEach((rows, n) => rows.forEach((row) => { row.hidden = n !== current; }));
@@ -35,7 +43,7 @@ function setup(form) {
 
     const valid = () => {
         for (const row of steps[current]) {
-            for (const control of row.querySelectorAll('input, select, textarea')) {
+            for (const control of /** @type {NodeListOf<HTMLInputElement>} */ (row.querySelectorAll('input, select, textarea'))) {
                 if (!control.checkValidity()) {
                     control.reportValidity();
                     return false;
@@ -60,7 +68,7 @@ function setup(form) {
     // The plugin refused the submission (bfforms.js emits this after showing the field errors):
     // show the step of the first one. Only on answers, so an old error never pulls back on Next.
     form.addEventListener('bfforms:failed', () => {
-        const error = [...form.querySelectorAll('[data-bfforms-error]')].find((e) => !e.hidden && e.textContent.trim() !== '');
+        const error = [.../** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('[data-bfforms-error]'))].find((e) => !e.hidden && e.textContent.trim() !== '');
         if (!error) return;
         const step = steps.findIndex((rows) => rows.some((row) => row.contains(error)));
         if (step !== -1 && step !== current) show(step);
@@ -69,4 +77,4 @@ function setup(form) {
     show(0);
 }
 
-for (const form of document.querySelectorAll('form[data-bfforms-canvas]')) setup(form);
+for (const form of /** @type {NodeListOf<HTMLFormElement>} */ (document.querySelectorAll('form[data-bfforms-canvas]'))) setup(form);

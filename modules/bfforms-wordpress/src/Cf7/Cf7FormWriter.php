@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Cf7;
 
+use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
@@ -164,36 +165,36 @@ final class Cf7FormWriter implements FormWriter
             $props = $node->props;
             if (($node->type ?? '') === Canvas::NATIVE) {
                 // Plugin field: the CF7 tag moves with its element, untouched otherwise.
-                $name = (string) ($props['field_id'] ?? '');
+                $name = Value::text($props['field_id'] ?? '');
                 if (!isset($existing[$name])) {
                     $node->props['sync_missing'] = true;
                     continue;
                 }
                 $tag = $existing[$name];
                 unset($existing[$name]);
-                $label = $tag['label'] ?? (string) ($props['label'] ?? '');
+                $label = $tag['label'] ?? Value::text($props['label'] ?? '');
                 $blocks[] = self::block($tag['base'], $label, $tag['raw']);
                 $node->props = ['label' => $label, 'field_required' => $tag['required'], 'plugin_type' => $tag['base']] + $node->props;
                 unset($node->props['sync_missing']);
                 continue;
             }
 
-            $kind = (string) ($props['field_kind'] ?? 'text');
+            $kind = Value::text($props['field_kind'] ?? 'text');
             if ($kind === 'name') {
                 $this->syncName($node, $existing, $taken, $blocks, $mail, $overwritten, $template);
                 continue;
             }
             $base = self::TYPES[$kind] ?? 'text';
-            $name = (string) ($props['field_id'] ?? '');
+            $name = Value::text($props['field_id'] ?? '');
             $old = $existing[$name] ?? null;
             $current = $old !== null && $old['base'] === $base ? $old : null;
             $merged = Canvas::merge($props, $current !== null ? self::core($current) : []);
             $values = $merged['values'];
             foreach ($merged['conflicts'] as $key => $pair) {
-                $overwritten[] = ['field' => (string) ($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
+                $overwritten[] = ['field' => Value::text($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
             }
             if ($old === null) {
-                $name = self::uniqueName((string) ($values['label'] ?? ''), $taken);
+                $name = self::uniqueName(Value::text($values['label'] ?? ''), $taken);
                 $taken[$name] = true;
                 $options = [];
             } else {
@@ -205,7 +206,7 @@ final class Cf7FormWriter implements FormWriter
                     : array_values(array_filter($old['options'], static fn(string $o): bool => str_starts_with($o, 'class:') || str_starts_with($o, 'id:')));
             }
             $tag = self::tag($base, $name, $options, $current['values'] ?? [], $values);
-            $label = (string) ($values['label'] ?? '');
+            $label = Value::text($values['label'] ?? '');
             $blocks[] = self::block($base, $label, $tag['raw']);
             $mail[] = ['name' => $name, 'label' => $label, 'base' => $base];
 
@@ -430,24 +431,24 @@ final class Cf7FormWriter implements FormWriter
             case 'select':
             case 'radio':
             case 'checkbox':
-                $quoted = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($values['field_choices_text'] ?? '')) ?: []), static fn(string $l): bool => $l !== ''));
-                $prompt = trim((string) ($values['field_placeholder'] ?? ''));
+                $quoted = array_values(array_filter(array_map('trim', preg_split('/\R/', Value::text($values['field_choices_text'] ?? '')) ?: []), static fn(string $l): bool => $l !== ''));
+                $prompt = trim(Value::text($values['field_placeholder'] ?? ''));
                 if ($base === 'select' && $prompt !== '') {
                     $options[] = 'first_as_label';
                     array_unshift($quoted, $prompt);
                 }
                 break;
             case 'hidden':
-                $quoted = [(string) ($values['field_default'] ?? '')];
+                $quoted = [Value::text($values['field_default'] ?? '')];
                 break;
             case 'acceptance':
                 if (!$required) {
                     $options[] = 'optional';
                 }
-                $content = self::text((string) ($values['label'] ?? ''));
+                $content = self::text(Value::text($values['label'] ?? ''));
                 break;
             case 'file':
-                $types = array_filter(array_map(static fn(string $e): string => ltrim(strtolower(trim($e)), '.'), explode(',', (string) ($values['field_accept_text'] ?? ''))));
+                $types = array_filter(array_map(static fn(string $e): string => ltrim(strtolower(trim($e)), '.'), explode(',', Value::text($values['field_accept_text'] ?? ''))));
                 if ($types !== []) {
                     $options[] = 'filetypes:' . implode('|', array_unique($types));
                 }
@@ -458,7 +459,7 @@ final class Cf7FormWriter implements FormWriter
                 }
                 break;
             default:
-                $placeholder = trim((string) ($values['field_placeholder'] ?? ''));
+                $placeholder = trim(Value::text($values['field_placeholder'] ?? ''));
                 if ($placeholder !== '') {
                     $options[] = 'placeholder';
                     $quoted = [$placeholder];
@@ -553,6 +554,7 @@ final class Cf7FormWriter implements FormWriter
     /**
      * Writes a Name element as two text tags in a fieldset (`{id}-first`, `{id}-last`).
      *
+     * @param object{props: array<string, mixed>}&\stdClass $node
      * @param array<string, Tag> $existing tags by name, consumed
      * @param array<string, true> $taken
      * @param list<string> $blocks
@@ -562,21 +564,21 @@ final class Cf7FormWriter implements FormWriter
     private function syncName(\stdClass $node, array &$existing, array &$taken, array &$blocks, array &$mail, array &$overwritten, string $template): void
     {
         $props = $node->props;
-        $name = (string) ($props['field_id'] ?? '');
+        $name = Value::text($props['field_id'] ?? '');
         $pair = $name !== '' ? self::namePair(array_values($existing), $name) : null;
         $merged = Canvas::merge($props, $pair !== null ? self::nameCore($pair, self::legendOf($template, $pair[0])) : []);
         $values = $merged['values'];
         foreach ($merged['conflicts'] as $key => $c) {
-            $overwritten[] = ['field' => (string) ($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($c['plugin']), 'builder' => self::show($c['builder'])];
+            $overwritten[] = ['field' => Value::text($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($c['plugin']), 'builder' => self::show($c['builder'])];
         }
         if ($pair === null) {
-            $name = self::uniqueName((string) ($values['label'] ?? ''), $taken, true);
+            $name = self::uniqueName(Value::text($values['label'] ?? ''), $taken, true);
             $options = [['autocomplete:given-name'], ['autocomplete:family-name']];
         } else {
             $options = [$pair[0]['options'], $pair[1]['options']];
         }
         $taken[$name] = true;
-        $label = (string) ($values['label'] ?? '');
+        $label = Value::text($values['label'] ?? '');
         $required = ['field_required' => !empty($values['field_required'])];
         $parts = [];
         foreach (self::NAME_PARTS as $i => $suffix) {

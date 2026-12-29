@@ -4,10 +4,20 @@
 // field stays visible and the plugin decides on submit. A hidden field's inputs are disabled, so
 // the browser neither validates nor sends them; the plugin re-checks the same rules on submit.
 
+/** @typedef {{ action: string, match: string, rules: { field: string, op: string, value: string }[] }} Logic */
+
+/** @param {unknown} v */
 const lower = (v) => String(v ?? '').toLowerCase();
+/** @param {unknown} v */
 const number = (v) => (String(v).trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 
-/** One GF operator on one value (GF compares strings case-insensitively, numbers as numbers). */
+/**
+ * One GF operator on one value (GF compares strings case-insensitively, numbers as numbers).
+ *
+ * @param {string} op
+ * @param {unknown} actual
+ * @param {unknown} expected
+ */
 export function matches(op, actual, expected) {
     const a = lower(actual);
     const e = lower(expected);
@@ -32,6 +42,9 @@ export function matches(op, actual, expected) {
  * Whether a field with this rule is visible. valuesOf(fieldId) gives the source field's values
  * (several for checkboxes; [] when empty) or null when the page does not render it: then the
  * rule cannot be evaluated and the field stays visible.
+ *
+ * @param {Logic} logic
+ * @param {(field: string) => string[] | null} valuesOf
  */
 export function evaluate(logic, valuesOf) {
     const results = [];
@@ -48,26 +61,35 @@ export function evaluate(logic, valuesOf) {
     return logic.action === 'hide' ? !met : met;
 }
 
+/** @param {HTMLFormElement} form */
 function setup(form) {
-    const fields = [...form.querySelectorAll('[data-bfforms-logic]')].map((el) => {
+    /** @type {{ el: HTMLElement, logic: Logic }[]} */
+    const fields = [];
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('[data-bfforms-logic]'))) {
         try {
-            return { el, logic: JSON.parse(el.dataset.bfformsLogic) };
+            fields.push({ el, logic: JSON.parse(el.dataset.bfformsLogic ?? '') });
         } catch {
-            return null;
+            // A rule the browser cannot read: the field stays visible, the plugin decides.
         }
-    }).filter(Boolean);
+    }
     if (!fields.length) return;
 
+    /**
+     * @param {string} id
+     * @returns {NodeListOf<HTMLInputElement>}
+     */
     const controls = (id) => {
+        /** @type {NodeListOf<HTMLInputElement>} */
         const exact = form.querySelectorAll(`[name="f[${id}]"], [name="f[${id}][]"]`);
         // A rule on one checkbox choice ("11.2") reads the whole checkbox field.
         return exact.length || !id.includes('.') ? exact : controls(id.split('.')[0]);
     };
+    /** @param {string} id */
     const valuesOf = (id) => {
         const list = [...controls(id)];
         if (!list.length) return null;
         // A field hidden by its own rule counts as empty (GF does the same).
-        if (list.every((c) => c.closest('[data-bfforms-logic]')?.hidden)) return [];
+        if (list.every((c) => /** @type {HTMLElement | null} */ (c.closest('[data-bfforms-logic]'))?.hidden)) return [];
         return list
             .filter((c) => !((c.type === 'checkbox' || c.type === 'radio') && !c.checked))
             .map((c) => c.value)
@@ -82,7 +104,7 @@ function setup(form) {
                 const visible = evaluate(logic, valuesOf);
                 if (el.hidden === !visible) continue;
                 el.hidden = !visible;
-                for (const c of el.querySelectorAll('input, select, textarea')) c.disabled = !visible;
+                for (const c of /** @type {NodeListOf<HTMLInputElement>} */ (el.querySelectorAll('input, select, textarea'))) c.disabled = !visible;
                 changed = true;
             }
             if (!changed) break;
@@ -95,5 +117,5 @@ function setup(form) {
 }
 
 if (typeof document !== 'undefined') {
-    for (const form of document.querySelectorAll('form[data-bfforms-canvas]')) setup(form);
+    for (const form of /** @type {NodeListOf<HTMLFormElement>} */ (document.querySelectorAll('form[data-bfforms-canvas]'))) setup(form);
 }

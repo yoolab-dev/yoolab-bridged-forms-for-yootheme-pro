@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\Value;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Table\Table;
@@ -46,9 +47,9 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
         if (!is_array($row)) {
             return null;
         }
-        $params = json_decode((string) $row['params'], true);
+        $params = json_decode(Value::text($row['params']), true);
 
-        return ['id' => (int) $row['id'], 'title' => (string) $row['name'], 'params' => is_array($params) ? $params : [], 'owner' => (string) $row['owner']];
+        return ['id' => Value::int($row['id']), 'title' => Value::text($row['name']), 'params' => Value::map($params), 'owner' => Value::text($row['owner'])];
     }
 
     public function all(): array
@@ -64,7 +65,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
             ->order($db->quoteName('name'));
 
         return array_map(
-            static fn(array $row): array => ['id' => (string) $row['id'], 'title' => (string) $row['name']],
+            static fn(array $row): array => ['id' => Value::text($row['id']), 'title' => Value::text($row['name'])],
             (array) $db->setQuery($query)->loadAssocList(),
         );
     }
@@ -86,11 +87,11 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
             $data['state'] = 1;
         }
         if (!$model->save($data)) {
-            $error = method_exists($model, 'getError') ? trim(strip_tags((string) $model->getError())) : '';
+            $error = method_exists($model, 'getError') ? trim(strip_tags(Value::text($model->getError()))) : '';
             throw new \RuntimeException('bfforms: Convert Forms refused the form' . ($error !== '' ? ': ' . $error : ''));
         }
 
-        return $formId !== 0 ? $formId : (int) $model->getState('form.id');
+        return $formId !== 0 ? $formId : Value::int($model->getState('form.id'));
     }
 
     public function claim(int $formId, string $owner): void

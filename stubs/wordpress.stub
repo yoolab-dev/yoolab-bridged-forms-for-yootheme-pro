@@ -54,9 +54,11 @@ function wp_json_encode(mixed $value, int $flags = 0, int $depth = 512): string|
 
 class WP_Error
 {
+    public function __construct(string|int $code = '', string $message = '', mixed $data = '') {}
     public function get_error_message(string|int $code = ''): string {}
 }
 
+const ABSPATH = '/';
 const WP_PLUGIN_DIR = '';
 function is_multisite(): bool {}
 function get_site_option(string $option, mixed $default_value = false): mixed {}
@@ -133,3 +135,17 @@ class wpdb
 function wp_using_ext_object_cache(?bool $using = null): bool {}
 function wp_cache_add(int|string $key, mixed $data, string $group = '', int $expire = 0): bool {}
 function wp_cache_incr(int|string $key, int $offset = 1, string $group = ''): int|false {}
+
+// The update notice (Updates.php).
+function plugin_basename(string $file): string {}
+/**
+ * @param array<string, mixed> $args
+ * @return array<string, mixed>|WP_Error
+ */
+function wp_safe_remote_get(string $url, array $args = []): array|WP_Error {}
+/** @param array<string, mixed>|WP_Error $response */
+function wp_remote_retrieve_response_code(array|WP_Error $response): int|string {}
+/** @param array<string, mixed>|WP_Error $response */
+function wp_remote_retrieve_body(array|WP_Error $response): string {}
+function get_site_transient(string $transient): mixed {}
+function download_url(string $url, int $timeout = 300, bool $signature_verification = false): string|WP_Error {}

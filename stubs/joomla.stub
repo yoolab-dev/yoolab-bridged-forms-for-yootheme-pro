@@ -3,6 +3,7 @@
 
 namespace {
     const JPATH_ADMINISTRATOR = '';
+    const JVERSION = '6.2.2';
 }
 
 namespace Joomla\DI {
@@ -14,6 +15,70 @@ namespace Joomla\DI {
          * @return ($id is class-string<T> ? T : mixed)
          */
         public function get(string $id): mixed;
+    }
+
+    interface ServiceProviderInterface
+    {
+        public function register(Container $container): void;
+    }
+
+    class Container implements ContainerInterface
+    {
+        public function set(string $key, mixed $value, bool $shared = false, bool $protected = false): static {}
+
+        /**
+         * @template T of object
+         * @param class-string<T>|string $id
+         * @return ($id is class-string<T> ? T : mixed)
+         */
+        public function get(string $id): mixed {}
+    }
+}
+
+namespace Joomla\Event {
+    interface SubscriberInterface
+    {
+        /** @return array<string, string|array{0: string, 1: int}> */
+        public static function getSubscribedEvents(): array;
+    }
+
+    final class Priority
+    {
+        public const LOW = -100;
+    }
+
+    interface DispatcherInterface {}
+}
+
+namespace Joomla\CMS\Installer {
+    class InstallerAdapter {}
+}
+
+namespace Joomla\CMS\Extension {
+    interface PluginInterface {}
+}
+
+namespace Joomla\CMS\Plugin {
+    abstract class CMSPlugin
+    {
+        /** @param array<mixed> $config */
+        public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
+
+        public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
+    }
+
+    class PluginHelper
+    {
+        public static function getPlugin(string $type, ?string $plugin = null): mixed {}
+
+        public static function isEnabled(string $type, ?string $plugin = null): bool {}
+    }
+}
+
+namespace Joomla\CMS\Event\Plugin {
+    class AjaxEvent
+    {
+        public function addResult(mixed $data): void {}
     }
 }
 

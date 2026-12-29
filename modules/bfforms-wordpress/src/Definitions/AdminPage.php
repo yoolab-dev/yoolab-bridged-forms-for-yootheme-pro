@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Definitions;
 
+use Bfforms\Value;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Log;
 
@@ -37,8 +38,8 @@ final class AdminPage
                 wp_die(esc_html__('Sorry, you are not allowed to import forms.', 'yoolab-bridged-forms-for-yootheme-pro'), 403);
             }
             // importUrl() encodes it once (add_query_arg does not) and PHP decodes $_GET once.
-            $return = wp_validate_redirect(wp_unslash((string) ($_GET['bfforms_return'] ?? '')), '');
-            $this->import(sanitize_text_field(wp_unslash((string) $_GET['bfforms_import'])), $return);
+            $return = wp_validate_redirect(Value::text(wp_unslash($_GET['bfforms_return'] ?? '')), '');
+            $this->import(sanitize_text_field(Value::text(wp_unslash($_GET['bfforms_import']))), $return);
 
             return;
         }
@@ -51,13 +52,13 @@ final class AdminPage
             wp_die(esc_html__('Sorry, you are not allowed to create forms.', 'yoolab-bridged-forms-for-yootheme-pro'), 403);
         }
         if ($import) {
-            $this->import(sanitize_text_field(wp_unslash((string) $_POST['bfforms_import'])));
+            $this->import(sanitize_text_field(Value::text(wp_unslash($_POST['bfforms_import']))));
 
             return;
         }
-        $title = sanitize_text_field(wp_unslash((string) ($_POST['bfforms_title'] ?? '')));
+        $title = sanitize_text_field(Value::text(wp_unslash($_POST['bfforms_title'] ?? '')));
         // Only a registered plugin; anything else leaves the choice to the first save (automatic).
-        $provider = sanitize_key(wp_unslash((string) ($_POST['bfforms_provider'] ?? '')));
+        $provider = sanitize_key(Value::text(wp_unslash($_POST['bfforms_provider'] ?? '')));
         $provider = $this->writers->has($provider) ? $provider : '';
         $id = $this->store->create($title !== '' ? $title : __('Untitled form', 'yoolab-bridged-forms-for-yootheme-pro'), $provider);
         Log::write('info', ['event' => 'bfforms.definition.created', 'definition' => $id, 'provider' => $provider]);

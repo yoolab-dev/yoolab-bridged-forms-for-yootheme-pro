@@ -9,17 +9,31 @@
 
 const TIP_CLASSES = ['uk-text-danger', 'uk-text-small', 'uk-display-block', 'uk-margin-small-top'];
 
+/**
+ * The form plugin's class names and events (EmbedHints on the server).
+ *
+ * @typedef {{ ok: string[], fail: string[], tip?: string, response?: string, sentEvent?: string, failEvents?: string[] }} Hints
+ */
+
+/** @param {HTMLElement} root */
 function bind(root) {
+    /** @type {Hints} */
     let hints;
     try {
-        hints = JSON.parse(root.dataset.bfformsEmbed);
+        hints = JSON.parse(root.dataset.bfformsEmbed ?? '');
     } catch {
         return;
     }
+    /** @type {HTMLElement | null} */
     const status = root.querySelector(':scope > .el-status');
-    const cls = (name) => (name ? `.${CSS.escape(name)}` : null);
+    /** @param {string} name */
+    const cls = (name) => `.${CSS.escape(name)}`;
     const key = root.dataset.bfformsKey;
     const stateless = !hints.ok.length && !hints.fail.length;
+    /**
+     * @param {string} name
+     * @param {Record<string, unknown>} detail
+     */
     const emit = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key, ...detail } }));
 
     const styleTips = () => {
@@ -31,6 +45,7 @@ function bind(root) {
     };
 
     // Only rebuild the mirror when the message or state actually changed.
+    /** @type {string | null} */
     let shown = null;
     const mirror = () => {
         const source = hints.response && root.querySelector(cls(hints.response));
@@ -38,6 +53,7 @@ function bind(root) {
         source.setAttribute('data-bfforms-response-hidden', '');
         const text = source.textContent.trim();
         // The state class sits on the form (CF7) or on a wrapper around it (Convert Forms).
+        /** @param {string} state */
         const has = (state) => root.contains(source.closest(cls(state)));
         // A plugin without form states (Gravity Forms) only renders its response on success,
         // in place of the form; failures stay on its own field tips and summary.
@@ -75,6 +91,10 @@ function bind(root) {
 
     // Capture phase: some plugins (Convert Forms) dispatch non-bubbling events on an inner node.
     // Only CustomEvents count, so an image's native `error` event is not mistaken for a failure.
+    /**
+     * @param {string} name
+     * @param {() => void} handler
+     */
     const on = (name, handler) =>
         root.addEventListener(name, (event) => event instanceof CustomEvent && handler(), true);
     if (hints.sentEvent) on(hints.sentEvent, () => emit('bfforms:sent', {}));
@@ -83,4 +103,4 @@ function bind(root) {
     }
 }
 
-for (const root of document.querySelectorAll('[data-bfforms-embed]')) bind(root);
+for (const root of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-bfforms-embed]'))) bind(root);

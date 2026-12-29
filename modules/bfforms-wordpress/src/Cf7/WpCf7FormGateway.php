@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Cf7;
 
+use Bfforms\Value;
+
 /**
  * Writes Contact Form 7 forms through wpcf7_save_contact_form(), the function CF7's own editor
  * and REST API use (sanitising and hooks included). Read against CF7 6.2.6.
@@ -18,7 +20,7 @@ final class WpCf7FormGateway implements Cf7FormGateway
             return null;
         }
 
-        return (string) \constant('WPCF7_VERSION');
+        return Value::text(\constant('WPCF7_VERSION'));
     }
 
     public function get(int $formId): ?array
@@ -34,8 +36,8 @@ final class WpCf7FormGateway implements Cf7FormGateway
         return [
             'id' => (int) $form->id(),
             'title' => (string) $form->title(),
-            'form' => (string) $form->prop('form'),
-            'owner' => (string) get_post_meta((int) $form->id(), self::OWNER, true),
+            'form' => Value::text($form->prop('form')),
+            'owner' => Value::text(get_post_meta((int) $form->id(), self::OWNER, true)),
             'mail' => self::mailText($form),
         ];
     }

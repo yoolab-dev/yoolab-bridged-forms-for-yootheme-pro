@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\Definitions;
 
+use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\DefinitionStore;
 use Bfforms\Builder\FormWriters;
@@ -103,9 +104,9 @@ final class JoomlaDefinitionStore implements DefinitionStore
                 ->from($db->quoteName($table))->where($column . $like)->where($db->quoteName($state) . ' <> -2');
             foreach ((array) $db->setQuery($query)->loadAssocList() as $row) {
                 // An article keeps its layout in a comment, a module stores it as it is.
-                $layout = preg_match('/\{.*\}/s', (string) $row['layout'], $m) ? json_decode($m[0]) : null;
+                $layout = preg_match('/\{.*\}/s', Value::text($row['layout']), $m) ? json_decode($m[0]) : null;
                 foreach (is_object($layout) ? array_unique(Canvas::references($layout)) : [] as $definition) {
-                    $out[$definition][] = ['title' => (string) $row['title'], 'url' => $url . $row['id']];
+                    $out[$definition][] = ['title' => Value::text($row['title']), 'url' => $url . Value::text($row['id'])];
                 }
             }
         }
@@ -147,7 +148,8 @@ final class JoomlaDefinitionStore implements DefinitionStore
     public static function moduleContent(string $page): string
     {
         $layout = preg_match('/<!--\s*(\{.*\})\s*-->/s', $page, $m) ? json_decode($m[1]) : null;
-        $rows = is_object($layout) ? ($layout->children[0]->children ?? []) : [];
+        $section = array_values(Value::maps(Value::map($layout)['children'] ?? []))[0] ?? [];
+        $rows = $section['children'] ?? [];
 
         return (string) json_encode(['type' => 'fragment', 'children' => $rows], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
@@ -155,10 +157,9 @@ final class JoomlaDefinitionStore implements DefinitionStore
     /** Plugin form ref of the Form canvas in a stored layout ('' when none). */
     public static function refOf(string $content): string
     {
-        $layout = json_decode($content);
-        $canvas = is_object($layout) ? Canvas::find($layout) : null;
-        $formId = (string) ($canvas->props->form_id ?? '');
-        $provider = (string) ($canvas->props->synced_provider ?? '');
+        $props = Canvas::settings(json_decode($content));
+        $formId = Value::text($props['form_id'] ?? '');
+        $provider = Value::text($props['synced_provider'] ?? '');
 
         return $formId !== '' && $provider !== '' ? FormWriters::ref($provider, $formId) : '';
     }
@@ -209,7 +210,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
                 ->order($db->quoteName('m.id') . ' DESC');
             $this->rows = [];
             foreach ((array) $db->setQuery($query)->loadAssocList() as $r) {
-                $this->rows[(string) $r['id']] = ['id' => (string) $r['id'], 'title' => (string) $r['title'], 'content' => (string) $r['content']];
+                $this->rows[Value::text($r['id'])] = ['id' => Value::text($r['id']), 'title' => Value::text($r['title']), 'content' => Value::text($r['content'])];
             }
         }
 
@@ -225,7 +226,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
             ->where($db->quoteName('params') . ' LIKE ' . $db->quote('%yootheme%'))
             ->order($db->quoteName('home') . ' DESC, ' . $db->quoteName('id')))->loadResult();
 
-        return $id !== null ? (int) $id : null;
+        return $id !== null ? Value::int($id) : null;
     }
 
     private static function customizer(int $style, string $site, string $section, string $return): string
