@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## 0.7.2 — unreleased
+## [0.7.2] - 2026-12-29
 
 ### Security
 
@@ -30,7 +30,8 @@ notice there yet. Forms, designs and settings are kept.
   refused for its size. The visitor now gets a message on that field, and nothing is sent until it is corrected.
 - **WordPress: forms designed in the builder show the form plugin's Turnstile** (Contact Form 7, WPForms). It was
   missing, so the form plugin refused every submission.
-- **Joomla: a Convert Forms field named `form_id`** can no longer replace the number of the form.
+- **Joomla: a Convert Forms field named `form_id`** can no longer replace the number of the form. In a form with such a
+  field, a visitor could send the entry to another form of the site.
 
 ## [0.7.1] - 2026-12-28
 
