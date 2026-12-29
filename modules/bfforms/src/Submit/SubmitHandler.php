@@ -56,7 +56,7 @@ final class SubmitHandler
     {
         $binding = $this->signer->verifyBinding($input->bindingToken);
         if ($binding === null) {
-            ($this->log)('warning', ['event' => 'bfforms.submit.bad_binding']);
+            $this->refused('warning', ['event' => 'bfforms.submit.bad_binding']);
 
             return SubmitResult::error('This form could not be verified. Reload the page and try again.');
         }
@@ -64,21 +64,21 @@ final class SubmitHandler
 
         // Honeypot: answer like a success so bots learn nothing; nothing reaches the plugin.
         if ($input->honeypot !== '') {
-            ($this->log)('info', $context + ['event' => 'bfforms.submit.honeypot']);
+            $this->refused('info', $context + ['event' => 'bfforms.submit.honeypot']);
 
             return SubmitResult::sent();
         }
 
         $renderedAt = $this->signer->verifyTime($input->timeToken, $binding);
         if ($renderedAt === null || $input->now - $renderedAt < self::MIN_FILL_SECONDS) {
-            ($this->log)('info', $context + ['event' => 'bfforms.submit.too_fast']);
+            $this->refused('info', $context + ['event' => 'bfforms.submit.too_fast']);
 
             return SubmitResult::error('The form was sent too quickly. Wait a moment and try again.');
         }
         // A stamp cannot be reused forever. Cached pages stay usable: bfforms.js fetches a fresh
         // stamp when the page is old. Static pages carry the export time (forwarded: exempt).
         if (!$input->forwarded && $input->now - $renderedAt > self::MAX_AGE_SECONDS) {
-            ($this->log)('info', $context + ['event' => 'bfforms.submit.expired']);
+            $this->refused('info', $context + ['event' => 'bfforms.submit.expired']);
 
             return SubmitResult::error('This page has expired. Reload it and try again.');
         }
@@ -87,7 +87,7 @@ final class SubmitHandler
         if ($input->replay) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
         } elseif (!$this->limiter->hit($bucket)) {
-            ($this->log)('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
+            $this->refused('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
 
             return SubmitResult::rateLimited('Too many submissions. Try again in a few minutes.');
         }
@@ -95,6 +95,13 @@ final class SubmitHandler
         try {
             $adapter = $this->registry->get($binding->provider);
             $schema = $adapter->getSchema($binding->formId);
+            // Nobody can correct a replay: there, a shortened submission beats none.
+            $tooMuch = $input->replay ? [] : self::tooMuch($schema->fields, $input->fields, $input->files);
+            if ($tooMuch !== []) {
+                ($this->log)('info', $context + ['event' => 'bfforms.submit.too_much', 'fields' => count($tooMuch)]);
+
+                return SubmitResult::invalid('Some fields are not valid. Please check them and send again.', $tooMuch);
+            }
             $values = self::values($schema->fields, $input->fields);
             $tokens = array_filter(
                 array_intersect_key($input->post, array_flip($adapter->tokenFields())),
@@ -132,6 +139,19 @@ final class SubmitHandler
     }
 
     /**
+     * Logs a refusal anyone can provoke at will: at most as often as the limiter lets one event of
+     * one form through, so a script cannot fill the disk.
+     *
+     * @param array<string, scalar> $context
+     */
+    private function refused(string $level, array $context): void
+    {
+        if ($this->limiter->hit(hash('sha256', 'log|' . implode('|', $context)))) {
+            ($this->log)($level, $context);
+        }
+    }
+
+    /**
      * The address a rate-limit bucket counts: IPv4 as is, IPv6 by its /64 network (one
      * subscriber usually holds a whole /64, so per-address buckets are free to rotate). An
      * IPv4-mapped IPv6 address counts as its IPv4 address, not as the shared `::/64`.
@@ -144,6 +164,38 @@ final class SubmitHandler
         }
 
         return strlen($packed) === 16 ? inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64' : (string) inet_ntop($packed);
+    }
+
+    /**
+     * What values() and files() would cut off, told to the visitor instead of sent without it.
+     *
+     * @param list<Field> $fields
+     * @param array<mixed> $posted
+     * @param array<string, list<UploadedFile>> $files
+     * @return array<string, string> field id => message
+     */
+    public static function tooMuch(array $fields, array $posted, array $files): array
+    {
+        $errors = [];
+        foreach ($fields as $field) {
+            if (!$field->isSupported()) {
+                continue;
+            }
+            $raw = $posted[$field->id] ?? null;
+            $texts = array_filter(is_array($raw) ? $raw : [$raw], is_string(...));
+            $maxFiles = $field->multiple ? self::MAX_FILES : 1;
+            if ($field->type === 'file') {
+                if (count($files[$field->id] ?? []) > $maxFiles) {
+                    $errors[$field->id] = $maxFiles === 1 ? 'Choose one file.' : sprintf('Choose at most %d files.', $maxFiles);
+                }
+            } elseif (count($texts) > self::MAX_CHOICES) {
+                $errors[$field->id] = sprintf('Choose at most %d options.', self::MAX_CHOICES);
+            } elseif (array_filter($texts, static fn(string $t): bool => mb_strlen($t) > self::MAX_VALUE_LENGTH) !== []) {
+                $errors[$field->id] = sprintf('This text is too long (at most %d characters).', self::MAX_VALUE_LENGTH);
+            }
+        }
+
+        return $errors;
     }
 
     /**

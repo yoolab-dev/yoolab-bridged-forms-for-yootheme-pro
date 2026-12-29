@@ -161,6 +161,11 @@ final class GfAdapter implements AdapterInterface
         }
         $uploads = [];
         foreach ($files as $id => $list) {
+            // GF refuses such a list as a whole, without saying which field.
+            $problem = isset($multi[(string) $id]) ? UploadedFile::problem($list) : '';
+            if ($problem !== '') {
+                return SubmitResult::invalid($this->source->invalidSummary(), [(string) $id => $problem]);
+            }
             if ($list !== []) {
                 $uploads['input_' . $id] = isset($multi[(string) $id]) ? UploadedFile::toPhpList($list) : $list[0]->toPhp();
             }

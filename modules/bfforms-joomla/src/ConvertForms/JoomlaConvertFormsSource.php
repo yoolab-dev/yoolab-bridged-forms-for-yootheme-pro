@@ -105,7 +105,8 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         }
 
         $data = [
-            'cf' => $cf + ['form_id' => $formId],
+            // First, so a field that happens to be named "form_id" cannot pick another form.
+            'cf' => ['form_id' => $formId] + $cf,
             // Honeypot v2 and time-to-submit read what Convert Forms' script adds after page load:
             // the honeypot's input name (sent empty) and the render time. The bridge's own
             // honeypot and minimum fill time already ran for this request.

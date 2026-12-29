@@ -69,6 +69,8 @@ final class WpformsAdapter implements AdapterInterface
         'first-middle-last' => ['first' => 'First', 'middle' => 'Middle', 'last' => 'Last'],
     ];
 
+    private const INVALID = 'Form has not been submitted, please see the errors below.';
+
     public function __construct(private readonly WpformsSource $source) {}
 
     public function id(): string
@@ -160,6 +162,11 @@ final class WpformsAdapter implements AdapterInterface
                 continue;
             }
             if (isset($modernIds[(string) $id])) {
+                // Its asynchronous uploader reports these; WPForms never sees them in a submission.
+                $problem = UploadedFile::problem($list);
+                if ($problem !== '') {
+                    return SubmitResult::invalid(self::INVALID, [(string) $id => $problem]);
+                }
                 $modern[$key] = array_map(static fn(UploadedFile $f): array => $f->toPhp(), $list);
             } else {
                 $uploads[$key] = $list[0]->toPhp();
@@ -173,7 +180,7 @@ final class WpformsAdapter implements AdapterInterface
         $header = self::text(self::str($errors, 'header') ?: self::str($errors, 'footer') ?: self::str($errors, 'footer_styled'));
 
         if ($fieldErrors !== []) {
-            return SubmitResult::invalid($header !== '' ? $header : 'Form has not been submitted, please see the errors below.', $fieldErrors);
+            return SubmitResult::invalid($header !== '' ? $header : self::INVALID, $fieldErrors);
         }
         if ($errors !== []) {
             // Form-level only: spam verdicts, captcha, security (nonce) — WPForms' own message.

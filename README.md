@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.7.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
+- **Status:** 0.7.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -93,10 +93,12 @@ reason, and works in Embed mode.
 | File uploads (CF7 `file` tag, Gravity Forms single and "multiple files" uploads, WPForms "classic" and "modern" uploads): rendered with UIkit's custom file control and the plugin's own `accept`, size limit and file count; the files reach the plugin the way its own markup delivers them (`$_FILES` entries for the call; for WPForms "modern", staged in its tmp folder as its asynchronous uploader leaves them), so its type/size/count rules, storage and mail attachments apply unchanged | Convert Forms uploads (Pro only); the plugins' own drag-and-drop uploaders are not reproduced (a native multiple file input is used); on a static export, files are forwarded live. When the origin is down they wait in a private EU R2 bucket and are deleted once delivered, or after 7 days |
 | Gravity Forms through `GFAPI::submit_form()`: its validation (including its rejected-email list), spam checks, entry, notifications and feeds; only GF's JavaScript-dependent checks are skipped, ours replace them. Name fields become one text field per visible input; dates are posted in the field's own format | Gravity Forms: multi-page, address, list, time, product fields, email confirmation, "Other" radio choice, date drop-downs → unsupported; conditional logic is not mirrored in the builder (GF still applies it on submit); GF captcha/Turnstile add-ons not passed through |
 | WPForms (Lite or Pro) through `WPForms_Process::process()`: its validation, spam filters (Akismet, keyword/country filters), entry, notifications. Only its JavaScript-bound checks are switched off, for the bridge's own call only: the admin-ajax-only rule for AJAX forms, the signed render time; a redirect confirmation becomes the element's message instead of `exit`. The legacy anti-spam token is generated server-side; the v3 honeypot passes because the bridge sends only the form's fields. Turnstile is passed through when WPForms uses it; the nonce is printed for logged-in visitors | WPForms: multi-page, address, email confirmation, "Other" choice, dynamic choices, date-time/time and date drop-downs → unsupported; conditional logic not mirrored in the builder; WPForms reCAPTCHA/hCaptcha not passed through |
-| Convert Forms (Joomla, Free or Pro) through its own `createConversion()`: validation, spam rules, save, notifications and tasks. Its honeypot and time-to-submit inputs are browser-side, so the bridge supplies them empty for its own call (ours replace them); its CSRF token is printed and checked when the component asks for it. Rate limit uses Joomla's cache | Convert Forms stops at the first invalid field, so only one error shows at a time; file upload, editor, password and captcha fields → unsupported |
+| Convert Forms (Joomla, Free or Pro) through its own `createConversion()`: validation, spam rules, save, notifications and tasks. Its honeypot and time-to-submit inputs are browser-side, so the bridge supplies them empty for its own call (ours replace them); its CSRF token is printed and checked when the component asks for it. The rate limit counts in a table of its own | Convert Forms stops at the first invalid field, so only one error shows at a time; file upload, editor, password and captcha fields → unsupported |
 | Embed mode: the plugin's own markup and script, with the theme's UIkit classes (inputs, button, tips) and its message mirrored into a `uk-alert`; option *Embed style → Plugin* keeps the plugin's look | |
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
+
+0.7.2 was tested with YOOtheme Pro 5.0.60 and PHP 8.4.29, on WordPress 7.2 + Gravity Forms 3.3.0 + Contact Form 7 6.2.7 + WPForms Pro 2.0.5.3, and on Joomla 6.2.2 and 5.4.12 + Convert Forms 5.2.7 Free: design, sync, submit, mail, add-on events, uploads and limits, attacks on the public routes, steps and embed mode in Chrome, Firefox and WebKit, load on the page and on submissions, and the upgrade from 0.7.1 (on Joomla through its updater). On Joomla 5.4.12 the design, submit and attack tests also ran with PHP 8.3. Newsletter Bridge 0.1.0 passed its own tests with it. Turnstile ran with Cloudflare's test keys, not a real one. Not run: WordPress on PHP 8.3 (unit tests only), static export, WPForms Lite, PostgreSQL, Convert Forms Pro.
 
 0.7.0 was tested with YOOtheme Pro 5.0.60, on WordPress 7.2 + Gravity Forms 3.2.2 + Contact Form 7 6.2.7 + WPForms Pro 2.0.5.3 and Lite 2.0.6 (design, sync, submit, the plugin's own mail, both add-on events, stored spam on Gravity Forms and WPForms Pro; clean install, uninstall and upgrade from 0.6.0), on Joomla 6.2.2 + Convert Forms 5.2.7 Free (the same design and event tests, upgrade in place, and the static export: forward, queue and replay, with the event fired once), and on Joomla 5.4.12 + PHP 8.3 (the same design and event tests, clean install, uninstall and upgrade from 0.6.0). Not run: spam that WPForms Lite stores through Akismet, PostgreSQL and Convert Forms Pro.
 
@@ -149,7 +151,7 @@ public function submitted(object $submission): void
 ```
 modules/bfforms/             CMS-neutral: schema, adapter contract, builder routes, elements, customizer JS
 modules/bfforms-wordpress/   WordPress adapters (Contact Form 7, Gravity Forms, WPForms)
-modules/bfforms-joomla/      Joomla adapter (Convert Forms) and cache-backed rate limit
+modules/bfforms-joomla/      Joomla adapter (Convert Forms) and the table-backed rate limit
 build/{wordpress,joomla}/    plugin entry files (from the YOOtheme Starter Plugin, MIT — see NOTICE)
 stubs/                       signatures of YOOtheme / Joomla / form plugin classes for PHPStan only
 ```
@@ -161,7 +163,7 @@ Requires PHP ≥ 8.3 and Composer.
 ```bash
 composer install
 composer check            # pint --test, phpstan (level 8), pest
-bin/build.sh all 0.7.1    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.7.1.zip, the Joomla update feed, SHA256SUMS
+bin/build.sh all 0.7.2    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.7.2.zip, the Joomla update feed, SHA256SUMS
 ```
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header

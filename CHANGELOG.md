@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.2] - 2026-12-29
+
+### Security
+
+These three flaws are in 0.7.1 and older. They let anyone who can open a page with a form disturb the site.
+They do not give access to the site, to its data or to submitted forms. **What to do: update.** On Joomla,
+use *System → Update → Extensions*. On WordPress, install the new zip by hand: this plugin shows no update
+notice there yet. Forms, designs and settings are kept.
+
+- **One crafted request could use up the memory PHP may use (WordPress and Joomla).** Repeated, such requests
+  could make a small server slow or unreachable. Tokens that are too long are now refused before they are read.
+- **Joomla: the limit of 10 submissions in 10 minutes could be passed** by sending many at the same moment, and
+  it did not work at all when Joomla's cache folder was not writable. A form could receive more spam than it
+  should. Submissions are now counted in a small database table (`#__bfforms_limits`), which the update creates.
+  It holds hashes, never IP addresses in clear. On WordPress the count works differently and held in the same
+  test.
+- **Forged requests could fill the PHP error log (WordPress and Joomla):** each one wrote a line, and over time
+  that could fill the disk. Now at most ten lines are written per kind of refusal and form in ten minutes.
+
+### Fixed
+
+- **Parts of a submission no longer disappear while the visitor reads "sent".** This happened with text above
+  65,535 characters and, on WordPress, with more than 10 files in one field or, in WPForms, a file the server
+  refused for its size. The visitor now gets a message on that field, and nothing is sent until it is corrected.
+- **WordPress: forms designed in the builder show the form plugin's Turnstile** (Contact Form 7, WPForms). It was
+  missing, so the form plugin refused every submission.
+- **Joomla: a Convert Forms field named `form_id`** can no longer replace the number of the form. In a form with such a
+  field, a visitor could send the entry to another form of the site.
+
 ## [0.7.1] - 2026-12-28
 
 ### Security

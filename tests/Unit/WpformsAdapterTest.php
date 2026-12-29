@@ -237,3 +237,18 @@ it('maps classic and modern upload fields; a classic file goes to $_FILES, moder
         // The entry carries no value for an upload field.
         ->and($source->submitted)->not->toHaveKey('3');
 });
+
+it('never sends a form without a file the server refused', function (int $error, string $message) {
+    $source = wpfsource(['1010' => ['title' => 'Jobs', 'fields' => [['id' => '4', 'type' => 'file-upload', 'label' => 'Photos', 'style' => 'modern', 'max_file_number' => '3']]]]);
+    $result = (new WpformsAdapter($source))->submit('1010', [], [], ['4' => [
+        new UploadedFile('a.png', 'image/png', '/tmp/phpA', 0, 4),
+        new UploadedFile('b.png', '', '', $error, 0),
+    ]]);
+
+    expect($result->status)->toBe('invalid')
+        ->and($result->errors)->toBe(['4' => $message])
+        ->and($source->submittedModern)->toBeEmpty();
+})->with([
+    'too large' => [UPLOAD_ERR_INI_SIZE, 'This file is too large.'],
+    'cut off' => [UPLOAD_ERR_PARTIAL, 'This file could not be uploaded. Please try again.'],
+]);

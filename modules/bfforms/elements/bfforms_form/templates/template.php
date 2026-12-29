@@ -116,7 +116,7 @@ $button = $this->el('button', [
 
         <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $noJsStatus === '' ? ' hidden' : '' ?>>
             <?php if ($noJsStatus !== '') : ?>
-            <div class="uk-alert <?= $noJsStatus === 'sent' ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($noJsMessages[$noJsStatus] ?? $noJsMessages['error']) ?></div>
+            <div class="uk-alert <?= $noJsStatus === 'sent' ? 'uk-alert-success' : 'uk-alert-danger' ?>"><?= $this->e($noJsMessages[$noJsStatus] ?? $noJsMessages['error']) /* escaped by e(). nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?></div>
             <?php endif ?>
         </div>
 

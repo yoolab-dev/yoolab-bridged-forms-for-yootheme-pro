@@ -101,6 +101,11 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
     <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
     <?php endforeach ?>
 
+    <?php if ($bridge['captcha']) : ?>
+    <?php // The plugin's own widget and site key; the token posts under the key the plugin reads.?>
+    <div class="uk-margin-top cf-turnstile" data-sitekey="<?= $this->e($bridge['captcha']->siteKey) ?>" data-response-field-name="<?= $this->e($bridge['captcha']->responseField) ?>" data-bfforms-captcha="<?= $this->e($bridge['captcha']->type) ?>"></div>
+    <?php endif ?>
+
     <div class="uk-margin-top uk-flex uk-flex-between" data-bfforms-nav>
         <?= $button('default', 'button', (string) ($props['label_back'] ?: 'Back'), ['data-bfforms-back' => '', 'hidden' => '']) ?>
         <span class="uk-margin-auto-left">
