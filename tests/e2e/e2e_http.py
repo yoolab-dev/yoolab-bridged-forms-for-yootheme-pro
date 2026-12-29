@@ -1,15 +1,12 @@
-"""HTTP-level e2e for the bfforms submit route against a local WordPress.
+"""The public submit route over HTTP: refusals, the honeypot, mail, the way without scripts, the rate limit.
 
-Needs: a page with a Bridged Form bound to a CF7 form shaped like tests/Support/Cf7Fakes.php's
-contactForm(), and a mu-plugin writing wp_mail() to /tmp/wp-mail.jsonl in the container
-(see tests/e2e/README.md). Clear the rate-limit transients before each run.
-
-    BF_PAGE=http://localhost:8080/?page_id=557 BF_CONTAINER=yootheme-lab-wordpress-1 python3 -I tests/e2e/e2e_http.py
+Runs on the lab with a page whose Bridged Form element is bound to a Contact Form 7 form (wp_pages.php makes
+it, run.sh passes its address): python3 -I tests/e2e/e2e_http.py <address>
 """
-import json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import json, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
-PAGE = os.environ.get("BF_PAGE", "http://localhost:8080/?page_id=557")
-C = os.environ.get("BF_CONTAINER", "yootheme-lab-wordpress-1")
+PAGE = sys.argv[1]
+C = "bfforms-lab-wordpress-1"
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None

@@ -35,3 +35,17 @@ install_zip() { # <site> <zip on this machine>, through the CMS's own installer
 }
 log_since() { compose logs --since "$2" "$1" 2>&1; } # <site> <time>: the web server's and PHP's log
 now() { date -u +%FT%TZ; }
+forget() { # <site>: empties the rate-limit counters
+    if [[ "$1" == wordpress ]]; then
+        sql wordpress "DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'"
+    else
+        sql "$1" "DELETE FROM jl_bfforms_limits"
+    fi
+}
+pages_of() { # <site>: {name: address} of the test pages, as JSON; on Joomla e2e_joomla.py must have run once
+    if [[ "$1" == wordpress ]]; then
+        compose run --rm -T wp-cli wp --user=admin eval-file - <"$here/wp_pages.php" 2>/dev/null | grep -o '^{.*}$'
+    else
+        echo "{\"convertforms\":\"${base[$1]}/index.php\"}"
+    fi
+}

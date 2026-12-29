@@ -1,13 +1,13 @@
 """A form designed on Joomla, on the static copy of the site (spec 0.5.0, J2).
 
-Exports the local stack (dev/joomla/compose.yml) with Bifrost, serves the export with
+Exports the lab's Joomla 6 site with Bifrost, serves the export with
 `wrangler dev` and submits the form: forwarded to Convert Forms while Joomla answers, queued while
 it is stopped, replayed by the cron afterwards. Nothing is deployed.
 
     python3 -I tests/e2e/e2e_joomla_static.py ../exporter
 
 Needs: e2e_joomla.py run before (it places the form on every page), URL rewriting on in Joomla, the
-exporter's connector (pkg_staticexport) installed, `npm ci` done in the exporter's worker/.
+exporter's connector (pkg_staticexport) installed and its plugins enabled, `npm ci` done in the exporter's worker/.
 It stops and starts the stack's web container and replaces its connector token and forward secret.
 The test add-on event-probe/ is installed for the run and removed at the end.
 """
@@ -27,8 +27,8 @@ import urllib.request
 
 EXPORTER = os.path.abspath(sys.argv[1])
 KEEP = '--keep' in sys.argv  # leave the Worker running for a look in the browser
-WEB, DB = 'bfforms-jm-web-1', 'bfforms-jm-db-1'
-ORIGIN, PORT = 'http://127.0.0.1:8091', 8335
+WEB, DB = 'bfforms-lab-joomla-1', 'bfforms-lab-db-1'
+ORIGIN, PORT = 'http://127.0.0.1:8821', 8335
 SITE = f'http://127.0.0.1:{PORT}'
 CPUS = ['taskset', '-c', '0-7']
 RUN = str(int(time.time()))
@@ -45,7 +45,7 @@ def check(name, ok, detail=''):
 
 
 def db(sql):
-    cmd = ['docker', 'exec', '-i', DB, 'mariadb', '-uapp', '-papp-local', '-N', '--raw', 'joomla']
+    cmd = ['docker', 'exec', '-i', DB, 'mariadb', '-uroot', '-plab-local', '-N', '--raw', 'joomla6']
     return subprocess.run(cmd, input=sql, capture_output=True, text=True, check=True).stdout.strip()
 
 
