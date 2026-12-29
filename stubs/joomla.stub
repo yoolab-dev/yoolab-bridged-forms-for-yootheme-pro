@@ -209,6 +209,17 @@ namespace Joomla\Database {
 
         public function delete(?string $table = null): static;
 
+        public function update(string $table): static;
+
+        public function set(string $condition): static;
+
+        public function insert(string $table): static;
+
+        /** @param list<string> $columns */
+        public function columns(array $columns): static;
+
+        public function values(string $values): static;
+
         public function join(string $type, string $table, ?string $condition = null): static;
 
         public function bind(string $key, mixed &$value, string $dataType = ParameterType::STRING): static;
@@ -242,27 +253,8 @@ namespace Joomla\Database {
 
         public function execute(): mixed;
 
+        public function getAffectedRows(): int;
+
         public function insertObject(string $table, object &$object, ?string $key = null): bool;
-    }
-}
-
-namespace Joomla\CMS\Cache {
-    interface CacheControllerFactoryInterface
-    {
-        /** @param array<string, mixed> $options */
-        public function createCacheController(string $type = 'output', array $options = []): CacheController;
-    }
-
-    abstract class CacheController
-    {
-    }
-}
-
-namespace Joomla\CMS\Cache\Controller {
-    class OutputController extends \Joomla\CMS\Cache\CacheController
-    {
-        public function get(string $id, ?string $group = null): mixed {}
-
-        public function store(mixed $data, string $id, ?string $group = null): bool {}
     }
 }

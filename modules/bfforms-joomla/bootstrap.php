@@ -43,7 +43,7 @@ return [
             $registry->add(new ConvertFormsAdapter(new JoomlaConvertFormsSource()));
         },
         // Replaces the core's no-op limiter.
-        RateLimiter::class => fn(): RateLimiter => new CacheRateLimiter(),
+        RateLimiter::class => fn(): RateLimiter => new TableRateLimiter(),
         // Static export: trust the Worker's forward secret as stored by the exporter connector.
         ForwardTrust::class => fn(): ForwardTrust => ConnectorForwardTrust::fromJoomla(),
         // Builder-first forms: designed in a builder module, stored in Convert Forms.
