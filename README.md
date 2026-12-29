@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.7.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
+- **Status:** 0.7.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.3 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -161,7 +161,7 @@ Requires PHP ≥ 8.3 and Composer.
 ```bash
 composer install
 composer check            # pint --test, phpstan (level 8), pest
-bin/build.sh all 0.7.1    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.7.1.zip, the Joomla update feed, SHA256SUMS
+bin/build.sh all 0.7.2    # dist/yoolab-bridged-forms-for-yootheme-pro-{wordpress,joomla}-0.7.2.zip, the Joomla update feed, SHA256SUMS
 ```
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header
