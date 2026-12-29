@@ -13,6 +13,7 @@ set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$self")/lib.sh"
+# shellcheck disable=SC2016 # awk reads the $ signs
 memory() { compose exec -T "$1" awk '$1 == "anon" { print int($2 / 1048576) }' /sys/fs/cgroup/memory.stat; } # <site>, in MB
 received() { # <site>: submissions of this test the form plugin has handled
     if [[ "$1" == wordpress ]]; then
