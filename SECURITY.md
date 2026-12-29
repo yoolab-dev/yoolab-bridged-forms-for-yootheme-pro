@@ -16,6 +16,13 @@ Only the latest release gets security fixes. Update before you report, if you ca
 
 ## Scope notes
 
+- **Updates:** version, checksum and zip all come from this repository's releases over HTTPS. The checksum catches a
+  damaged or swapped file, not a takeover of the repository itself. On WordPress the update file can only name a
+  version: the download address is built by the plugin and always points here.
+- **Faults:** errors are caught at every entry point and logged as one line. The public routes answer "could not be
+  sent" (HTTP 500) without the reason, and their log lines carry the exception's class and place, never its message,
+  which could quote a visitor.
+
 - **The form plugin stays in charge.** Validation, spam filters, nonces, mail and entries run in
   the bound plugin (Contact Form 7, Gravity Forms, WPForms or Convert Forms). The bridge switches
   off only the checks listed below, for its own call only, each replaced by one of ours; any other
@@ -36,13 +43,16 @@ Only the latest release gets security fixes. Update before you report, if you ca
   - only fields in the plugin's current schema, plus a fixed list of plugin token fields
     (nonce, captcha response), reach the plugin;
   - honeypot, a signed render stamp bound to the form (3-second minimum fill time, 2-day maximum
-    age) and a per-IP+form rate limit (IP stored only as a hash, IPv6 per /64);
+    age) and a per-IP+form rate limit (IP stored only as a hash, IPv6 per /64; on Joomla in the table
+    `#__bfforms_limits`, rows deleted after the window). If it cannot count, the visitor passes and a line is logged;
+  - tokens longer than 1 KB are refused unread, and each kind of refusal logs at most 10 lines in 10 minutes;
+  - 10 files per field, 65,535 characters per text and 200 choices per field; more is refused, never cut;
   - the no-JavaScript redirect only goes back to a same-origin `Referer`.
 - **Public stamp route** (`bfforms/stamp`, GET): returns a fresh render stamp for a signed binding
   only, `Cache-Control: no-store`; it grants nothing beyond what the page already printed. The
   stamp keeps stale pages and scraped stamps out, it is not a bot defence: a script can fetch one
   and wait. The rate limit, the honeypot, the plugin's spam checks and Turnstile carry that.
-- **Known limits (accepted for 0.2.0):** a builder user without Gravity Forms view rights can still
+- **Known limits:** a builder user without Gravity Forms view rights can still
   load a form's field data into the builder by its id (writes need Gravity Forms' edit or create
   capability and the form's owner key); a page copied with its form keeps the same owner key, so both
   copies may write that form; under object-cache eviction or a racing window reset the WordPress

@@ -169,7 +169,7 @@ it('imports a plugin form as rows, page breaks between pages, unmodelled fields 
         ->and($canvas->children[1]->children[0]->children[0]->type)->toBe('bfforms_pagebreak')
         ->and(array_map(fn($f) => [$f['node']->type, $f['page']], $fields))->toBe([['bfforms_input', 1], ['bfforms_native', 2]])
         ->and($fields[0]['node']->name)->toBe('Email')
-        ->and($fields[1]['node']->props->plugin_type)->toBe('list');
+        ->and($fields[1]['node']->props['plugin_type'])->toBe('list');
 
     // Snapshot equals the plugin values: the first sync sees no builder edit.
     $props = (array) $fields[0]['node']->props;

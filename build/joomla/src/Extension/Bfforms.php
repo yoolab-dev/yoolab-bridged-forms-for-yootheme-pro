@@ -6,6 +6,7 @@ namespace Joomla\Plugin\System\Bfforms\Extension;
 
 defined('_JEXEC') or exit;
 
+use Bfforms\Guard;
 use Bfforms\Joomla\Definitions\AdminScreen;
 use Joomla\CMS\Event\Menu\PreprocessMenuItemsEvent;
 use Joomla\CMS\Event\Plugin\AjaxEvent;
@@ -34,19 +35,21 @@ final class Bfforms extends CMSPlugin implements SubscriberInterface
     public function onAfterInitialise(): void
     {
         // YOOtheme Pro is not installed: stay inert.
-        if (!class_exists(Application::class, false)) {
+        if (!class_exists(Application::class, false) || !$this->autoload()) {
             return;
         }
-
-        require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
-
-        Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
+        try {
+            Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
+        } catch (\Throwable $e) {
+            self::failed($e);
+        }
     }
 
     public function onAjaxBfforms(AjaxEvent $event): void
     {
-        // com_ajax checks neither permissions nor tokens: AdminScreen does.
-        if (class_exists(Application::class, false)) {
+        // com_ajax checks neither permissions nor tokens: AdminScreen does. Its refusals are
+        // exceptions Joomla answers (403), and an administrator's own action may fail loudly.
+        if (class_exists(Application::class, false) && $this->autoload()) {
             $event->addResult(\YOOtheme\app(AdminScreen::class)->handle());
         }
     }
@@ -54,9 +57,31 @@ final class Bfforms extends CMSPlugin implements SubscriberInterface
     public function onPreprocessMenuItems(PreprocessMenuItemsEvent $event): void
     {
         // YOOtheme starts only on some admin pages, the sidebar is on all of them.
-        if (PluginHelper::isEnabled('system', 'yootheme')) {
-            require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
-            AdminScreen::menu($event);
+        if (PluginHelper::isEnabled('system', 'yootheme') && $this->autoload()) {
+            Guard::run('menu', static fn() => AdminScreen::menu($event));
         }
+    }
+
+    /** False while the plugin's files are incomplete (an interrupted update): the site goes on without it. */
+    private function autoload(): bool
+    {
+        $file = dirname(__DIR__, 2) . '/vendor/autoload.php';
+        try {
+            // Requiring a missing file ends the request; no catch would see it.
+            is_file($file) || throw new \RuntimeException('Missing file: vendor/autoload.php');
+            require_once $file;
+
+            return class_exists(Guard::class);
+        } catch (\Throwable $e) {
+            self::failed($e);
+
+            return false;
+        }
+    }
+
+    /** No class of ours can be relied on here. */
+    private static function failed(\Throwable $e): void
+    {
+        error_log('bfforms ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 }

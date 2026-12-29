@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Wpforms;
 
+use Bfforms\Value;
+
 /**
  * WpformsFormGateway over WPForms' own form handler (`wpforms()->obj('form')`): add() and update()
  * are what the WPForms builder uses, and they check WPForms' capabilities themselves.
@@ -14,7 +16,7 @@ final class WpWpformsFormGateway implements WpformsFormGateway
 
     public function version(): ?string
     {
-        return defined('WPFORMS_VERSION') && function_exists('wpforms') ? (string) constant('WPFORMS_VERSION') : null;
+        return defined('WPFORMS_VERSION') && function_exists('wpforms') ? Value::text(constant('WPFORMS_VERSION')) : null;
     }
 
     public function pro(): bool
@@ -36,7 +38,7 @@ final class WpWpformsFormGateway implements WpformsFormGateway
             'id' => (int) $post->ID,
             'title' => (string) $post->post_title,
             'data' => is_array($data) ? $data : [],
-            'owner' => (string) get_post_meta((int) $post->ID, self::OWNER_META, true),
+            'owner' => Value::text(get_post_meta((int) $post->ID, self::OWNER_META, true)),
         ];
     }
 

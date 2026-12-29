@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\Builder;
 
+use Bfforms\Value;
+
 /**
  * A Form element whose form was just written to the form plugin: what listeners of Events::SYNCED
  * receive. A submission names its form (provider + form id) but not the element's settings, so an
@@ -27,18 +29,18 @@ final class SyncedForm
 
     public static function of(FormWriter $writer, string $formId, \stdClass $canvas): self
     {
-        $props = (array) $canvas->props;
+        $props = Value::map($canvas->props ?? []);
         $fields = [];
         foreach (Canvas::fields($canvas) as ['node' => $node]) {
-            $field = (array) ($node->props ?? []);
-            $id = (string) ($field['field_id'] ?? '');
+            $field = $node->props;
+            $id = Value::text($field['field_id'] ?? '');
             if ($id === '') {
                 continue;
             }
-            $kind = ($node->type ?? '') === Canvas::INPUT ? (string) ($field['field_kind'] ?? 'text') : '';
+            $kind = ($node->type ?? '') === Canvas::INPUT ? Value::text($field['field_kind'] ?? 'text') : '';
             $fields[] = ['ids' => $kind === 'name' ? $writer->nameInputs($id) : [$writer->inputName($formId, $id)], 'kind' => $kind, 'props' => $field];
         }
 
-        return new self($writer->provider(), $formId, (string) ($props['form_key'] ?? ''), $props, $fields);
+        return new self($writer->provider(), $formId, Value::text($props['form_key'] ?? ''), $props, $fields);
     }
 }

@@ -8,6 +8,7 @@ use Bfforms\Forward\TrustedProxies;
 use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\UnknownProvider;
+use Bfforms\Log;
 use Bfforms\Schema\Field;
 
 /**
@@ -86,7 +87,7 @@ final class SubmitHandler
         $bucket = hash('sha256', self::network($input->clientIp) . '|' . $binding->provider . '|' . $binding->formId);
         if ($input->replay) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
-        } elseif (!$this->limiter->hit($bucket)) {
+        } elseif (!$this->allows($bucket)) {
             $this->refused('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
 
             return SubmitResult::rateLimited('Too many submissions. Try again in a few minutes.');
@@ -114,8 +115,7 @@ final class SubmitHandler
             return SubmitResult::error('This form is no longer available.');
         } catch (\Throwable $e) {
             // Class, code and throw site only: a plugin's message may quote submitted values.
-            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error', 'exception' => $e::class,
-                'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
+            ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error'] + Log::fault($e));
 
             return SubmitResult::error('The form could not be sent. Please try again later.');
         }
@@ -146,8 +146,23 @@ final class SubmitHandler
      */
     private function refused(string $level, array $context): void
     {
-        if ($this->limiter->hit(hash('sha256', 'log|' . implode('|', $context)))) {
+        if ($this->allows(hash('sha256', 'log|' . implode('|', $context)))) {
             ($this->log)($level, $context);
+        }
+    }
+
+    /**
+     * A limiter that breaks lets the visitor through (the other checks still run), and says so in the
+     * log: a form nobody can send is the worse fault.
+     */
+    private function allows(string $bucket): bool
+    {
+        try {
+            return $this->limiter->hit($bucket);
+        } catch (\Throwable $e) {
+            ($this->log)('warning', ['event' => 'bfforms.ratelimit.unavailable'] + Log::fault($e));
+
+            return true;
         }
     }
 

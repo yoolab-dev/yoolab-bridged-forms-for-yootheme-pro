@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla;
 
-use Bfforms\Log;
 use Bfforms\Submit\RateLimiter;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
@@ -28,19 +27,8 @@ final class TableRateLimiter implements RateLimiter
 
     public function hit(string $bucket): bool
     {
-        try {
-            return $this->count(Factory::getContainer()->get(DatabaseInterface::class), substr($bucket, 0, 64));
-        } catch (\RuntimeException $e) {
-            // Fail open (a missing table, a database at its limits): the other checks still run. Said
-            // in the log, so a site running without its rate limit knows it.
-            Log::write('warning', ['event' => 'bfforms.ratelimit.unavailable', 'exception' => $e::class, 'code' => (int) $e->getCode()]);
-
-            return true;
-        }
-    }
-
-    private function count(DatabaseInterface $db, string $bucket): bool
-    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $bucket = substr($bucket, 0, 64);
         // Copies for bind(), which takes references and may leave them as strings (PostgreSQL).
         $now = time();
         $expires = $now + $this->windowSeconds;

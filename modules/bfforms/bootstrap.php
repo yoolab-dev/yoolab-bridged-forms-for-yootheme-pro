@@ -10,6 +10,7 @@ use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\NoDefinitionStore;
 use Bfforms\Catalog\FormCatalog;
 use Bfforms\Controller\AdminController;
+use Bfforms\Controller\PublicEndpoint;
 use Bfforms\Controller\SubmitController;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Forward\NoForwardTrust;
@@ -32,9 +33,9 @@ return [
         ['post', '/bfforms/forms', AdminController::class . '@forms'],
         ['post', '/bfforms/schema', AdminController::class . '@schema'],
         // Public: visitors submit here. Trust comes from the signed binding, not a session.
-        ['post', '/bfforms/submit', SubmitController::class . '@submit', ['csrf' => false, 'allowed' => true]],
+        ['post', '/bfforms/submit', PublicEndpoint::class . '@submit', ['csrf' => false, 'allowed' => true]],
         // Fresh render stamp for pages served from a cache (bfforms.js derives it from the action).
-        ['get', '/bfforms/stamp', SubmitController::class . '@stamp', ['csrf' => false, 'allowed' => true]],
+        ['get', '/bfforms/stamp', PublicEndpoint::class . '@stamp', ['csrf' => false, 'allowed' => true]],
     ],
 
     'events' => [
@@ -43,15 +44,18 @@ return [
 
     'extend' => [
         Builder::class => function (Builder $builder): void {
-            // Builder-first elements write into a form plugin: registered only where the CMS module
-            // binds a FormWriter. Elsewhere saving them could only fail.
-            $builderFirst = ['bfforms_canvas', 'bfforms_input', 'bfforms_native', 'bfforms_pagebreak', 'bfforms_form_ref'];
-            $hasWriter = \YOOtheme\app(FormWriters::class)->any();
-            foreach (glob(__DIR__ . '/elements/*/element.php') ?: [] as $file) {
-                if ($hasWriter || !in_array(basename(dirname($file)), $builderFirst, true)) {
-                    $builder->addTypePath($file);
+            // This runs on every page the builder renders: without our elements it still shows the rest.
+            Guard::run('elements', static function () use ($builder): void {
+                // Builder-first elements write into a form plugin: registered only where the CMS module
+                // binds a FormWriter. Elsewhere saving them could only fail.
+                $builderFirst = ['bfforms_canvas', 'bfforms_input', 'bfforms_native', 'bfforms_pagebreak', 'bfforms_form_ref'];
+                $hasWriter = \YOOtheme\app(FormWriters::class)->any();
+                foreach (glob(__DIR__ . '/elements/*/element.php') ?: [] as $file) {
+                    if ($hasWriter || !in_array(basename(dirname($file)), $builderFirst, true)) {
+                        $builder->addTypePath($file);
+                    }
                 }
-            }
+            });
         },
     ],
 
@@ -64,13 +68,14 @@ return [
         FormWriters::class => fn(): FormWriters => new FormWriters(),
         DefinitionStore::class => fn(): DefinitionStore => new NoDefinitionStore(),
 
-        Signer::class => fn(Config $config): Signer => new Signer((string) $config('app.secret')),
+        Signer::class => fn(Config $config): Signer => new Signer(Value::text($config('app.secret'))),
         FormCatalog::class => fn(AdapterRegistry $registry): FormCatalog => new FormCatalog($registry),
         FormRenderer::class => fn(AdapterRegistry $registry, Signer $signer): FormRenderer => new FormRenderer($registry, $signer),
         SubmitHandler::class => fn(AdapterRegistry $registry, Signer $signer, RateLimiter $limiter): SubmitHandler => new SubmitHandler($registry, $signer, $limiter, Log::write(...), Events::submitted(...)),
 
         AdminController::class => fn(FormCatalog $catalog): AdminController => new AdminController($catalog),
         SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust, Signer $signer, RateLimiter $limiter): SubmitController => new SubmitController($handler, $trust, Log::write(...), $signer, TrustedProxies::fromEnvironment(), $limiter),
+        PublicEndpoint::class => fn(): PublicEndpoint => new PublicEndpoint(static fn(): SubmitController => \YOOtheme\app(SubmitController::class)),
         LoadCustomizerScript::class => fn(Metadata $metadata): LoadCustomizerScript => new LoadCustomizerScript($metadata),
     ],
 ];

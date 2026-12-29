@@ -12,7 +12,7 @@ use Joomla\DI\ServiceProviderInterface;
 use Joomla\Event\DispatcherInterface;
 use Joomla\Plugin\System\Bfforms\Extension\Bfforms;
 
-return new class () implements ServiceProviderInterface {
+return new class implements ServiceProviderInterface {
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, function (Container $container) {

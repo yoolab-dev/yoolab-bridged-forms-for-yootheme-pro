@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Builder\Contained;
 use Bfforms\Builder\FormWriters;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
@@ -17,7 +18,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  */
 // Not in the element picker when no active form plugin can store pages (WPForms Lite). element.php
 // also loads on visitor requests, which have no picker.
-$offered = !\YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer') || \YOOtheme\app(FormWriters::class)->pages();
+$offered = !\YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer') || Contained::run('element.pagebreak', static fn(): bool => \YOOtheme\app(FormWriters::class)->pages(), true);
 
 return [
     'name' => Canvas::BREAK,

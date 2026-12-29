@@ -15,7 +15,11 @@ if (!registry || !http) {
     // Every built-in field extends the same base (value getter/setter, label, attrs).
     const Base = registry.FieldText?.extends;
 
-    /** Props copied from the plugin schema onto each bfforms_field item ("binding"). */
+    /**
+     * Props copied from the plugin schema onto each bfforms_field item ("binding").
+     *
+     * @param {SchemaField} field
+     */
     function bindingProps(field) {
         return {
             field_id: field.id,
@@ -41,6 +45,10 @@ if (!registry || !http) {
      * New children for the element: plugin field order, existing layout props kept per
      * field id, fields deleted in the plugin dropped. A label the user edited survives; a
      * label still equal to the old plugin label follows the plugin.
+     *
+     * @param {CustomizerBuilder} Builder
+     * @param {BuilderNode} node
+     * @param {FormSchema} schema
      */
     function syncChildren(Builder, node, schema) {
         const existing = new Map((node.children ?? []).map((child) => [child.props?.field_id, child]));
@@ -66,6 +74,7 @@ if (!registry || !http) {
         return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     }
 
+    /** @param {any} error an exception or the HTTP client's failed answer */
     function errorMessage(error) {
         return error?.json?.message ?? error?.message ?? String(error);
     }
@@ -85,7 +94,7 @@ if (!registry || !http) {
         mounted() {
             http('bfforms/forms')
                 .post({})
-                .json(({ providers }) => {
+                .json((/** @type {{ providers: FormProvider[] }} */ { providers }) => {
                     this.providers = providers;
                     if (!this.binding.provider && providers.length) {
                         this.update({ provider: providers[0].id });
@@ -112,7 +121,7 @@ if (!registry || !http) {
 
                 http('bfforms/schema')
                     .post({ provider, form: id })
-                    .json((schema) => {
+                    .json((/** @type {FormSchema} */ schema) => {
                         this.Builder.replaceChildren(this.$node, syncChildren(this.Builder, this.$node, schema));
                         this.update({ hash: schema.hash, title: schema.title, key: this.binding.key || newKey() });
 
@@ -131,13 +140,18 @@ if (!registry || !http) {
             },
         },
         render(h) {
+            /**
+             * @param {'provider' | 'id'} key
+             * @param {FormOption[]} options
+             * @param {string} placeholder
+             */
             const select = (key, options, placeholder) =>
                 h(
                     'select',
                     {
                         class: 'uk-select uk-margin-small-bottom',
                         domProps: { value: this.binding[key] ?? '' },
-                        on: { change: (e) => this.select(key, e.target.value) },
+                        on: { change: (/** @type {{ target: HTMLSelectElement }} */ e) => this.select(key, e.target.value) },
                     },
                     [
                         h('option', { domProps: { value: '' } }, placeholder),
@@ -212,6 +226,7 @@ const design = /[?&]bfforms_design=(\d+)/.exec(site)?.[1];
 
 if (design) {
     const open = () => {
+        /** @type {HTMLElement | null} */
         const link = document.querySelector(`a[title$="(${design})"]`);
         link?.click();
 

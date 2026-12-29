@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Gf;
 
+use Bfforms\Value;
+
 /** GfSource on a live WordPress with Gravity Forms active. */
 final class WpGfSource implements GfSource
 {
@@ -19,7 +21,7 @@ final class WpGfSource implements GfSource
         }
         $out = [];
         foreach (\GFAPI::get_forms(true, false) as $form) {
-            $out[] = ['id' => (string) $form['id'], 'title' => (string) $form['title']];
+            $out[] = ['id' => Value::text($form['id']), 'title' => Value::text($form['title'])];
         }
 
         return $out;
@@ -36,7 +38,7 @@ final class WpGfSource implements GfSource
         }
         $fields = json_decode((string) wp_json_encode($form['fields'] ?? []), true);
 
-        return ['title' => (string) ($form['title'] ?? ''), 'fields' => is_array($fields) ? array_values(array_filter($fields, 'is_array')) : []];
+        return ['title' => Value::text($form['title'] ?? ''), 'fields' => array_values(Value::maps($fields))];
     }
 
     public function html(string $formId): ?string
@@ -75,7 +77,7 @@ final class WpGfSource implements GfSource
             // page is the last one (GFFormDisplay::validate); the bridge always sends all pages.
             $last = 1;
             foreach ($form['fields'] as $field) {
-                $last = max($last, (int) ($field['pageNumber'] ?? 1));
+                $last = max($last, Value::int($field['pageNumber'] ?? 1));
             }
             $result = \GFAPI::submit_form((int) $formId, wp_slash($inputs), [], 0, $last);
         } finally {

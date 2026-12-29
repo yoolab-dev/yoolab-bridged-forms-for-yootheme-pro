@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Builder\Contained;
 use Bfforms\Builder\FormWriters;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
@@ -20,7 +21,7 @@ $kinds = Canvas::KINDS;
 // Only kinds an active form plugin can store (WPForms Lite has no date, Convert Forms no name…).
 // element.php also loads on visitor requests, which never read the settings.
 if (\YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
-    $kinds = array_intersect($kinds, \YOOtheme\app(FormWriters::class)->kinds());
+    $kinds = array_intersect($kinds, Contained::run('element.input', static fn(): array => \YOOtheme\app(FormWriters::class)->kinds(), $kinds));
 }
 
 return [
@@ -59,7 +60,10 @@ return [
             $canvas = Canvas::ancestor($params['path'] ?? []);
             $formId = (string) ($canvas->props['form_id'] ?? '');
             $fieldId = (string) ($node->props['field_id'] ?? '');
-            $remote = $canvas !== null ? \YOOtheme\app(FormWriters::class)->current((array) $canvas->props)->read($formId, $fieldId, (string) ($node->props['field_kind'] ?? '')) : null;
+            // Without the form plugin's answer the field keeps what the last save stored.
+            $remote = $canvas !== null
+                ? Contained::run('load.input', static fn(): ?array => \YOOtheme\app(FormWriters::class)->current((array) $canvas->props)->read($formId, $fieldId, (string) ($node->props['field_kind'] ?? '')))
+                : null;
             if ($remote === null) {
                 Canvas::autoName($node);
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Wpforms;
 
+use Bfforms\Value;
+
 /**
  * WpformsSource on a live WordPress with WPForms (Lite or Pro) active. Read from WPForms 2.0.5.3.
  */
@@ -43,8 +45,8 @@ final class WpWpformsSource implements WpformsSource
             return null;
         }
         $post = get_post((int) $formId);
-        $settings = is_array($data['settings'] ?? null) ? $data['settings'] : [];
-        $fields = is_array($data['fields'] ?? null) ? array_values(array_filter($data['fields'], 'is_array')) : [];
+        $settings = Value::map($data['settings'] ?? []);
+        $fields = array_values(Value::maps($data['fields'] ?? []));
         $title = is_string($settings['form_title'] ?? null) && $settings['form_title'] !== '' ? $settings['form_title'] : ($post instanceof \WP_Post ? $post->post_title : '');
 
         return ['title' => $title, 'fields' => $fields, 'settings' => $settings];
@@ -131,7 +133,7 @@ final class WpWpformsSource implements WpformsSource
 
     public function confirmationClass(): string
     {
-        $full = !function_exists('wpforms_setting') || (int) wpforms_setting('disable-css', '1') === 1;
+        $full = !function_exists('wpforms_setting') || Value::int(wpforms_setting('disable-css', '1')) === 1;
 
         return $full ? 'wpforms-confirmation-container-full' : 'wpforms-confirmation-container';
     }
@@ -254,7 +256,7 @@ final class WpWpformsSource implements WpformsSource
             $entry['nonce'] = $tokens[WpformsAdapter::NONCE_FIELD];
         }
         // Legacy anti-spam (v1): the token its script fetches is generated here, the same way.
-        if (($data['settings']['antispam'] ?? '') === '1') {
+        if ((Value::map($data['settings'] ?? [])['antispam'] ?? '') === '1') {
             $entry['token'] = $this->token()->get(true, $data);
         }
 
@@ -272,7 +274,7 @@ final class WpWpformsSource implements WpformsSource
             // flags any other POST); the bridge is a different endpoint by design.
             ['wpforms_process_before_form_data', static function ($data) {
                 if (is_array($data)) {
-                    $data['settings']['ajax_submit'] = '0';
+                    $data['settings'] = ['ajax_submit' => '0'] + Value::map($data['settings'] ?? []);
                 }
 
                 return $data;
@@ -281,13 +283,10 @@ final class WpWpformsSource implements WpformsSource
             ['wpforms_process_time_limit_check_bypass', '__return_true'],
             // A redirect confirmation would wp_redirect() and exit inside our response.
             ['wpforms_process_entry_confirmation_redirect_confirmations', static function ($confirmations) {
-                foreach ((array) $confirmations as $id => $c) {
-                    if (is_array($c) && ($c['type'] ?? 'message') !== 'message') {
-                        $confirmations[$id] = ['type' => 'message', 'message' => ''];
-                    }
-                }
-
-                return $confirmations;
+                return is_array($confirmations) ? array_map(
+                    static fn($c) => is_array($c) && ($c['type'] ?? 'message') !== 'message' ? ['type' => 'message', 'message' => ''] : $c,
+                    $confirmations,
+                ) : $confirmations;
             }],
         ];
         foreach ($scoped as [$hook, $callback]) {

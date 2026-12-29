@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\Definitions;
 
+use Bfforms\Value;
 use Bfforms\Builder\DefinitionStore;
+use Bfforms\Guard;
 use Joomla\CMS\Event\Module\AfterCleanModuleListEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\User\UserFactoryInterface;
@@ -39,6 +41,13 @@ final class DesignPreview
      */
     public function modules($event): void
     {
+        // Closed by default: without a design() the page stays the ordinary one.
+        Guard::run('preview', fn() => $this->showDesign($event));
+    }
+
+    /** @param AfterCleanModuleListEvent $event */
+    private function showDesign($event): void
+    {
         $id = $this->design();
         if ($id === 0) {
             return;
@@ -63,9 +72,11 @@ final class DesignPreview
      */
     public function component(): void
     {
-        if ($this->design() !== 0) {
-            Factory::getApplication()->getDocument()->setBuffer(self::sizeWarning($this->bytes()), ['type' => 'component']);
-        }
+        Guard::run('preview', function (): void {
+            if ($this->design() !== 0) {
+                Factory::getApplication()->getDocument()->setBuffer(self::sizeWarning($this->bytes()), ['type' => 'component']);
+            }
+        });
     }
 
     /** Alert for a design of $bytes ('' while there is room): a save over the limit fails. */
@@ -85,7 +96,7 @@ final class DesignPreview
     private function bytes(): int
     {
         $module = $this->config->get('req.customizer.module');
-        $content = is_array($module) && (int) ($module['id'] ?? 0) === $this->design() ? ($module['content'] ?? null) : null;
+        $content = is_array($module) && Value::int($module['id'] ?? 0) === $this->design() ? ($module['content'] ?? null) : null;
         if (is_array($content)) {
             $content = json_encode($content, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
@@ -103,12 +114,12 @@ final class DesignPreview
     {
         $app = Factory::getApplication();
         $id = $app->isClient('site') ? (int) $app->getInput()->getInt(JoomlaDefinitionStore::PARAM, 0) : 0;
-        if ($id <= 0 || version_compare((string) $this->config->get('theme.version'), self::MIN_YOOTHEME, '<')) {
+        if ($id <= 0 || version_compare(Value::text($this->config->get('theme.version')), self::MIN_YOOTHEME, '<')) {
             return 0;
         }
         // Set from the signed token only; the page itself runs as the visitor. `req.customizer.admin`
         // is posted by the browser: never use it to decide access.
-        $userId = (int) $this->config->get('req.customizer.user_id');
+        $userId = Value::int($this->config->get('req.customizer.user_id'));
         if ($userId <= 0 || $this->store->layout((string) $id) === null) {
             return 0;
         }

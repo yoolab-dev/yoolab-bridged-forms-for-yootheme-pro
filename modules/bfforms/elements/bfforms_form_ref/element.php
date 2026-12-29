@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Builder\Contained;
 use Bfforms\Builder\DefinitionStore;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
@@ -18,7 +19,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
 $options = ['Pick a form' => ''];
 // The picker list is only needed in the customizer; element.php also loads on visitor requests.
 if (\YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
-    foreach (\YOOtheme\app(DefinitionStore::class)->all() as ['id' => $id, 'title' => $title]) {
+    foreach (Contained::run('element.form_ref', static fn(): array => \YOOtheme\app(DefinitionStore::class)->all(), []) as ['id' => $id, 'title' => $title]) {
         $options["{$title} (#{$id})"] = $id;
     }
 }
@@ -35,29 +36,31 @@ return [
     'templates' => ['render' => __DIR__ . '/templates/template.php'],
     'transforms' => [
         'preload' => static function (object $node, array $params): void {
-            if (($params['context'] ?? null) !== 'render') {
-                return;
-            }
-            $id = (string) ($node->props['definition'] ?? '');
-            // A Form placed inside a form definition would render a form in a form.
-            if ($id === '' || Canvas::ancestor($params['path'] ?? []) !== null) {
-                return;
-            }
-            $json = \YOOtheme\app(DefinitionStore::class)->layout($id);
-            $layout = $json !== null ? json_decode($json) : null;
-            $canvas = is_object($layout) ? Canvas::find($layout) : null;
-            if ($canvas === null) {
-                $node->props['missing'] = true;
+            Contained::run('prepare.form_ref', static function () use ($node, $params): void {
+                if (($params['context'] ?? null) !== 'render') {
+                    return;
+                }
+                $id = (string) ($node->props['definition'] ?? '');
+                // A Form placed inside a form definition would render a form in a form.
+                if ($id === '' || Canvas::ancestor($params['path'] ?? []) !== null) {
+                    return;
+                }
+                $json = \YOOtheme\app(DefinitionStore::class)->layout($id);
+                $layout = $json !== null ? json_decode($json) : null;
+                $canvas = is_object($layout) ? Canvas::find($layout) : null;
+                if ($canvas === null) {
+                    $node->props['missing'] = true;
 
-                return;
-            }
-            // Page-level override of the success message.
-            if (($node->props['message_success'] ?? '') !== '') {
-                // Stored props may be missing or decoded as an empty array.
-                $canvas->props = (object) ($canvas->props ?? []);
-                $canvas->props->message_success = $node->props['message_success'];
-            }
-            $node->children = [$canvas];
+                    return;
+                }
+                // Page-level override of the success message.
+                if (($node->props['message_success'] ?? '') !== '') {
+                    // Stored props may be missing or decoded as an empty array.
+                    $canvas->props = (object) ($canvas->props ?? []);
+                    $canvas->props->message_success = $node->props['message_success'];
+                }
+                $node->children = [$canvas];
+            });
         },
     ],
     'fields' => [

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Gf;
 
+use Bfforms\Value;
+
 /** GfFormGateway over Gravity Forms' public API (GFAPI) and its capabilities (GFCommon). */
 final class WpGfFormGateway implements GfFormGateway
 {
@@ -17,7 +19,7 @@ final class WpGfFormGateway implements GfFormGateway
         $form = class_exists(\GFAPI::class) ? \GFAPI::get_form($formId) : false;
 
         // GF_Field objects → arrays (they serialise their public properties).
-        return is_array($form) ? json_decode((string) json_encode($form), true) : null;
+        return is_array($form) ? Value::map(json_decode((string) json_encode($form), true)) : null;
     }
 
     public function all(): array
@@ -27,7 +29,7 @@ final class WpGfFormGateway implements GfFormGateway
         }
         $out = [];
         foreach (\GFAPI::get_forms(true, false, 'title') as $form) {
-            $out[] = ['id' => (string) $form['id'], 'title' => (string) $form['title']];
+            $out[] = ['id' => Value::text($form['id']), 'title' => Value::text($form['title'])];
         }
 
         return $out;

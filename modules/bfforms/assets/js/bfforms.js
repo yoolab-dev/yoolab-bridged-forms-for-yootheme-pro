@@ -11,6 +11,7 @@
  */
 
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+/** @type {Record<string, string>} */
 const FALLBACK = {
     sent: 'Thank you, your message has been sent.',
     invalid: 'Some fields are not valid. Please check them and send again.',
@@ -29,11 +30,21 @@ function loadTurnstile() {
     document.head.append(script);
 }
 
+/**
+ * @param {HTMLFormElement} form
+ * @param {string} id
+ * @returns {NodeListOf<HTMLInputElement>}
+ */
 function controlsFor(form, id) {
     const name = CSS.escape(`f[${id}]`);
     return form.querySelectorAll(`[name="${name}"], [name="${CSS.escape(`f[${id}][]`)}"]`);
 }
 
+/**
+ * @param {HTMLElement} box
+ * @param {'sent' | 'error'} kind
+ * @param {string} text
+ */
 function showStatus(box, kind, text) {
     const alert = document.createElement('div');
     alert.className = `uk-alert ${kind === 'sent' ? 'uk-alert-success' : 'uk-alert-danger'}`;
@@ -42,17 +53,24 @@ function showStatus(box, kind, text) {
     box.hidden = false;
 }
 
+/** @param {HTMLFormElement} form */
 function clearErrors(form) {
-    for (const el of form.querySelectorAll('[data-bfforms-error]')) {
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('[data-bfforms-error]'))) {
         el.textContent = '';
         el.hidden = true;
     }
     for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
 }
 
+/**
+ * @param {HTMLFormElement} form
+ * @param {Record<string, string> | undefined} errors
+ */
 function showErrors(form, errors) {
+    /** @type {HTMLInputElement | null} */
     let first = null;
     for (const [id, message] of Object.entries(errors ?? {})) {
+        /** @type {HTMLElement | null} */
         const box = form.querySelector(`[data-bfforms-error="${CSS.escape(id)}"]`);
         if (box) {
             box.textContent = message;
@@ -66,15 +84,26 @@ function showErrors(form, errors) {
     first?.focus();
 }
 
+/**
+ * @param {HTMLFormElement} form
+ * @param {string} name
+ * @param {Record<string, unknown>} detail
+ */
 function emit(form, name, detail) {
     form.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key: form.dataset.bfformsKey, ...detail } }));
 }
 
+/** @param {HTMLFormElement} form */
 function bind(form) {
+    /** @type {HTMLButtonElement | null} */
     const button = form.querySelector('button[type="submit"]');
+    /** @type {HTMLElement | null} */
     const status = form.querySelector('.el-status');
+    /** @type {HTMLElement | null} */
     const captcha = form.querySelector('[data-bfforms-captcha="turnstile"]');
 
+    // Without the place for an answer the form still posts the plain way.
+    if (!status) return;
     if (captcha) loadTurnstile();
 
     // A 303 back from a submission made without this script (?bf_status=…&bf_form=<key>).
@@ -131,7 +160,11 @@ function bind(form) {
 
 const STAMP_MAX_AGE = 3600;
 
-/** Age in seconds of a signed `_bf_t` stamp (its payload is readable JSON: [time, …]). */
+/**
+ * Age in seconds of a signed `_bf_t` stamp (its payload is readable JSON: [time, …]).
+ *
+ * @param {string} token
+ */
 export function stampAge(token, now = Date.now() / 1000) {
     try {
         const [time] = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
@@ -141,14 +174,21 @@ export function stampAge(token, now = Date.now() / 1000) {
     }
 }
 
-/** The stamp route next to the submit route; null for the static export's Worker action. */
+/**
+ * The stamp route next to the submit route; null for the static export's Worker action.
+ *
+ * @param {string} action
+ */
 export function stampUrl(action) {
     const url = action.replace(/bfforms(\/|%2F)submit/i, 'bfforms$1stamp');
     return url === action ? null : url;
 }
 
+/** @param {HTMLFormElement} form */
 async function refreshStamp(form) {
+    /** @type {HTMLInputElement | null} */
     const stamp = form.querySelector('input[name="_bf_t"]');
+    /** @type {HTMLInputElement | null} */
     const binding = form.querySelector('input[name="_bf_form"]');
     const url = stampUrl(form.action);
     if (!stamp || !binding || !url || stampAge(stamp.value) < STAMP_MAX_AGE) return;
@@ -164,5 +204,5 @@ async function refreshStamp(form) {
 }
 
 if (typeof document !== 'undefined') {
-    for (const form of document.querySelectorAll('form[data-bfforms="v1"]')) bind(form);
+    for (const form of /** @type {NodeListOf<HTMLFormElement>} */ (document.querySelectorAll('form[data-bfforms="v1"]'))) bind(form);
 }

@@ -42,8 +42,7 @@ final class Events
             Event::emit($event, $payload);
         } catch (\Throwable $e) {
             // Class, code and throw site only: the message may quote submitted values.
-            Log::write('error', ['event' => 'bfforms.listener_error', 'listener_of' => $event, 'provider' => $provider, 'form' => $formId,
-                'exception' => $e::class, 'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
+            Log::write('error', ['event' => 'bfforms.listener_error', 'listener_of' => $event, 'provider' => $provider, 'form' => $formId] + Log::fault($e));
         }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
@@ -135,15 +136,15 @@ final class ConvertFormsFormWriter implements FormWriter
         $names = [];
         $nextKey = 1;
         foreach (self::fieldList($params) as $f) {
-            $nextKey = max($nextKey, (int) $f['key'] + 1);
+            $nextKey = max($nextKey, Value::int($f['key']) + 1);
             $names[self::name($f)] = true;
-            $type = (string) ($f['type'] ?? '');
+            $type = Value::text($f['type'] ?? '');
             if ($type === 'submit') {
                 $submit[] = $f;
             } elseif (in_array($type, self::LAYOUT, true)) {
                 $tail[] = $f;
             } else {
-                $existing[(string) $f['key']] = $f;
+                $existing[Value::text($f['key'])] = $f;
             }
         }
 
@@ -151,7 +152,7 @@ final class ConvertFormsFormWriter implements FormWriter
         $overwritten = [];
         foreach ($fields as ['node' => $node]) {
             $props = $node->props;
-            $key = (string) ($props['field_id'] ?? '');
+            $key = Value::text($props['field_id'] ?? '');
             if (($node->type ?? '') === Canvas::NATIVE) {
                 // Plugin field: moves with its element, untouched otherwise.
                 if (!isset($existing[$key])) {
@@ -165,12 +166,12 @@ final class ConvertFormsFormWriter implements FormWriter
                 unset($node->props['sync_missing']);
                 continue;
             }
-            $kind = (string) ($props['field_kind'] ?? 'text');
+            $kind = Value::text($props['field_kind'] ?? 'text');
             $current = isset($existing[$key]) && self::fits($existing[$key], $kind) ? $existing[$key] : null;
             $merged = Canvas::merge($props, $current !== null ? self::core($current, $kind) : []);
             $values = $merged['values'];
             foreach ($merged['conflicts'] as $option => $pair) {
-                $overwritten[] = ['field' => (string) ($values['label'] ?? $key), 'option' => $option, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
+                $overwritten[] = ['field' => Value::text($values['label'] ?? $key), 'option' => $option, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
             }
             $type = self::TYPES[$kind];
             if ($current === null && isset($existing[$key])) {
@@ -193,7 +194,7 @@ final class ConvertFormsFormWriter implements FormWriter
             $out[] = $field;
 
             // Back into the element: key, merged core values, snapshot of what Convert Forms holds.
-            $node->props['field_id'] = (string) $field['key'];
+            $node->props['field_id'] = Value::text($field['key']);
             $synced = self::core($field, $kind);
             foreach (Canvas::CORE as $option) {
                 $node->props[$option] = $synced[$option];
@@ -211,10 +212,11 @@ final class ConvertFormsFormWriter implements FormWriter
         // The send button closes the form (Convert Forms' own rendering needs one).
         array_push($out, ...($submit !== [] ? $submit : [['key' => (string) $nextKey, 'type' => 'submit'] + $this->forms->fieldDefaults('submit')]));
 
-        $params['fields'] = [];
+        $list = [];
         foreach ($out as $f) {
-            $params['fields']['fields' . $f['key']] = $f;
+            $list['fields' . Value::text($f['key'])] = $f;
         }
+        $params['fields'] = $list;
         // The Tasks plugin deletes every task missing from this key: tasks are never ours to write.
         unset($params['tasks']);
 
@@ -272,7 +274,7 @@ final class ConvertFormsFormWriter implements FormWriter
     /**
      * Refuses a save Convert Forms could not hold, before anything is written.
      *
-     * @param list<array{node: \stdClass, page: int}> $fields
+     * @param list<array{node: object{props: array<string, mixed>}&\stdClass, page: int}> $fields
      */
     private static function refuseUnsupported(array $fields): void
     {
@@ -282,11 +284,11 @@ final class ConvertFormsFormWriter implements FormWriter
             if (($node->type ?? '') !== Canvas::INPUT) {
                 continue;
             }
-            $kind = (string) ($node->props['field_kind'] ?? 'text');
-            $label = trim((string) ($node->props['label'] ?? '')) ?: $kind;
+            $kind = Value::text($node->props['field_kind'] ?? 'text');
+            $label = trim(Value::text($node->props['label'] ?? '')) ?: $kind;
             if (!isset(self::TYPES[$kind])) {
                 $unsupported[] = $label;
-            } elseif (in_array($kind, ['select', 'radio', 'checkbox'], true) && trim((string) ($node->props['field_choices_text'] ?? '')) === '') {
+            } elseif (in_array($kind, ['select', 'radio', 'checkbox'], true) && trim(Value::text($node->props['field_choices_text'] ?? '')) === '') {
                 $empty[] = $label;
             }
         }
@@ -303,7 +305,7 @@ final class ConvertFormsFormWriter implements FormWriter
     {
         $form = $fieldId !== '' ? $this->load($formId) : null;
         foreach ($form !== null ? self::fieldList($form['params']) : [] as $f) {
-            if ((string) $f['key'] === $fieldId) {
+            if (Value::text($f['key']) === $fieldId) {
                 return $f;
             }
         }
@@ -334,11 +336,9 @@ final class ConvertFormsFormWriter implements FormWriter
     private static function fieldList(array $params): array
     {
         $out = [];
-        foreach ((array) ($params['fields'] ?? []) as $index => $f) {
-            if (is_array($f)) {
-                $f['key'] = self::str($f, 'key') !== '' ? self::str($f, 'key') : (string) preg_replace('/\D+/', '', (string) $index);
-                $out[] = $f;
-            }
+        foreach (Value::maps($params['fields'] ?? []) as $index => $f) {
+            $f['key'] = self::str($f, 'key') !== '' ? self::str($f, 'key') : (string) preg_replace('/\D+/', '', (string) $index);
+            $out[] = $f;
         }
 
         return $out;
@@ -351,7 +351,7 @@ final class ConvertFormsFormWriter implements FormWriter
     private static function describeField(array $f): array
     {
         return [
-            'id' => (string) $f['key'],
+            'id' => Value::text($f['key']),
             'label' => self::text(self::str($f, 'label')) ?: self::name($f),
             'required' => self::required($f),
             // Empty: not modelled by the builder (becomes a Plugin field, kept as is).
@@ -429,7 +429,7 @@ final class ConvertFormsFormWriter implements FormWriter
      */
     private static function apply(array $field, array $values, string $kind): array
     {
-        $label = (string) ($values['label'] ?? '');
+        $label = Value::text($values['label'] ?? '');
         // Always explicit: Convert Forms reads a missing key as required.
         $field['required'] = !empty($values['field_required']) ? '1' : '0';
 
@@ -445,16 +445,16 @@ final class ConvertFormsFormWriter implements FormWriter
         $field['label'] = $label;
         if ($kind === 'hidden') {
             $field['required'] = '0';
-            $field['value'] = (string) ($values['field_default'] ?? '');
+            $field['value'] = Value::text($values['field_default'] ?? '');
 
             return $field;
         }
-        $placeholder = (string) ($values['field_placeholder'] ?? '');
+        $placeholder = Value::text($values['field_placeholder'] ?? '');
         // An unset key stays unset, so a first save after an import changes nothing.
         if (in_array(self::TYPES[$kind], self::PLACEHOLDER_TYPES, true) && $placeholder !== self::str($field, 'placeholder')) {
             $field['placeholder'] = $placeholder;
         }
-        if (in_array(self::TYPES[$kind], self::CHOICE_TYPES, true) && self::core($field, $kind)['field_choices_text'] !== (string) ($values['field_choices_text'] ?? '')) {
+        if (in_array(self::TYPES[$kind], self::CHOICE_TYPES, true) && self::core($field, $kind)['field_choices_text'] !== Value::text($values['field_choices_text'] ?? '')) {
             // A choice whose label still exists keeps its id and other settings (calculation value,
             // default); new choices take the next free id.
             $old = [];
@@ -464,7 +464,7 @@ final class ConvertFormsFormWriter implements FormWriter
                 $max = max($max, (int) $id);
             }
             $choices = [];
-            foreach (preg_split('/\R/', (string) ($values['field_choices_text'] ?? '')) ?: [] as $line) {
+            foreach (preg_split('/\R/', Value::text($values['field_choices_text'] ?? '')) ?: [] as $line) {
                 if (trim($line) === '') {
                     continue;
                 }
@@ -494,7 +494,7 @@ final class ConvertFormsFormWriter implements FormWriter
     {
         $raw = is_array($f['choices'] ?? null) && is_array($f['choices']['choices'] ?? null) ? $f['choices']['choices'] : [];
 
-        return array_filter($raw, static fn($c): bool => is_array($c) && trim(self::str($c, 'label')) !== '');
+        return array_filter(Value::maps($raw), static fn(array $c): bool => trim(self::str($c, 'label')) !== '');
     }
 
     /**

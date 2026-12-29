@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Definitions;
 
+use Bfforms\WordPress\Database;
+use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\DefinitionStore;
+use Bfforms\Guard;
 use YOOtheme\Url;
 
 /**
@@ -59,6 +62,12 @@ final class WpDefinitionStore implements DefinitionStore
     /** Stores the plugin form the definition's canvas syncs into (removed when it has none). */
     public static function index(int $postId): void
     {
+        // The design is saved already; the index is rebuilt by its next save.
+        Guard::run('index', static fn() => self::indexOne($postId));
+    }
+
+    private static function indexOne(int $postId): void
+    {
         $post = get_post($postId);
         if (!$post instanceof \WP_Post || $post->post_type !== self::TYPE) {
             return;
@@ -74,13 +83,12 @@ final class WpDefinitionStore implements DefinitionStore
     /** Plugin form ref of the Form canvas in a stored layout ('' when none). */
     private static function refOf(string $content): string
     {
-        $layout = preg_match('/<!--\s*(\{.*\})\s*-->/s', $content, $m) ? json_decode($m[1]) : null;
-        $canvas = is_object($layout) ? Canvas::find($layout) : null;
-        $formId = (string) ($canvas->props->form_id ?? '');
+        $props = Canvas::settings(preg_match('/<!--\s*(\{.*\})\s*-->/s', $content, $m) ? json_decode($m[1]) : null);
+        $formId = Value::text($props['form_id'] ?? '');
         if ($formId === '') {
             return '';
         }
-        $provider = (string) ($canvas->props->synced_provider ?? '');
+        $provider = Value::text($props['synced_provider'] ?? '');
 
         return FormWriters::ref($provider !== '' ? $provider : FormWriters::LEGACY, $formId);
     }
@@ -93,15 +101,17 @@ final class WpDefinitionStore implements DefinitionStore
     public function all(): array
     {
         if ($this->all === null) {
-            global $wpdb;
+            $wpdb = Database::get();
             // Ids and titles only: no post content, meta or term caches.
             $rows = $wpdb->get_results($wpdb->prepare(
                 "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('private', 'publish', 'draft') ORDER BY post_date DESC, ID DESC",
                 self::TYPE,
             ));
             $this->all = [];
-            foreach ((array) $rows as $row) {
-                $this->all[] = ['id' => (string) $row->ID, 'title' => (string) $row->post_title !== '' ? (string) $row->post_title : '#' . $row->ID];
+            foreach (Value::maps($rows) as $row) {
+                $id = Value::text($row['ID'] ?? '');
+                $title = Value::text($row['post_title'] ?? '');
+                $this->all[] = ['id' => $id, 'title' => $title !== '' ? $title : '#' . $id];
             }
         }
 
@@ -235,7 +245,7 @@ final class WpDefinitionStore implements DefinitionStore
             }
             update_option(self::INDEXED, 1, false);
         }
-        global $wpdb;
+        $wpdb = Database::get();
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT m.post_id, m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
              WHERE m.meta_key = %s AND p.post_type = %s AND p.post_status IN ('private', 'publish', 'draft') ORDER BY p.post_date ASC, p.ID ASC",
@@ -243,9 +253,9 @@ final class WpDefinitionStore implements DefinitionStore
             self::TYPE,
         ));
         $this->formIds = [];
-        foreach ((array) $rows as $row) {
+        foreach (Value::maps($rows) as $row) {
             // A bare id was indexed before 0.3.0: a Gravity Forms form.
-            $this->formIds[(string) $row->post_id] = FormWriters::ref(...FormWriters::parseRef((string) $row->meta_value));
+            $this->formIds[Value::text($row['post_id'] ?? '')] = FormWriters::ref(...FormWriters::parseRef(Value::text($row['meta_value'] ?? '')));
         }
 
         return $this->formIds;
@@ -258,7 +268,7 @@ final class WpDefinitionStore implements DefinitionStore
      */
     public function placements(): array
     {
-        global $wpdb;
+        $wpdb = Database::get();
         $like = '%' . $wpdb->esc_like('"type":"' . Canvas::REF . '"') . '%';
         $ids = $wpdb->get_col($wpdb->prepare(
             "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', %s) AND post_status <> 'trash' AND post_content LIKE %s",
@@ -267,7 +277,7 @@ final class WpDefinitionStore implements DefinitionStore
         ));
         $out = [];
         foreach ($ids as $pid) {
-            $post = get_post((int) $pid);
+            $post = get_post(Value::int($pid));
             $layout = $post instanceof \WP_Post && preg_match('/<!--\s*(\{.*\})\s*-->/s', $post->post_content, $m) ? json_decode($m[1]) : null;
             if (!is_object($layout)) {
                 continue;

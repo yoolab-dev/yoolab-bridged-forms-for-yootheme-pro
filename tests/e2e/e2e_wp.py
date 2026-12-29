@@ -1,7 +1,7 @@
 """Builder-first forms on WordPress, end to end (spec 0.5.0): Gravity Forms, Contact Form 7, WPForms.
 
-Runs against dev/wordpress/compose.yml with YOOtheme Pro, the form plugins, this plugin and
-mail-sink.mu-plugin.php installed:  python3 -I tests/e2e/e2e_wp.py
+Runs on the lab (tests/e2e/lab/setup.sh) with this plugin installed, see run.sh:
+python3 -I tests/e2e/e2e_wp.py
 It leaves its forms and pages in the lab (titles start with "E2E"). The test add-on event-probe/ is
 installed for the run and removed at the end.
 """
@@ -19,8 +19,8 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLI = ['docker', 'compose', '-f', os.path.join(HERE, '../../dev/wordpress/compose.yml'), 'run', '--rm', '-T', 'cli', 'wp', '--user=admin']
-WEB = 'bfforms-wp-web-1'
+CLI = [os.path.join(HERE, 'lab/compose.sh'), 'run', '--rm', '-T', 'wp-cli', 'wp', '--user=admin']
+WEB = 'bfforms-lab-wordpress-1'
 failed = 0
 
 

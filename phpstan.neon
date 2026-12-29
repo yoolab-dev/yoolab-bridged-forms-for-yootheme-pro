@@ -1,11 +1,21 @@
 parameters:
-    level: 8
-    # The PHP floor (composer's platform is the CI PHP, 8.4.x): newer syntax fails the analysis.
-    phpVersion: 80300
+    level: 10
+    # Lowest supported PHP (the plugin headers say 8.4).
+    phpVersion: 80400
+    # The stub's value is only one of the versions the plugin runs on.
+    dynamicConstantNames:
+        - JVERSION
     paths:
         - modules/bfforms/src
         - modules/bfforms-wordpress/src
         - modules/bfforms-joomla/src
+        - modules/bfforms/bootstrap.php
+        - modules/bfforms-wordpress/bootstrap.php
+        - modules/bfforms-joomla/bootstrap.php
+        - build/wordpress/yoolab-bridged-forms-for-yootheme-pro.php
+        - build/joomla/script.php
+        - build/joomla/src
+        - build/joomla/services
     stubFiles:
         - stubs/yootheme.stub
         - stubs/cf7.stub

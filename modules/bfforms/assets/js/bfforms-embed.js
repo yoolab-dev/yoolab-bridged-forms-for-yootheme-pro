@@ -9,17 +9,31 @@
 
 const TIP_CLASSES = ['uk-text-danger', 'uk-text-small', 'uk-display-block', 'uk-margin-small-top'];
 
+/**
+ * The form plugin's class names and events (EmbedHints on the server).
+ *
+ * @typedef {{ ok: string[], fail: string[], tip?: string, response?: string, sentEvent?: string, failEvents?: string[] }} Hints
+ */
+
+/** @param {HTMLElement} root */
 function bind(root) {
+    /** @type {Hints} */
     let hints;
     try {
-        hints = JSON.parse(root.dataset.bfformsEmbed);
+        hints = JSON.parse(root.dataset.bfformsEmbed ?? '');
     } catch {
         return;
     }
+    /** @type {HTMLElement | null} */
     const status = root.querySelector(':scope > .el-status');
-    const cls = (name) => (name ? `.${CSS.escape(name)}` : null);
+    /** @param {string} name */
+    const cls = (name) => `.${CSS.escape(name)}`;
     const key = root.dataset.bfformsKey;
     const stateless = !hints.ok.length && !hints.fail.length;
+    /**
+     * @param {string} name
+     * @param {Record<string, unknown>} detail
+     */
     const emit = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key, ...detail } }));
 
     const styleTips = () => {
@@ -31,6 +45,7 @@ function bind(root) {
     };
 
     // Only rebuild the mirror when the message or state actually changed.
+    /** @type {string | null} */
     let shown = null;
     const mirror = () => {
         const source = hints.response && root.querySelector(cls(hints.response));
@@ -38,6 +53,7 @@ function bind(root) {
         source.setAttribute('data-bfforms-response-hidden', '');
         const text = source.textContent.trim();
         // The state class sits on the form (CF7) or on a wrapper around it (Convert Forms).
+        /** @param {string} state */
         const has = (state) => root.contains(source.closest(cls(state)));
         // A plugin without form states (Gravity Forms) only renders its response on success,
         // in place of the form; failures stay on its own field tips and summary.
@@ -73,8 +89,30 @@ function bind(root) {
     };
     update();
 
+    // Leaving a field makes the plugin check it, and pressing Send leaves the last one: its message comes or goes
+    // between press and release, the button moves, and the browser sees no click on it. A release where the button was
+    // when it was pressed is one. Only the mouse and touch get here: keys and screen readers click without a press.
+    /** @type {{ button: HTMLElement, box: DOMRect } | null} */
+    let pressed = null;
+    document.addEventListener('mousedown', ({ target, button: which }) => {
+        const button = target instanceof Element ? target.closest('button, input') : null;
+        const sends = (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) && button.type === 'submit' && !button.disabled;
+        pressed = which === 0 && sends && root.contains(button) ? { button, box: button.getBoundingClientRect() } : null;
+    }, true);
+    document.addEventListener('mouseup', ({ target, button: which, clientX: x, clientY: y }) => {
+        if (which !== 0 || !pressed) return;
+        const { button, box } = pressed;
+        pressed = null;
+        if (target instanceof Node && button.contains(target)) return; // The browser's own click follows.
+        if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) button.click();
+    }, true);
+
     // Capture phase: some plugins (Convert Forms) dispatch non-bubbling events on an inner node.
     // Only CustomEvents count, so an image's native `error` event is not mistaken for a failure.
+    /**
+     * @param {string} name
+     * @param {() => void} handler
+     */
     const on = (name, handler) =>
         root.addEventListener(name, (event) => event instanceof CustomEvent && handler(), true);
     if (hints.sentEvent) on(hints.sentEvent, () => emit('bfforms:sent', {}));
@@ -83,4 +121,4 @@ function bind(root) {
     }
 }
 
-for (const root of document.querySelectorAll('[data-bfforms-embed]')) bind(root);
+for (const root of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-bfforms-embed]'))) bind(root);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Gf;
 
+use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
@@ -134,7 +135,7 @@ final class GfFormWriter implements FormWriter
             }
             // Only the layout that created or imported the form writes to it: a layout carrying
             // another form's id (pasted JSON, another site's library) never rewrites that form.
-            if ((string) ($form[self::META]['owner'] ?? '') !== $owner) {
+            if (Value::text(Value::map($form[self::META] ?? [])['owner'] ?? '') !== $owner) {
                 throw new \RuntimeException("bfforms: Gravity Forms form {$formId} is not linked to this layout; import it from Appearance → Forms to design it here");
             }
         }
@@ -142,13 +143,13 @@ final class GfFormWriter implements FormWriter
         $existing = [];
         $pageFields = [];
         $nextId = 1;
-        foreach ((array) ($form['fields'] ?? []) as $f) {
-            $nextId = max($nextId, (int) $f['id'] + 1);
+        foreach (Value::maps($form['fields'] ?? []) as $f) {
+            $nextId = max($nextId, Value::int($f['id']) + 1);
             if (($f['type'] ?? '') === 'page') {
                 // Kept whole (label, buttons, conditional logic); only their place changes.
                 $pageFields[] = $f;
             } else {
-                $existing[(string) $f['id']] = $f;
+                $existing[Value::text($f['id'])] = $f;
             }
         }
 
@@ -166,7 +167,7 @@ final class GfFormWriter implements FormWriter
             $props = $node->props;
             if (($node->type ?? '') === Canvas::NATIVE) {
                 // Plugin field: the GF field moves with its element, untouched otherwise.
-                $gfId = (string) ($props['field_id'] ?? '');
+                $gfId = Value::text($props['field_id'] ?? '');
                 if (!isset($existing[$gfId])) {
                     $node->props['sync_missing'] = true;
                     continue;
@@ -175,18 +176,18 @@ final class GfFormWriter implements FormWriter
                 unset($existing[$gfId]);
                 $field['pageNumber'] = $page;
                 $out[] = $field;
-                $node->props = ['label' => trim(strip_tags((string) ($field['label'] ?? ''))), 'field_required' => !empty($field['isRequired']), 'plugin_type' => (string) ($field['type'] ?? '')] + $node->props;
+                $node->props = ['label' => trim(strip_tags(Value::text($field['label'] ?? ''))), 'field_required' => !empty($field['isRequired']), 'plugin_type' => Value::text($field['type'] ?? '')] + $node->props;
                 unset($node->props['sync_missing']);
                 continue;
             }
-            $kind = (string) ($props['field_kind'] ?? 'text');
+            $kind = Value::text($props['field_kind'] ?? 'text');
             $type = self::TYPES[$kind] ?? 'text';
-            $gfId = (string) ($props['field_id'] ?? '');
+            $gfId = Value::text($props['field_id'] ?? '');
             $current = isset($existing[$gfId]) && ($existing[$gfId]['type'] ?? '') === $type ? $existing[$gfId] : null;
             $merged = Canvas::merge($props, $current !== null ? self::core($current) : []);
             $values = $merged['values'];
             foreach ($merged['conflicts'] as $key => $pair) {
-                $overwritten[] = ['field' => (string) ($values['label'] ?? $gfId), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
+                $overwritten[] = ['field' => Value::text($values['label'] ?? $gfId), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
             }
             if ($current === null && isset($existing[$gfId])) {
                 // Kind changed in the builder: convert the GF field in place, so it keeps its id
@@ -204,7 +205,7 @@ final class GfFormWriter implements FormWriter
             $out[] = $field;
 
             // Back into the element: id, merged core values, snapshot of what GF now holds.
-            $node->props['field_id'] = (string) $field['id'];
+            $node->props['field_id'] = Value::text($field['id']);
             $synced = self::core($field);
             foreach (Canvas::CORE as $key) {
                 $node->props[$key] = $synced[$key];
@@ -255,8 +256,8 @@ final class GfFormWriter implements FormWriter
     public function read(string $formId, string $fieldId, string $kind = ''): ?array
     {
         $form = $formId !== '' && $fieldId !== '' ? $this->load($formId) : null;
-        foreach ($form['fields'] ?? [] as $f) {
-            if ((string) $f['id'] === $fieldId) {
+        foreach (Value::maps($form['fields'] ?? []) as $f) {
+            if (Value::text($f['id']) === $fieldId) {
                 return self::core($f);
             }
         }
@@ -267,8 +268,8 @@ final class GfFormWriter implements FormWriter
     public function logic(string $formId, string $fieldId): ?array
     {
         $form = $formId !== '' && $fieldId !== '' ? $this->load($formId) : null;
-        foreach ($form['fields'] ?? [] as $f) {
-            if ((string) $f['id'] === $fieldId) {
+        foreach (Value::maps($form['fields'] ?? []) as $f) {
+            if (Value::text($f['id']) === $fieldId) {
                 return self::logicOf($f);
             }
         }
@@ -290,13 +291,13 @@ final class GfFormWriter implements FormWriter
         }
         $rules = [];
         foreach ($logic['rules'] as $rule) {
-            $op = is_array($rule) ? (string) ($rule['operator'] ?? '') : '';
-            $source = is_array($rule) ? (string) ($rule['fieldId'] ?? '') : '';
+            $op = is_array($rule) ? Value::text($rule['operator'] ?? '') : '';
+            $source = is_array($rule) ? Value::text($rule['fieldId'] ?? '') : '';
             // Only rules on another field's value (not entry meta such as "created_by").
             if (!in_array($op, self::LOGIC_OPS, true) || !preg_match('/^\d+(\.\d+)?$/', $source)) {
                 return null;
             }
-            $rules[] = ['field' => $source, 'op' => $op, 'value' => (string) ($rule['value'] ?? '')];
+            $rules[] = ['field' => $source, 'op' => $op, 'value' => Value::text($rule['value'] ?? '')];
         }
 
         return [
@@ -319,7 +320,7 @@ final class GfFormWriter implements FormWriter
             return null;
         }
         $pages = [[]];
-        foreach ((array) ($form['fields'] ?? []) as $f) {
+        foreach (Value::maps($form['fields'] ?? []) as $f) {
             if (($f['type'] ?? '') === 'page') {
                 $pages[] = [];
             } else {
@@ -327,7 +328,7 @@ final class GfFormWriter implements FormWriter
             }
         }
 
-        return ['title' => (string) ($form['title'] ?? ''), 'pages' => $pages];
+        return ['title' => Value::text($form['title'] ?? ''), 'pages' => $pages];
     }
 
     /**
@@ -336,15 +337,15 @@ final class GfFormWriter implements FormWriter
      */
     private static function describeField(array $f): array
     {
-        $type = (string) ($f['type'] ?? '');
+        $type = Value::text($f['type'] ?? '');
 
         return [
-            'id' => (string) $f['id'],
-            'label' => trim(strip_tags((string) ($f['label'] ?? ''))) ?: (string) $f['id'],
+            'id' => Value::text($f['id']),
+            'label' => trim(strip_tags(Value::text($f['label'] ?? ''))) ?: Value::text($f['id']),
             'required' => !empty($f['isRequired']),
             // Empty: a GF field type the builder does not model (becomes a Plugin field). A date
             // field is modelled as a date picker only: GF's dropdown/text dates post 3 inputs.
-            'kind' => $type === 'date' && !in_array((string) ($f['dateType'] ?? 'datepicker'), ['', 'datepicker'], true)
+            'kind' => $type === 'date' && !in_array(Value::text($f['dateType'] ?? 'datepicker'), ['', 'datepicker'], true)
                 ? ''
                 : (string) (array_flip(self::TYPES)[$type] ?? ''),
             'core' => self::core($f),
@@ -388,19 +389,19 @@ final class GfFormWriter implements FormWriter
     private static function core(array $f): array
     {
         $lines = [];
-        foreach ((array) ($f['choices'] ?? []) as $c) {
-            $text = (string) ($c['text'] ?? '');
-            $value = (string) ($c['value'] ?? $text);
+        foreach (Value::maps($f['choices'] ?? []) as $c) {
+            $text = Value::text($c['text'] ?? '');
+            $value = Value::text($c['value'] ?? $text);
             $lines[] = $value === $text ? $text : "{$text}|{$value}";
         }
 
         return [
-            'label' => ($f['type'] ?? '') === 'consent' ? (string) ($f['checkboxLabel'] ?? $f['label'] ?? '') : (string) ($f['label'] ?? ''),
+            'label' => ($f['type'] ?? '') === 'consent' ? Value::text($f['checkboxLabel'] ?? $f['label'] ?? '') : Value::text($f['label'] ?? ''),
             'field_required' => !empty($f['isRequired']),
-            'field_placeholder' => (string) ($f['placeholder'] ?? ''),
+            'field_placeholder' => Value::text($f['placeholder'] ?? ''),
             'field_choices_text' => implode("\n", $lines),
-            'field_default' => ($f['type'] ?? '') === 'hidden' ? (string) ($f['defaultValue'] ?? '') : '',
-            'field_accept_text' => ($f['type'] ?? '') === 'fileupload' ? (string) ($f['allowedExtensions'] ?? '') : '',
+            'field_default' => ($f['type'] ?? '') === 'hidden' ? Value::text($f['defaultValue'] ?? '') : '',
+            'field_accept_text' => ($f['type'] ?? '') === 'fileupload' ? Value::text($f['allowedExtensions'] ?? '') : '',
             'field_maxmb' => ($f['type'] ?? '') === 'fileupload' && is_numeric($f['maxFileSize'] ?? null) ? (string) $f['maxFileSize'] : '',
             'field_multiple' => ($f['type'] ?? '') === 'fileupload' && !empty($f['multipleFiles']),
             'field_maxfiles' => ($f['type'] ?? '') === 'fileupload' && is_numeric($f['maxFiles'] ?? null) ? (string) $f['maxFiles'] : '',
@@ -416,8 +417,8 @@ final class GfFormWriter implements FormWriter
      */
     private static function apply(array $field, array $values, string $kind): array
     {
-        $id = (int) $field['id'];
-        $label = (string) ($values['label'] ?? '');
+        $id = Value::int($field['id']);
+        $label = Value::text($values['label'] ?? '');
         $field['isRequired'] = !empty($values['field_required']);
 
         if ($kind === 'consent') {
@@ -435,7 +436,7 @@ final class GfFormWriter implements FormWriter
 
         $field['label'] = $label;
         if ($kind === 'hidden') {
-            $field['defaultValue'] = (string) ($values['field_default'] ?? '');
+            $field['defaultValue'] = Value::text($values['field_default'] ?? '');
 
             return $field;
         }
@@ -453,18 +454,20 @@ final class GfFormWriter implements FormWriter
                     ['id' => "{$id}.8", 'label' => 'Suffix', 'name' => '', 'isHidden' => true],
                 ];
             }
-            foreach ($field['inputs'] as $i => $input) {
-                if (in_array((string) ($input['id'] ?? ''), ["{$id}.3", "{$id}.6"], true) && !empty($input['isHidden'])) {
-                    unset($field['inputs'][$i]['isHidden']);
+            $field['inputs'] = array_map(static function (array $input) use ($id): array {
+                if (in_array(Value::text($input['id'] ?? ''), ["{$id}.3", "{$id}.6"], true) && !empty($input['isHidden'])) {
+                    unset($input['isHidden']);
                 }
-            }
+
+                return $input;
+            }, Value::maps($field['inputs']));
 
             return $field;
         }
         if ($kind === 'file') {
             // GF's own format: lower case, no dots, comma separated (unchanged when equivalent).
-            $extensions = self::extensions((string) ($values['field_accept_text'] ?? ''));
-            if ($extensions !== self::extensions((string) ($field['allowedExtensions'] ?? ''))) {
+            $extensions = self::extensions(Value::text($values['field_accept_text'] ?? ''));
+            if ($extensions !== self::extensions(Value::text($field['allowedExtensions'] ?? ''))) {
                 $field['allowedExtensions'] = $extensions;
             }
             $field['maxFileSize'] = is_numeric($values['field_maxmb'] ?? null) ? (string) $values['field_maxmb'] : '';
@@ -474,7 +477,7 @@ final class GfFormWriter implements FormWriter
             return $field;
         }
         if (in_array($kind, ['text', 'email', 'tel', 'url', 'textarea', 'number', 'select', 'date'], true)) {
-            $field['placeholder'] = (string) ($values['field_placeholder'] ?? '');
+            $field['placeholder'] = Value::text($values['field_placeholder'] ?? '');
         }
         if ($kind === 'tel') {
             $field['phoneFormat'] ??= 'international';
@@ -485,11 +488,11 @@ final class GfFormWriter implements FormWriter
         }
 
         // Choices unchanged: keep GF's own arrays (price, pre-selection, inputs) untouched.
-        $sameChoices = isset($field['choices']) && self::core($field)['field_choices_text'] === (string) ($values['field_choices_text'] ?? '');
+        $sameChoices = isset($field['choices']) && self::core($field)['field_choices_text'] === Value::text($values['field_choices_text'] ?? '');
         if (in_array($kind, ['select', 'radio', 'checkbox'], true) && !$sameChoices) {
             $choices = [];
             $valued = false;
-            foreach (preg_split('/\R/', (string) ($values['field_choices_text'] ?? '')) ?: [] as $line) {
+            foreach (preg_split('/\R/', Value::text($values['field_choices_text'] ?? '')) ?: [] as $line) {
                 if (trim($line) === '') {
                     continue;
                 }
@@ -504,10 +507,11 @@ final class GfFormWriter implements FormWriter
                 // choices take the next free number; GF skips multiples of 10.
                 $old = [];
                 $max = 0;
+                $inputsNow = array_values((array) ($field['inputs'] ?? []));
                 foreach (array_values((array) ($field['choices'] ?? [])) as $i => $c) {
-                    $input = $field['inputs'][$i] ?? null;
-                    if (is_array($c) && is_array($input) && preg_match('/^\d+\.(\d+)$/', (string) ($input['id'] ?? ''), $m)) {
-                        $old[(string) ($c['value'] ?? $c['text'] ?? '')] ??= (int) $m[1];
+                    $input = $inputsNow[$i] ?? null;
+                    if (is_array($c) && is_array($input) && preg_match('/^\d+\.(\d+)$/', Value::text($input['id'] ?? ''), $m)) {
+                        $old[Value::text($c['value'] ?? $c['text'] ?? '')] ??= (int) $m[1];
                         $max = max($max, (int) $m[1]);
                     }
                 }

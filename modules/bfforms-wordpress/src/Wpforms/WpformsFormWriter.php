@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Wpforms;
 
+use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriter;
 
@@ -136,18 +137,18 @@ final class WpformsFormWriter implements FormWriter
         $breaks = [];
         $top = null;
         $bottom = null;
-        $nextId = max(1, (int) ($data['field_id'] ?? 0));
+        $nextId = max(1, Value::int($data['field_id'] ?? 0));
         foreach (self::fieldList($data) as $f) {
-            $nextId = max($nextId, (int) $f['id'] + 1);
+            $nextId = max($nextId, Value::int($f['id']) + 1);
             if (($f['type'] ?? '') === 'pagebreak') {
                 // Kept whole (title, buttons, progress settings); only their place changes.
-                match ((string) ($f['position'] ?? '')) {
+                match (Value::text($f['position'] ?? '')) {
                     'top' => $top = $f,
                     'bottom' => $bottom = $f,
                     default => $breaks[] = $f,
                 };
             } else {
-                $existing[(string) $f['id']] = $f;
+                $existing[Value::text($f['id'])] = $f;
             }
         }
 
@@ -163,7 +164,7 @@ final class WpformsFormWriter implements FormWriter
             $props = $node->props;
             if (($node->type ?? '') === Canvas::NATIVE) {
                 // Plugin field: the WPForms field moves with its element, untouched otherwise.
-                $wfId = (string) ($props['field_id'] ?? '');
+                $wfId = Value::text($props['field_id'] ?? '');
                 if (!isset($existing[$wfId])) {
                     $node->props['sync_missing'] = true;
                     continue;
@@ -171,18 +172,18 @@ final class WpformsFormWriter implements FormWriter
                 $field = $existing[$wfId];
                 unset($existing[$wfId]);
                 $out[] = $field;
-                $node->props = ['label' => self::text((string) ($field['label'] ?? '')), 'field_required' => self::required($field), 'plugin_type' => (string) ($field['type'] ?? '')] + $node->props;
+                $node->props = ['label' => self::text(Value::text($field['label'] ?? '')), 'field_required' => self::required($field), 'plugin_type' => Value::text($field['type'] ?? '')] + $node->props;
                 unset($node->props['sync_missing']);
                 continue;
             }
-            $kind = (string) ($props['field_kind'] ?? 'text');
+            $kind = Value::text($props['field_kind'] ?? 'text');
             $type = self::TYPES[$kind] ?? 'text';
-            $wfId = (string) ($props['field_id'] ?? '');
+            $wfId = Value::text($props['field_id'] ?? '');
             $current = isset($existing[$wfId]) && self::fits($existing[$wfId], $type) ? $existing[$wfId] : null;
             $merged = Canvas::merge($props, $current !== null ? self::core($current) : []);
             $values = $merged['values'];
             foreach ($merged['conflicts'] as $key => $pair) {
-                $overwritten[] = ['field' => (string) ($values['label'] ?? $wfId), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
+                $overwritten[] = ['field' => Value::text($values['label'] ?? $wfId), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
             }
             if ($current === null && isset($existing[$wfId])) {
                 // Kind changed in the builder: same id (entries, smart tags and other fields'
@@ -198,7 +199,7 @@ final class WpformsFormWriter implements FormWriter
             $out[] = $field;
 
             // Back into the element: id, merged core values, snapshot of what WPForms now holds.
-            $node->props['field_id'] = (string) $field['id'];
+            $node->props['field_id'] = Value::text($field['id']);
             $synced = self::core($field);
             foreach (Canvas::CORE as $key) {
                 $node->props[$key] = $synced[$key];
@@ -223,7 +224,7 @@ final class WpformsFormWriter implements FormWriter
 
         $data['fields'] = [];
         foreach ($out as $f) {
-            $data['fields'][(string) $f['id']] = $f;
+            $data['fields'][Value::text($f['id'])] = $f;
         }
         $data['field_id'] = (string) $nextId;
         $data['settings'] = (array) ($data['settings'] ?? []);
@@ -276,7 +277,7 @@ final class WpformsFormWriter implements FormWriter
      */
     public static function logicOf(array $field, array $data): ?array
     {
-        if ((string) ($field['conditional_logic'] ?? '') !== '1' || !is_array($field['conditionals'] ?? null)) {
+        if (Value::text($field['conditional_logic'] ?? '') !== '1' || !is_array($field['conditionals'] ?? null)) {
             return null;
         }
         $groups = array_values(array_filter($field['conditionals'], static fn($g): bool => is_array($g) && $g !== []));
@@ -289,23 +290,23 @@ final class WpformsFormWriter implements FormWriter
         }
         $byId = [];
         foreach (self::fieldList($data) as $f) {
-            $byId[(string) $f['id']] = $f;
+            $byId[Value::text($f['id'])] = $f;
         }
         $rules = [];
         foreach ($groups as $group) {
             foreach ($group as $rule) {
-                $op = is_array($rule) ? (string) ($rule['operator'] ?? '') : '';
-                $source = is_array($rule) ? (string) ($rule['field'] ?? '') : '';
+                $op = is_array($rule) ? Value::text($rule['operator'] ?? '') : '';
+                $source = is_array($rule) ? Value::text($rule['field'] ?? '') : '';
                 if (!isset(self::LOGIC_OPS[$op]) || !isset($byId[$source])) {
                     return null;
                 }
-                $value = (string) ($rule['value'] ?? '');
-                if (in_array((string) ($byId[$source]['type'] ?? ''), ['select', 'radio', 'checkbox'], true)) {
-                    $choice = $byId[$source]['choices'][$value] ?? null;
+                $value = Value::text($rule['value'] ?? '');
+                if (in_array(Value::text($byId[$source]['type'] ?? ''), ['select', 'radio', 'checkbox'], true)) {
+                    $choice = Value::map($byId[$source]['choices'] ?? [])[$value] ?? null;
                     if (!is_array($choice)) {
                         return null;
                     }
-                    $value = (string) ($choice['label'] ?? '');
+                    $value = Value::text($choice['label'] ?? '');
                 }
                 $rules[] = ['field' => $source, 'op' => self::LOGIC_OPS[$op], 'value' => $value];
             }
@@ -332,7 +333,7 @@ final class WpformsFormWriter implements FormWriter
         $pages = [[]];
         foreach (self::fieldList($form['data']) as $f) {
             if (($f['type'] ?? '') === 'pagebreak') {
-                if (!in_array((string) ($f['position'] ?? ''), ['top', 'bottom'], true)) {
+                if (!in_array(Value::text($f['position'] ?? ''), ['top', 'bottom'], true)) {
                     $pages[] = [];
                 }
             } else {
@@ -340,13 +341,13 @@ final class WpformsFormWriter implements FormWriter
             }
         }
 
-        return ['title' => $form['title'] !== '' ? $form['title'] : (string) ($form['data']['settings']['form_title'] ?? ''), 'pages' => $pages];
+        return ['title' => $form['title'] !== '' ? $form['title'] : Value::text(Value::map($form['data']['settings'] ?? [])['form_title'] ?? ''), 'pages' => $pages];
     }
 
     /**
      * Refuses a save that needs WPForms Pro on WPForms Lite, before anything is written.
      *
-     * @param list<array{node: \stdClass, page: int}> $fields
+     * @param list<array{node: object{props: array<string, mixed>}&\stdClass, page: int}> $fields
      */
     private function refuseProOnly(array $fields): void
     {
@@ -358,9 +359,9 @@ final class WpformsFormWriter implements FormWriter
             if ($page > 1) {
                 $need['Page break'] = true;
             }
-            $kind = (string) ($node->props['field_kind'] ?? '');
+            $kind = Value::text($node->props['field_kind'] ?? '');
             if (($node->type ?? '') === Canvas::INPUT && in_array(self::TYPES[$kind], self::PRO_TYPES, true)) {
-                $need[trim((string) ($node->props['label'] ?? '')) ?: $kind] = true;
+                $need[trim(Value::text($node->props['label'] ?? '')) ?: $kind] = true;
             }
         }
         if ($need !== []) {
@@ -373,7 +374,7 @@ final class WpformsFormWriter implements FormWriter
     {
         $form = $formId !== '' && $fieldId !== '' ? $this->load($formId) : null;
         foreach ($form !== null ? self::fieldList($form['data']) : [] as $f) {
-            if ((string) $f['id'] === $fieldId) {
+            if (Value::text($f['id']) === $fieldId) {
                 return $f;
             }
         }
@@ -398,11 +399,9 @@ final class WpformsFormWriter implements FormWriter
     private static function fieldList(array $data): array
     {
         $out = [];
-        foreach ((array) ($data['fields'] ?? []) as $key => $f) {
-            if (is_array($f)) {
-                $f['id'] = (string) ($f['id'] ?? $key);
-                $out[] = $f;
-            }
+        foreach (Value::maps($data['fields'] ?? []) as $key => $f) {
+            $f['id'] = Value::text($f['id'] ?? $key);
+            $out[] = $f;
         }
 
         return $out;
@@ -415,13 +414,13 @@ final class WpformsFormWriter implements FormWriter
     private static function describeField(array $f): array
     {
         return [
-            'id' => (string) $f['id'],
-            'label' => self::text((string) ($f['label'] ?? '')) ?: (string) $f['id'],
+            'id' => Value::text($f['id']),
+            'label' => self::text(Value::text($f['label'] ?? '')) ?: Value::text($f['id']),
             'required' => self::required($f),
             // Empty: not modelled by the builder (becomes a Plugin field, kept as is).
             'kind' => self::kindOf($f),
             'core' => self::core($f),
-            'type' => (string) ($f['type'] ?? ''),
+            'type' => Value::text($f['type'] ?? ''),
         ];
     }
 
@@ -439,7 +438,7 @@ final class WpformsFormWriter implements FormWriter
     /** @param array<string, mixed> $f */
     private static function simpleName(array $f): bool
     {
-        return ($f['type'] ?? '') === 'name' && (string) ($f['format'] ?? '') === 'simple';
+        return ($f['type'] ?? '') === 'name' && Value::text($f['format'] ?? '') === 'simple';
     }
 
     /** @param array<string, mixed> $f */
@@ -449,18 +448,18 @@ final class WpformsFormWriter implements FormWriter
             // One input: a Text element; the WPForms field stays a Name field.
             return 'text';
         }
-        $type = (string) ($f['type'] ?? '');
+        $type = Value::text($f['type'] ?? '');
         $kind = (string) (array_flip(self::TYPES)[$type] ?? '');
         $choices = is_array($f['choices'] ?? null) ? $f['choices'] : [];
         $unmodelled = match ($type) {
             // Choices from posts/terms, "show values", an "Other" choice: WPForms' own.
-            'select', 'radio', 'checkbox' => !in_array((string) ($f['dynamic_choices'] ?? ''), ['', '0'], true)
-                || !in_array((string) ($f['show_values'] ?? ''), ['', '0'], true)
+            'select', 'radio', 'checkbox' => !in_array(Value::text($f['dynamic_choices'] ?? ''), ['', '0'], true)
+                || !in_array(Value::text($f['show_values'] ?? ''), ['', '0'], true)
                 || array_filter($choices, static fn($c): bool => is_array($c) && !empty($c['other'])) !== []
-                || ($type === 'select' && (string) ($f['multiple'] ?? '') === '1'),
-            'email' => (string) ($f['confirmation'] ?? '') === '1',
-            'date-time' => (string) ($f['format'] ?? 'date') !== 'date' || !in_array((string) ($f['date_type'] ?? ''), ['', 'datepicker'], true),
-            'name' => !in_array((string) ($f['format'] ?? ''), ['first-last', 'first-middle-last'], true),
+                || ($type === 'select' && Value::text($f['multiple'] ?? '') === '1'),
+            'email' => Value::text($f['confirmation'] ?? '') === '1',
+            'date-time' => Value::text($f['format'] ?? 'date') !== 'date' || !in_array(Value::text($f['date_type'] ?? ''), ['', 'datepicker'], true),
+            'name' => !in_array(Value::text($f['format'] ?? ''), ['first-last', 'first-middle-last'], true),
             default => false,
         };
 
@@ -475,30 +474,30 @@ final class WpformsFormWriter implements FormWriter
      */
     private static function core(array $f): array
     {
-        $type = (string) ($f['type'] ?? '');
+        $type = Value::text($f['type'] ?? '');
         $choices = is_array($f['choices'] ?? null) ? array_filter($f['choices'], 'is_array') : [];
         $lines = [];
         if (in_array($type, ['select', 'radio', 'checkbox'], true)) {
             foreach ($choices as $c) {
-                $text = (string) ($c['label'] ?? '');
-                $value = (string) ($c['value'] ?? '');
+                $text = Value::text($c['label'] ?? '');
+                $value = Value::text($c['value'] ?? '');
                 $lines[] = $value === '' || $value === $text ? $text : "{$text}|{$value}";
             }
         }
         $file = $type === 'file-upload';
-        $multiple = $file && (string) ($f['style'] ?? '') === 'modern' && (int) ($f['max_file_number'] ?? 1) > 1;
+        $multiple = $file && Value::text($f['style'] ?? '') === 'modern' && Value::int($f['max_file_number'] ?? 1) > 1;
 
         return [
-            'label' => $type === 'gdpr-checkbox' ? (string) (reset($choices)['label'] ?? $f['label'] ?? '') : (string) ($f['label'] ?? ''),
+            'label' => $type === 'gdpr-checkbox' ? Value::text(reset($choices)['label'] ?? $f['label'] ?? '') : Value::text($f['label'] ?? ''),
             'field_required' => self::required($f),
-            'field_placeholder' => self::simpleName($f) ? (string) ($f['simple_placeholder'] ?? '')
-                : (in_array($type, ['text', 'email', 'phone', 'url', 'textarea', 'number', 'select'], true) ? (string) ($f['placeholder'] ?? '') : ''),
+            'field_placeholder' => self::simpleName($f) ? Value::text($f['simple_placeholder'] ?? '')
+                : (in_array($type, ['text', 'email', 'phone', 'url', 'textarea', 'number', 'select'], true) ? Value::text($f['placeholder'] ?? '') : ''),
             'field_choices_text' => implode("\n", $lines),
-            'field_default' => $type === 'hidden' ? (string) ($f['default_value'] ?? '') : '',
-            'field_accept_text' => $file ? self::extensions((string) ($f['extensions'] ?? '')) : '',
+            'field_default' => $type === 'hidden' ? Value::text($f['default_value'] ?? '') : '',
+            'field_accept_text' => $file ? self::extensions(Value::text($f['extensions'] ?? '')) : '',
             'field_maxmb' => $file && is_numeric($f['max_size'] ?? null) ? (string) $f['max_size'] : '',
             'field_multiple' => $multiple,
-            'field_maxfiles' => $multiple ? (string) (int) $f['max_file_number'] : '',
+            'field_maxfiles' => $multiple ? (string) Value::int($f['max_file_number']) : '',
         ];
     }
 
@@ -511,7 +510,7 @@ final class WpformsFormWriter implements FormWriter
      */
     private static function apply(array $field, array $values, string $kind): array
     {
-        $label = (string) ($values['label'] ?? '');
+        $label = Value::text($values['label'] ?? '');
         // WPForms stores a checked "Required" as '1' and an unchecked one as an absent key.
         if (!empty($values['field_required'])) {
             $field['required'] = '1';
@@ -520,30 +519,31 @@ final class WpformsFormWriter implements FormWriter
         }
 
         if ($kind === 'consent') {
-            $field['label'] = (string) ($field['label'] ?? 'GDPR Agreement');
-            $first = is_array($field['choices'] ?? null) && $field['choices'] !== [] ? array_key_first($field['choices']) : 1;
-            $field['choices'] = [$first => ['label' => $label] + (array) ($field['choices'][$first] ?? [])];
+            $field['label'] = Value::text($field['label'] ?? 'GDPR Agreement');
+            $choices = Value::maps($field['choices'] ?? []);
+            $first = array_key_first($choices) ?? 1;
+            $field['choices'] = [$first => ['label' => $label] + ($choices[$first] ?? [])];
 
             return $field;
         }
 
         $field['label'] = $label;
         if ($kind === 'hidden') {
-            $field['default_value'] = (string) ($values['field_default'] ?? '');
+            $field['default_value'] = Value::text($values['field_default'] ?? '');
 
             return $field;
         }
         if ($kind === 'name') {
             // The element renders First and Last; WPForms' middle input stays when it is set.
-            if (!in_array((string) ($field['format'] ?? ''), ['first-last', 'first-middle-last'], true)) {
+            if (!in_array(Value::text($field['format'] ?? ''), ['first-last', 'first-middle-last'], true)) {
                 $field['format'] = 'first-last';
             }
 
             return $field;
         }
         if ($kind === 'file') {
-            $extensions = self::extensions((string) ($values['field_accept_text'] ?? ''));
-            if ($extensions !== self::extensions((string) ($field['extensions'] ?? ''))) {
+            $extensions = self::extensions(Value::text($values['field_accept_text'] ?? ''));
+            if ($extensions !== self::extensions(Value::text($field['extensions'] ?? ''))) {
                 $field['extensions'] = $extensions;
             }
             $field['max_size'] = is_numeric($values['field_maxmb'] ?? null) ? (string) $values['field_maxmb'] : '';
@@ -559,12 +559,12 @@ final class WpformsFormWriter implements FormWriter
             return $field;
         }
         if (self::simpleName($field)) {
-            $field['simple_placeholder'] = (string) ($values['field_placeholder'] ?? '');
+            $field['simple_placeholder'] = Value::text($values['field_placeholder'] ?? '');
 
             return $field;
         }
         if (in_array($kind, ['text', 'email', 'tel', 'url', 'textarea', 'number', 'select'], true)) {
-            $field['placeholder'] = (string) ($values['field_placeholder'] ?? '');
+            $field['placeholder'] = Value::text($values['field_placeholder'] ?? '');
         }
         if ($kind === 'tel') {
             $field['format'] ??= 'smart';
@@ -575,7 +575,7 @@ final class WpformsFormWriter implements FormWriter
             $field['date_format'] ??= 'm/d/Y';
         }
 
-        if (in_array($kind, ['select', 'radio', 'checkbox'], true) && self::core($field)['field_choices_text'] !== (string) ($values['field_choices_text'] ?? '')) {
+        if (in_array($kind, ['select', 'radio', 'checkbox'], true) && self::core($field)['field_choices_text'] !== Value::text($values['field_choices_text'] ?? '')) {
             // Choice keys are what WPForms' logic rules and entries point at: a choice whose label
             // still exists keeps its key and its other settings (image, icon, default); new
             // choices take the next free key.
@@ -583,12 +583,12 @@ final class WpformsFormWriter implements FormWriter
             $max = 0;
             foreach (is_array($field['choices'] ?? null) ? $field['choices'] : [] as $key => $c) {
                 if (is_array($c)) {
-                    $old[(string) ($c['label'] ?? '')] ??= [(int) $key, $c];
+                    $old[Value::text($c['label'] ?? '')] ??= [(int) $key, $c];
                     $max = max($max, (int) $key);
                 }
             }
             $choices = [];
-            foreach (preg_split('/\R/', (string) ($values['field_choices_text'] ?? '')) ?: [] as $line) {
+            foreach (preg_split('/\R/', Value::text($values['field_choices_text'] ?? '')) ?: [] as $line) {
                 if (trim($line) === '') {
                     continue;
                 }
@@ -609,7 +609,7 @@ final class WpformsFormWriter implements FormWriter
     /** @param array<string, mixed> $f */
     private static function required(array $f): bool
     {
-        return (string) ($f['required'] ?? '') === '1';
+        return Value::text($f['required'] ?? '') === '1';
     }
 
     private static function extensions(string $list): string
