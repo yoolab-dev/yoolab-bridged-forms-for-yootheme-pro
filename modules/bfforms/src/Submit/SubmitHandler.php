@@ -56,7 +56,7 @@ final class SubmitHandler
     {
         $binding = $this->signer->verifyBinding($input->bindingToken);
         if ($binding === null) {
-            ($this->log)('warning', ['event' => 'bfforms.submit.bad_binding']);
+            $this->refused('warning', ['event' => 'bfforms.submit.bad_binding']);
 
             return SubmitResult::error('This form could not be verified. Reload the page and try again.');
         }
@@ -64,21 +64,21 @@ final class SubmitHandler
 
         // Honeypot: answer like a success so bots learn nothing; nothing reaches the plugin.
         if ($input->honeypot !== '') {
-            ($this->log)('info', $context + ['event' => 'bfforms.submit.honeypot']);
+            $this->refused('info', $context + ['event' => 'bfforms.submit.honeypot']);
 
             return SubmitResult::sent();
         }
 
         $renderedAt = $this->signer->verifyTime($input->timeToken, $binding);
         if ($renderedAt === null || $input->now - $renderedAt < self::MIN_FILL_SECONDS) {
-            ($this->log)('info', $context + ['event' => 'bfforms.submit.too_fast']);
+            $this->refused('info', $context + ['event' => 'bfforms.submit.too_fast']);
 
             return SubmitResult::error('The form was sent too quickly. Wait a moment and try again.');
         }
         // A stamp cannot be reused forever. Cached pages stay usable: bfforms.js fetches a fresh
         // stamp when the page is old. Static pages carry the export time (forwarded: exempt).
         if (!$input->forwarded && $input->now - $renderedAt > self::MAX_AGE_SECONDS) {
-            ($this->log)('info', $context + ['event' => 'bfforms.submit.expired']);
+            $this->refused('info', $context + ['event' => 'bfforms.submit.expired']);
 
             return SubmitResult::error('This page has expired. Reload it and try again.');
         }
@@ -87,7 +87,7 @@ final class SubmitHandler
         if ($input->replay) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
         } elseif (!$this->limiter->hit($bucket)) {
-            ($this->log)('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
+            $this->refused('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
 
             return SubmitResult::rateLimited('Too many submissions. Try again in a few minutes.');
         }
@@ -129,6 +129,19 @@ final class SubmitHandler
         }
 
         return $result;
+    }
+
+    /**
+     * Logs a refusal anyone can provoke at will: at most as often as the limiter lets one event of
+     * one form through, so a script cannot fill the disk.
+     *
+     * @param array<string, scalar> $context
+     */
+    private function refused(string $level, array $context): void
+    {
+        if ($this->limiter->hit(hash('sha256', 'log|' . implode('|', $context)))) {
+            ($this->log)($level, $context);
+        }
     }
 
     /**
