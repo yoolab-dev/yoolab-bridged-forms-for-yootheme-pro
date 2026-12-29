@@ -1,30 +1,30 @@
 # End-to-end checks (local WordPress and Joomla)
 
-## Forms designed in the builder
+The lab has WordPress, Joomla 6 and Joomla 5.4, each with YOOtheme Pro and the form plugins. YOOtheme Pro, Gravity
+Forms, WPForms and Convert Forms are commercial or need an account: their zips are found next to the repository or
+through `YOOTHEME_ZIPS` and `FORM_PLUGIN_ZIPS`, and are never committed.
 
-Each script needs its own stack, with YOOtheme Pro, the form plugins and this plugin installed:
+```bash
+tests/e2e/lab/setup.sh          # start and install; safe to run again
+tests/e2e/run.sh                # everything below, from freshly built zips
+tests/e2e/upgrade.sh            # published release → this one → a later one, through each CMS's updater
+tests/e2e/lab/compose.sh stop   # keeps the data; "down -v" removes it
+```
 
-| Script | Stack | Covers |
-|---|---|---|
-| `python3 -I tests/e2e/e2e_wp.py` | `dev/wordpress/compose.yml` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail, forged extra fields on Gravity Forms (needs `mail-sink.mu-plugin.php`, see below) |
-| `python3 -I tests/e2e/e2e_joomla.py` | `dev/joomla/compose.yml` | Convert Forms: create, two-way sync, import, place, submit, refusals |
-| `python3 -I tests/e2e/e2e_joomla_static.py ../exporter` | `dev/joomla/compose.yml` + Bifrost | The same form on the static copy: forwarded, queued while Joomla is stopped, replayed by the cron |
+| Script | Covers |
+|---|---|
+| `e2e_wp.py` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail, add-on events, forged extra fields |
+| `e2e_joomla.py [joomla54]` | Convert Forms: create, two-way sync, import, place, submit, refusals, add-on events |
+| `e2e_http.py <page>` | The Bridged Form element with Contact Form 7: messages per field, honeypot, forged binding, mail, no-JS redirect, rate limit |
+| `losses.py` | What a visitor could lose: files that are too large or too many, long texts, the form plugin's Turnstile (Cloudflare's test keys, so it needs the network) |
+| `abuse.py <site>` | What a stranger could send: a burst, huge tokens, forged posts, odd shapes |
+| `page.e2e.js` | A real browser: steps, a rule, refused and accepted answers, no JavaScript, embed mode |
+| `faults.sh <site>` | The plugin broken on purpose: missing files, a broken form plugin, a missing table |
+| `stress.sh` | Not part of `run.sh`. Load on the page with the form, and valid submissions from many visitors (`load_targets.py`) |
+| `e2e_joomla_static.py ../exporter` | Not part of `run.sh`. A form on the static copy: forwarded, queued while Joomla is stopped, replayed by the cron. Needs the static exporter and its connector |
 
-They also install `event-probe/`, a test add-on that listens to the plugin's events, and remove it at
-the end.
+The suites leave their forms and pages in the lab; titles start with "E2E". They install `event-probe/`, a test
+add-on that listens to the plugin's events, and remove it at the end. WordPress' mail goes to `/tmp/wp-mail.jsonl` in
+the container (`mail-sink.mu-plugin.php`).
 
-They leave their forms and pages in the lab; titles start with "E2E".
-
-## Bridged Form element (WordPress)
-
-Run against a WordPress with YOOtheme Pro, Contact Form 7 and this plugin installed.
-
-1. Copy `mail-sink.mu-plugin.php` into `wp-content/mu-plugins/`: every `wp_mail()` is written to
-   `/tmp/wp-mail.jsonl` in the container instead of being sent.
-2. Create a CF7 form with the tags of `contactForm()` in `tests/Support/Cf7Fakes.php`, add a
-   Bridged Form bound to it on a page, sync and save.
-3. Delete the `bfforms_rl_*` transients, then run `python3 -I tests/e2e/e2e_http.py`.
-
-Covered: too-fast rejection, CF7 validation messages per field (422), honeypot, forged binding,
-successful send with CF7's confirmation and mail, no-JS 303 (and no open redirect), rate limit.
-Not covered here: the browser script (checked with playwright-cli), Turnstile against Cloudflare.
+Not covered: HTTPS, a proxy in front of the site, a real Turnstile key, WPForms Lite, Convert Forms Pro.
