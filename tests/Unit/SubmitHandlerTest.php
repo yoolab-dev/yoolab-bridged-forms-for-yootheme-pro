@@ -312,3 +312,23 @@ it('stops writing log lines for refusals anyone can repeat', function (array $ov
     'too fast' => [['_bf_t' => ''], 'bfforms.submit.too_fast'],
     'rate limited' => [[], 'bfforms.submit.rate_limited'],
 ]);
+
+it('lets the visitor through when the rate limit cannot be counted, and says so in the log', function () {
+    $source = cf7source(['556' => contactForm()]);
+    $signer = new Signer('test-secret-0123456789abcdef');
+    $log = new ArrayObject();
+    $limiter = new class implements RateLimiter {
+        public function hit(string $bucket): bool
+        {
+            throw new RuntimeException('table for 203.0.113.9 is gone');
+        }
+    };
+    $handler = new SubmitHandler((new AdapterRegistry())->add(new Cf7Adapter($source)), $signer, $limiter, function (string $level, array $context) use ($log): void {
+        $log[] = [$level, $context];
+    });
+    $result = $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW));
+
+    expect($result->status)->toBe('sent')
+        ->and(array_column(array_column($log->getArrayCopy(), 1), 'event'))->toContain('bfforms.ratelimit.unavailable')
+        ->and(json_encode($log->getArrayCopy()))->not->toContain('203.0.113.9');
+});

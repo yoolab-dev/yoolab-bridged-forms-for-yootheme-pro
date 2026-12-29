@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress;
 
+use Bfforms\Value;
 use Bfforms\Submit\RateLimiter;
 
 /**
@@ -41,7 +42,7 @@ final class TransientRateLimiter implements RateLimiter
 
     private function optionCount(string $key): int
     {
-        global $wpdb;
+        $wpdb = Database::get();
         $now = time();
         $value = '_transient_' . $key;
         $timeout = '_transient_timeout_' . $key;
@@ -52,7 +53,7 @@ final class TransientRateLimiter implements RateLimiter
             $timeout,
             (string) ($now + $this->windowSeconds),
         ));
-        $expires = (int) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $timeout));
+        $expires = Value::int($wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $timeout)));
         if ($expires < $now) {
             $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", (string) ($now + $this->windowSeconds), $timeout));
             $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s", $value));
@@ -67,6 +68,10 @@ final class TransientRateLimiter implements RateLimiter
             $value,
         ));
 
-        return $affected === 2 ? (int) $wpdb->get_var('SELECT LAST_INSERT_ID()') : 1;
+        if (!is_int($affected)) {
+            throw new \RuntimeException('bfforms: the rate limit could not be counted');
+        }
+
+        return $affected === 2 ? Value::int($wpdb->get_var('SELECT LAST_INSERT_ID()')) : 1;
     }
 }

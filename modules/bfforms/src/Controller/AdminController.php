@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Controller;
 
+use Bfforms\Value;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\UnknownProvider;
 use Bfforms\Catalog\FormCatalog;
@@ -25,8 +26,8 @@ final class AdminController
 
     public function schema(Request $request, Response $response): Response
     {
-        $provider = (string) $request->getParam('provider', '');
-        $formId = (string) $request->getParam('form', '');
+        $provider = Value::text($request->getParam('provider', ''));
+        $formId = Value::text($request->getParam('form', ''));
 
         try {
             return $response->withJson($this->catalog->schema($provider, $formId));

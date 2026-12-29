@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\Builder;
 
+use Bfforms\Value;
+
 /**
  * The form plugins that can store builder-first forms on this site, one FormWriter each (spec
  * §14, 0.3.0 D1). Each Form element is bound to one of them through its `provider` prop.
@@ -79,12 +81,12 @@ final class FormWriters
     public function providerOf(array $props): string
     {
         foreach (['provider', 'synced_provider'] as $key) {
-            $provider = (string) ($props[$key] ?? '');
+            $provider = Value::text($props[$key] ?? '');
             if ($provider !== '') {
                 return $provider;
             }
         }
-        if ((string) ($props['form_id'] ?? '') !== '') {
+        if (Value::text($props['form_id'] ?? '') !== '') {
             return self::LEGACY;
         }
         foreach ($this->writers as $provider => $writer) {
@@ -114,8 +116,8 @@ final class FormWriters
      */
     public function current(array $props): FormWriter
     {
-        $synced = (string) ($props['synced_provider'] ?? '');
-        if ($synced === '' && (string) ($props['form_id'] ?? '') !== '') {
+        $synced = Value::text($props['synced_provider'] ?? '');
+        if ($synced === '' && Value::text($props['form_id'] ?? '') !== '') {
             $synced = self::LEGACY;
         }
 

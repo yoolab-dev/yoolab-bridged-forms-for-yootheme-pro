@@ -76,10 +76,17 @@ final class SubmitController
         $files = is_array($_FILES['f'] ?? null) ? $_FILES['f'] : [];
         $result = $this->handler->handle(SubmitInput::fromPost(is_array($body) ? $body : [], $client['ip'], time(), $replay, $files, $client['forwarded']));
 
+        return self::answer($request, $response, $result);
+    }
+
+    /** JSON for the script; for a browser without it, the way back to the page. */
+    public static function answer(Request $request, Response $response, SubmitResult $result, ?int $status = null): Response
+    {
         if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
-            return $response->withJson($result->toArray(), $result->httpStatus());
+            return $response->withJson($result->toArray(), $status ?? $result->httpStatus());
         }
 
+        $body = $request->getParsedBody();
         $key = is_array($body) && is_string($body['_bf_key'] ?? null) ? $body['_bf_key'] : '';
 
         return $response->withRedirect(self::backTo($request, $result, $key), 303);

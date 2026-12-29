@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms;
 
+use Bfforms\Builder\Contained;
+
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
 /*
@@ -45,68 +47,71 @@ return [
     ],
     'transforms' => [
         'render' => function ($node) {
-            $form = (array) ($node->props['form'] ?? []);
+            // A form that cannot be prepared is not shown; the page around it is.
+            return Contained::run('prepare.form', static function () use ($node): bool {
+                $form = (array) ($node->props['form'] ?? []);
 
-            // Customizer: a Gravity Forms form can move to the builder-first model (spec §7.7).
-            $formId = (string) ($form['id'] ?? '');
-            if ($formId !== '' && ($form['provider'] ?? '') === \Bfforms\Builder\FormWriters::LEGACY
-                && \YOOtheme\app(\Bfforms\Builder\FormWriters::class)->has(\Bfforms\Builder\FormWriters::LEGACY)
-                && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
-                $store = \YOOtheme\app(\Bfforms\Builder\DefinitionStore::class);
-                $definition = $store->definitionFor(\Bfforms\Builder\FormWriters::LEGACY, $formId);
-                $node->convert = [
-                    'definition' => $definition,
-                    'title' => $definition !== null ? (string) (array_column($store->all(), 'title', 'id')[$definition] ?? '') : '',
-                    'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl(\Bfforms\Builder\FormWriters::LEGACY, $formId),
-                ];
-            }
+                // Customizer: a Gravity Forms form can move to the builder-first model (spec §7.7).
+                $formId = (string) ($form['id'] ?? '');
+                if ($formId !== '' && ($form['provider'] ?? '') === \Bfforms\Builder\FormWriters::LEGACY
+                    && \YOOtheme\app(\Bfforms\Builder\FormWriters::class)->has(\Bfforms\Builder\FormWriters::LEGACY)
+                    && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')) {
+                    $store = \YOOtheme\app(\Bfforms\Builder\DefinitionStore::class);
+                    $definition = $store->definitionFor(\Bfforms\Builder\FormWriters::LEGACY, $formId);
+                    $node->convert = [
+                        'definition' => $definition,
+                        'title' => $definition !== null ? (string) (array_column($store->all(), 'title', 'id')[$definition] ?? '') : '',
+                        'url' => $definition !== null ? $store->editUrl($definition) : $store->importUrl(\Bfforms\Builder\FormWriters::LEGACY, $formId),
+                    ];
+                }
 
-            if (($node->props['mode'] ?? 'bridge') === 'embed') {
-                $styled = ($node->props['embed_style'] ?? 'uikit') === 'uikit';
-                $embed = \YOOtheme\app(\Bfforms\Catalog\FormCatalog::class)->embed(
-                    (string) ($form['provider'] ?? ''),
-                    (string) ($form['id'] ?? ''),
-                    $styled ? [
-                        'size' => (string) ($node->props['form_size'] ?? ''),
-                        'style' => (string) ($node->props['form_style'] ?? ''),
-                        'button' => (string) ($node->props['button_style'] ?? 'primary'),
-                    ] : null,
-                );
-                if ($embed === null) {
+                if (($node->props['mode'] ?? 'bridge') === 'embed') {
+                    $styled = ($node->props['embed_style'] ?? 'uikit') === 'uikit';
+                    $embed = \YOOtheme\app(\Bfforms\Catalog\FormCatalog::class)->embed(
+                        (string) ($form['provider'] ?? ''),
+                        (string) ($form['id'] ?? ''),
+                        $styled ? [
+                            'size' => (string) ($node->props['form_size'] ?? ''),
+                            'style' => (string) ($node->props['form_style'] ?? ''),
+                            'button' => (string) ($node->props['button_style'] ?? 'primary'),
+                        ] : null,
+                    );
+                    if ($embed === null) {
+                        return false;
+                    }
+                    $node->embed = $embed['html'];
+                    $node->hints = $styled ? $embed['hints'] : null;
+
+                    if ($styled) {
+                        $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
+                        $metadata->set('script:bfforms-embed', Assets::module('../../assets/js/bfforms-embed.js', __DIR__));
+                        // The plugin's response box is mirrored into our uk-alert (bfforms-embed.js);
+                        // its own visible copy is hidden. Its screen-reader live region is kept.
+                        $metadata->set('style:bfforms-embed', '[data-bfforms-embed] [data-bfforms-response-hidden]{display:none!important}[data-bfforms-embed] label.uk-form-label br{display:none}');
+                    }
+
+                    return true;
+                }
+
+                // Nothing to render until a form is bound and synced, or once it is gone.
+                if (empty($node->children)) {
                     return false;
                 }
-                $node->embed = $embed['html'];
-                $node->hints = $styled ? $embed['hints'] : null;
-
-                if ($styled) {
-                    $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
-                    $metadata->set('script:bfforms-embed', Assets::module('../../assets/js/bfforms-embed.js', __DIR__));
-                    // The plugin's response box is mirrored into our uk-alert (bfforms-embed.js);
-                    // its own visible copy is hidden. Its screen-reader live region is kept.
-                    $metadata->set('style:bfforms-embed', '[data-bfforms-embed] [data-bfforms-response-hidden]{display:none!important}[data-bfforms-embed] label.uk-form-label br{display:none}');
+                $node->bridge = \YOOtheme\app(\Bfforms\Submit\FormRenderer::class)->prepare(
+                    (string) ($form['provider'] ?? ''),
+                    (string) ($form['id'] ?? ''),
+                    (string) ($form['key'] ?? ''),
+                    time(),
+                );
+                if ($node->bridge === null) {
+                    return false;
                 }
+                $node->action = \YOOtheme\Url::route('bfforms/submit');
+
+                \YOOtheme\app(\YOOtheme\Metadata::class)->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
 
                 return true;
-            }
-
-            // Nothing to render until a form is bound and synced, or once it is gone.
-            if (empty($node->children)) {
-                return false;
-            }
-            $node->bridge = \YOOtheme\app(\Bfforms\Submit\FormRenderer::class)->prepare(
-                (string) ($form['provider'] ?? ''),
-                (string) ($form['id'] ?? ''),
-                (string) ($form['key'] ?? ''),
-                time(),
-            );
-            if ($node->bridge === null) {
-                return false;
-            }
-            $node->action = \YOOtheme\Url::route('bfforms/submit');
-
-            \YOOtheme\app(\YOOtheme\Metadata::class)->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
-
-            return true;
+            }, false);
         },
     ],
     'fields' => [

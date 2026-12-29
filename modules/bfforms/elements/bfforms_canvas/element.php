@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
+use Bfforms\Builder\Contained;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\SyncedForm;
 
@@ -18,6 +19,9 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  * Saving the layout creates/updates the plugin form (save transform → FormWriter, one plugin per
  * form: Gravity Forms, Contact Form 7 or WPForms); the plugin processes the submissions through the existing bridge (signed binding, submit route).
  */
+// This file is also read on every page that shows the form.
+$plugins = Contained::run('element.canvas', static fn(): array => \YOOtheme\app(FormWriters::class)->options(), []);
+
 return [
     'name' => Canvas::TYPE,
     'title' => 'Form',
@@ -53,21 +57,22 @@ return [
             if (Canvas::ancestor($params['path'] ?? []) !== null) {
                 return;
             }
-            $writers = \YOOtheme\app(FormWriters::class);
-            $fields = Canvas::fields($node);
-            if ($fields === [] && ($node->props['form_id'] ?? '') === '') {
-                return;
-            }
-            $provider = $writers->providerOf((array) $node->props);
-            if ($writers->current((array) $node->props)->provider() !== $provider) {
-                // Another plugin picked (spec 0.3.0 D1): a new form there; the old one stays.
-                Canvas::unbind($node, $fields);
-            }
-            $writer = $writers->get($provider);
-            if (($node->props['form_key'] ?? '') === '') {
-                $node->props['form_key'] = bin2hex(random_bytes(8));
-            }
+            $provider = '';
             try {
+                $writers = \YOOtheme\app(FormWriters::class);
+                $fields = Canvas::fields($node);
+                if ($fields === [] && ($node->props['form_id'] ?? '') === '') {
+                    return;
+                }
+                $provider = $writers->providerOf((array) $node->props);
+                if ($writers->current((array) $node->props)->provider() !== $provider) {
+                    // Another plugin picked (spec 0.3.0 D1): a new form there; the old one stays.
+                    Canvas::unbind($node, $fields);
+                }
+                $writer = $writers->get($provider);
+                if (($node->props['form_key'] ?? '') === '') {
+                    $node->props['form_key'] = bin2hex(random_bytes(8));
+                }
                 $result = $writer->sync((string) ($node->props['form_id'] ?? ''), (string) ($node->props['title'] ?? ''), $fields, (string) $node->props['form_key']);
                 $node->props['form_id'] = $result['id'];
                 $node->props['synced_provider'] = $writer->provider();
@@ -89,32 +94,36 @@ return [
             } catch (\Throwable $e) {
                 // The layout still saves; the builder preview shows the error.
                 $node->props['sync_error'] = $e->getMessage();
-                Log::write('error', ['event' => 'bfforms.canvas.sync_failed', 'provider' => $writer->provider(), 'form_id' => (string) ($node->props['form_id'] ?? ''), 'error' => $e->getMessage()]);
+                Log::write('error', ['event' => 'bfforms.canvas.sync_failed', 'provider' => $provider, 'form_id' => (string) ($node->props['form_id'] ?? ''), 'error' => $e->getMessage()]);
 
                 return;
             }
-            Events::synced(SyncedForm::of($writer, $result['id'], $node));
+            // The form is written: a fault from here on must not stop the page from being saved.
+            Contained::run('synced', static fn() => Events::synced(SyncedForm::of($writer, $result['id'], $node)));
         },
         'render' => function ($node, array $params = []) {
-            if (Canvas::ancestor($params['path'] ?? []) !== null) {
-                return false;
-            }
-            $writer = \YOOtheme\app(FormWriters::class)->current((array) $node->props);
-            $node->bridge = \YOOtheme\app(\Bfforms\Submit\FormRenderer::class)->prepare(
-                $writer->provider(),
-                (string) ($node->props['form_id'] ?? ''),
-                (string) ($node->props['form_key'] ?? ''),
-                time(),
-            );
-            $node->action = \YOOtheme\Url::route('bfforms/submit');
-            $node->editUrl = $writer->editUrl((string) ($node->props['form_id'] ?? ''));
-            $node->pluginName = $writer->label();
-            $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
-            $metadata->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
-            $metadata->set('script:bfforms-steps', Assets::module('../../assets/js/bfforms-steps.js', __DIR__));
-            $metadata->set('script:bfforms-logic', Assets::module('../../assets/js/bfforms-logic.js', __DIR__));
+            // A form that cannot be prepared is not shown; the page around it is.
+            return Contained::run('prepare.canvas', static function () use ($node, $params): bool {
+                if (Canvas::ancestor($params['path'] ?? []) !== null) {
+                    return false;
+                }
+                $writer = \YOOtheme\app(FormWriters::class)->current((array) $node->props);
+                $node->bridge = \YOOtheme\app(\Bfforms\Submit\FormRenderer::class)->prepare(
+                    $writer->provider(),
+                    (string) ($node->props['form_id'] ?? ''),
+                    (string) ($node->props['form_key'] ?? ''),
+                    time(),
+                );
+                $node->action = \YOOtheme\Url::route('bfforms/submit');
+                $node->editUrl = $writer->editUrl((string) ($node->props['form_id'] ?? ''));
+                $node->pluginName = $writer->label();
+                $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
+                $metadata->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
+                $metadata->set('script:bfforms-steps', Assets::module('../../assets/js/bfforms-steps.js', __DIR__));
+                $metadata->set('script:bfforms-logic', Assets::module('../../assets/js/bfforms-logic.js', __DIR__));
 
-            return true;
+                return true;
+            }, false);
         },
     ],
     'fields' => [
@@ -126,7 +135,7 @@ return [
             'label' => 'Form plugin',
             'description' => 'The plugin that stores this form and processes its submissions. Picking another plugin creates a new form there on the next save; the old one is kept.',
             'type' => 'select',
-            'options' => ['Automatic' => ''] + \YOOtheme\app(FormWriters::class)->options(),
+            'options' => ['Automatic' => ''] + $plugins,
         ],
         'content' => [
             'label' => 'Content',

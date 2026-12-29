@@ -11,13 +11,23 @@ namespace Bfforms;
  */
 final class Log
 {
-    /** @param array<string, scalar> $context */
+    /** @param array<string, mixed> $context */
     public static function write(string $level, array $context): void
     {
         if ($level === 'info' && !self::debug()) {
             return;
         }
-        error_log((string) json_encode(['level' => $level, 'source' => 'bfforms'] + $context, JSON_UNESCAPED_SLASHES));
+        error_log((string) json_encode(['level' => $level, 'source' => 'bfforms'] + $context, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * What a log line may say about an exception: never its message, which may quote submitted values.
+     *
+     * @return array{exception: string, code: int, at: string}
+     */
+    public static function fault(\Throwable $e): array
+    {
+        return ['exception' => $e::class, 'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()];
     }
 
     private static function debug(): bool
