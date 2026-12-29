@@ -3,8 +3,9 @@
 #   1. The page with the form, compared with the same site while this plugin is off. All limits of the load test
 #      script count.
 #   2. One submission after every three page views, each accepted and handed to the form plugin. With the plugin
-#      off nobody answers a submission, so there is nothing to compare its time with: the script's line about p95 is
-#      shown, not counted, and not one request may fail, in the burst neither.
+#      off nobody answers a submission, so there is nothing to compare its time and memory with: those two lines of
+#      the script are shown, not counted. Instead not one request may fail, in the burst neither, and 1200 more
+#      requests may not make the web server grow by more than 16 MB (its processes fill up once, a leak goes on).
 #
 # Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
 # The script gets --container, --off, --on and --targets or --url; it runs vegeta and compares errors, times, memory.
@@ -12,6 +13,7 @@ set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$self")/lib.sh"
+memory() { compose exec -T "$1" awk '$1 == "anon" { print int($2 / 1048576) }' /sys/fs/cgroup/memory.stat; } # <site>, in MB
 received() { # <site>: submissions of this test the form plugin has handled
     if [[ "$1" == wordpress ]]; then
         compose exec -T wordpress sh -c "grep -c 'load@bf-e2e.test' /tmp/wp-mail.jsonl || true"
@@ -64,8 +66,17 @@ echo "== one submission per three page views"
 python3 -I "$here/load_targets.py" "$page" 2000 3 "$work" >"$work/targets"
 before="$(received "$site")"
 attack submissions --targets "$work/targets" "$@"
-check "submissions: the script's other limits" [ -z "$(grep '^FAIL' "$work/submissions.log" | grep -vE 'median p95|in the burst' || true)" ]
+check "submissions: the script's other limits" [ -z "$(grep '^FAIL' "$work/submissions.log" | grep -vE 'median p95|extra memory growth|in the burst' || true)" ]
 check "submissions: no failed request in the burst" grep -qE 'in the burst \([0-9]+/s\): 0 ' "$work/submissions.log"
+memory=()
+for _ in 1 2 3 4; do
+    forget "$site"
+    code="$(taskset -c 0-7 vegeta attack -targets "$work/targets" -rate 20 -duration 20s -timeout 15s | vegeta report -type json | jq -c .status_codes)"
+    check "submissions: every request of the long run is answered with 200, got $code" [ "$code" == '{"200":400}' ]
+    memory+=("$(memory "$site")")
+done
+echo "memory after each 400 requests: ${memory[*]} MB"
+check "submissions: memory stays level" [ $((memory[3] - memory[0])) -le 16 ]
 handled=$(($(received "$site") - before))
 echo "submissions the form plugin handled: $handled"
 check "submissions reached the form plugin" [ "$handled" -gt 0 ]
