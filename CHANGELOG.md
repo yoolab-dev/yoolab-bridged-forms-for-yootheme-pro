@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - unreleased
+
+### Changed
+
+- **PHP 8.4 or newer is now required** (it was 8.3). A site on PHP 8.3 keeps 0.7.2, which has all security fixes known
+  so far, but gets no later version: raise PHP first, then update. Neither CMS installs this version on an older PHP.
+
+### Added
+
+- **WordPress: notice of new versions.** The plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). The downloaded file must match the checksum of the release, or
+  nothing is installed. Versions up to 0.7.2 do not look for updates: install this one by hand, once. Joomla already
+  does this.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format).
+
+### Fixed
+
+- **A fault in the plugin no longer takes the page down.** Whatever fails (a form plugin, an interrupted update), the
+  page is served without the form, and a submission is answered with "could not be sent", never with the reason. The
+  PHP error log gets one line. Running out of memory or time cannot be caught this way.
+- **Without JavaScript, a form designed in the builder shows its answer** after sending. The visitor used to come
+  back to a page that said nothing.
+
 ## [0.7.2] - 2026-12-29
 
 ### Security
