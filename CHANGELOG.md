@@ -18,7 +18,8 @@ notice there yet. Forms, designs and settings are kept.
 - **Joomla: the limit of 10 submissions in 10 minutes could be passed** by sending many at the same moment, and
   it did not work at all when Joomla's cache folder was not writable. A form could receive more spam than it
   should. Submissions are now counted in a small database table (`#__bfforms_limits`), which the update creates.
-  It holds hashes, never IP addresses in clear. WordPress sites do not have this flaw.
+  It holds hashes, never IP addresses in clear. On WordPress the count works differently and held in the same
+  test.
 - **Forged requests could fill the PHP error log (WordPress and Joomla):** each one wrote a line, and over time
   that could fill the disk. Now at most ten lines are written per kind of refusal and form in ten minutes.
 
