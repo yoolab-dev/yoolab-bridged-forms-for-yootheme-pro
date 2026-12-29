@@ -28,8 +28,8 @@ install_zip() { # <site> <zip on this machine>, through the CMS's own installer
         compose exec -T wordpress rm -f plugin-test.zip
     else
         compose cp "$2" "$1:/var/www/html/tmp/plugin.zip" >/dev/null 2>&1
-        compose exec -T "$1" chown -R www-data: tmp
-        compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n >/dev/null
+        compose exec -T "$1" sh -c 'chown -R www-data: tmp; [ ! -d plugins/system/bfforms ] || chown -R www-data: plugins/system/bfforms'
+        compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n >/dev/null || { echo "FAIL $1: could not install $2" >&2; return 1; }
         sql "$1" "UPDATE jl_extensions SET enabled = 1 WHERE element = 'bfforms' AND folder = 'system'"
     fi
 }
