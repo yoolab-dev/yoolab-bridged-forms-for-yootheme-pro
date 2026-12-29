@@ -30,7 +30,6 @@ KEEP = '--keep' in sys.argv  # leave the Worker running for a look in the browse
 WEB, DB = 'bfforms-lab-joomla-1', 'bfforms-lab-db-1'
 ORIGIN, PORT = 'http://127.0.0.1:8821', 8335
 SITE = f'http://127.0.0.1:{PORT}'
-CPUS = ['taskset', '-c', '0-7']
 RUN = str(int(time.time()))
 failed = 0
 os.umask(0o077)
@@ -107,9 +106,9 @@ try:
                     f'{WEB}:{PROBE}/bootstrap.php'], check=True)
 
     # --- export -------------------------------------------------------------------------------
-    subprocess.run([*CPUS, 'go', 'build', '-o', tmp + '/exporter', './cmd/exporter'], cwd=EXPORTER + '/engine', check=True)
+    subprocess.run(['go', 'build', '-o', tmp + '/exporter', './cmd/exporter'], cwd=EXPORTER + '/engine', check=True)
     token, forward = secret('token'), secret('forward-secret')
-    r = subprocess.run([*CPUS, tmp + '/exporter', 'export', '--origin', ORIGIN, '--public-url', SITE, '--out', out,
+    r = subprocess.run([tmp + '/exporter', 'export', '--origin', ORIGIN, '--public-url', SITE, '--out', out,
                         '--api-base', '/api/index.php/v1/static-export', '--worker-dir', EXPORTER + '/worker', '--pagefind-bin', 'none'],
                        env={**os.environ, 'EXPORTER_TOKEN': token}, capture_output=True, text=True, check=False)
     check('the export passes its gates', r.returncode == 0, r.stdout[:600] + r.stderr[-300:])
@@ -126,7 +125,7 @@ try:
     with open(out + '/.dev.vars', 'w', encoding='utf8') as f:
         f.write(f'ORIGIN_URL="{ORIGIN}"\nFORWARD_SECRET="{forward}"\n')
     log = open(tmp + '/worker.log', 'w+', encoding='utf8')
-    worker = subprocess.Popen([*CPUS, EXPORTER + '/worker/node_modules/.bin/wrangler', 'dev', '--config', 'wrangler.jsonc', '--ip', '127.0.0.1',
+    worker = subprocess.Popen([EXPORTER + '/worker/node_modules/.bin/wrangler', 'dev', '--config', 'wrangler.jsonc', '--ip', '127.0.0.1',
                                '--port', str(PORT), '--inspector-port', '0', '--local', '--persist-to', '.wrangler/state', '--test-scheduled'],
                               cwd=out, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'}, stdout=log, stderr=log, start_new_session=True)
     check('the static site is served', up(SITE + '/', 40), open(tmp + '/worker.log', encoding='utf8').read()[-600:])

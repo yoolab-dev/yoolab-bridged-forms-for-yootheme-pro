@@ -26,7 +26,7 @@ trap cleanup EXIT
 
 script() { # <file> [args]: one of the Python suites; prints its failures only
     local out ok
-    if out="$(taskset -c 0-7 python3 -I "$here/$1" "${@:2}" 2>&1)"; then ok=1; else ok=0 failed=1; fi
+    if out="$(python3 -I "$here/$1" "${@:2}" 2>&1)"; then ok=1; else ok=0 failed=1; fi
     grep -vE '^(ok|PASS) ' <<<"$out" | grep -E 'FAIL|Error|Traceback' || true
     [[ $ok == 1 ]] || tail -5 <<<"$out"
     echo "$1 ${*:2}: $(grep -cE '^(ok|PASS) ' <<<"$out") passed"
@@ -55,7 +55,7 @@ for site in $sites; do
     code="${code//SITE/$site}"
     code="${code//WANTED/$browser}"
     code="${code/= PAGES;/= $pages;}"
-    (cd "$work" && taskset -c 0-7 "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
+    (cd "$work" && "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
     if json="$(grep -m1 -E '^"\[' "$work/out.txt" | jq -r fromjson)" && [[ -n "$json" ]]; then
         jq -r '.[] | select(.pass | not) | "FAIL \(.name) \(.detail)"' <<<"$json"
         echo "$browser $site: $(jq '[.[] | select(.pass)] | length' <<<"$json") of $(jq length <<<"$json")"

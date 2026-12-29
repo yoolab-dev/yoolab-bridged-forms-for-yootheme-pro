@@ -51,7 +51,7 @@ joomla() { # <service> <port> <database>
     echo "lab: $1 $(./compose.sh exec -T -u www-data "$1" php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "$3" "SELECT id FROM jl_template_styles WHERE template = 'yootheme' AND home = '1'"), $(sql "$3" "SELECT CONCAT('Convert Forms ', JSON_UNQUOTE(JSON_EXTRACT(manifest_cache, '\$.version'))) FROM jl_extensions WHERE element = 'com_convertforms'")"
 }
 
-taskset -c 0-7 ./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
+./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
 wordpress & wp_pid=$!
 joomla joomla 8821 joomla6 & j6_pid=$!
 joomla joomla54 8822 joomla54 & j54_pid=$!

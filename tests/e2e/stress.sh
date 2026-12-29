@@ -72,7 +72,7 @@ check "submissions: no failed request in the burst" grep -qE 'in the burst \([0-
 memory=()
 for _ in 1 2 3 4; do
     forget "$site"
-    code="$(taskset -c 0-7 vegeta attack -targets "$work/targets" -rate 20 -duration 20s -timeout 15s | vegeta report -type json | jq -c .status_codes)"
+    code="$(vegeta attack -targets "$work/targets" -rate 20 -duration 20s -timeout 15s | vegeta report -type json | jq -c .status_codes)"
     check "submissions: every request of the long run is answered with 200, got $code" [ "$code" == '{"200":400}' ]
     memory+=("$(memory "$site")")
 done
