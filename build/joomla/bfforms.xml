@@ -7,6 +7,7 @@
     <version>{{VERSION}}</version>
     <description>Design forms in the YOOtheme Pro builder; an existing form extension keeps processing them.</description>
     <creationDate>{{DATE}}</creationDate>
+    <copyright>(C) 2026 Yoolab</copyright>
     <license>MIT</license>
     <namespace path="src">Joomla\Plugin\System\Bfforms</namespace>
     <scriptfile>script.php</scriptfile>
