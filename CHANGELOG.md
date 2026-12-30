@@ -13,8 +13,8 @@ All notable changes to this project are documented here. The format follows
   reply to the visitor, and it follows the fields until you edit its text in Contact Form 7. You can change
   who sends and gets it at any time. Forms you already have keep their mail.
 - **Contact Form 7: a new field called "Name" or "Day" becomes `your-name` or `your-day` there.** WordPress keeps such
-  names for itself, and a form with them can end in "page not found" where Contact Form 7 shows it on its own. Fields
-  you already have keep their names.
+  names for itself: a form with a field `name` ends in "page not found" when it is sent to a page without JavaScript.
+  Fields you already have keep their names.
 - The notice about fields missing from that mail says in plain words what is missing and where to add it. It no longer
   counts a required consent.
 
