@@ -67,7 +67,7 @@ Build the whole form in YOOtheme, the way you lay out a page, and let the plugin
 its form in step in Gravity Forms, Contact Form 7 or WPForms (WordPress) or Convert Forms (Joomla,
 since 0.5.0). The layout belongs to YOOtheme; behaviour (notifications or mail, confirmations,
 feeds, extra field settings) belongs to the form plugin: a new form starts with that plugin's own
-defaults, and what you change there stays.
+defaults (Contact Form 7: with a mail that lists your fields), and what you change there stays.
 
 1. *Appearance → Forms* on WordPress, *Components → Bridged Forms* on Joomla: **New form** opens an
    empty form in the builder (with several form plugins active, pick the *Form plugin*); **Import**
@@ -97,9 +97,13 @@ Convert Forms specifics (Joomla): each design is stored as an unpublished *YOOth
 one under its *Tasks*. Date, Name and File upload are not offered; *Page break* steps run in the
 browser.
 
-Contact Form 7 specifics: a new form keeps Contact Form 7's default mail, which only mentions the
-tags `[your-name]`, `[your-email]`, `[your-subject]` and `[your-message]`; the Form element lists the
-fields its mail leaves out, so add their tags in Contact Form 7's *Mail* tab.
+Contact Form 7 specifics: a form created here gets a mail with a line for each field, and uploads attached.
+Replies go to the visitor when the form has an Email field; a field called "Subject" gives the subject, else the
+form's name does. The mail follows the fields on every save until you change anything in
+Contact Form 7's *Mail* tab, the recipient included. From then on it is yours and stays as it is, and the Form
+element lists the fields it leaves out. Forms made by an earlier version, and imported ones, keep their mail too.
+A required consent is not in the mail, since nobody can send the form without it. Make the Email field required,
+or Contact Form 7 may show a configuration warning about the reply address.
 CF7 has no pages, so *Page break* steps run in the browser only. A Name field becomes two text tags
 (`<id>-first`, `<id>-last`); radio buttons are always required in CF7; choices post their label,
 as CF7 expects.

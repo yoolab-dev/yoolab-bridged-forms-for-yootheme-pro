@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Contact Form 7: the mail of a new form has the visitor's answers.** It used to be Contact Form 7's example mail,
+  which knows only the fields of its own example form. Now it has a line for each field, attaches uploads and lets you
+  reply to the visitor, and it follows the fields until you edit it in Contact Form 7. Forms you already have keep
+  their mail.
+- The notice about fields missing from that mail says in plain words what is missing and where to add it. It no longer
+  counts a required consent.
+
 ### Added
 
 - A page builder that saves by itself while you type can now say so (builder param `autosave`). The form in your form

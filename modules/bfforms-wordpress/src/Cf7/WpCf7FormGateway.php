@@ -13,6 +13,7 @@ use Bfforms\Value;
 final class WpCf7FormGateway implements Cf7FormGateway
 {
     private const OWNER = '_bfforms_owner';
+    private const MARK = '_bfforms_mail';
 
     public function version(): ?string
     {
@@ -38,7 +39,9 @@ final class WpCf7FormGateway implements Cf7FormGateway
             'title' => (string) $form->title(),
             'form' => Value::text($form->prop('form')),
             'owner' => Value::text(get_post_meta((int) $form->id(), self::OWNER, true)),
-            'mail' => self::mailText($form),
+            'mail' => Value::map($form->prop('mail')),
+            'mail_text' => self::mailText($form),
+            'mark' => Value::text(get_post_meta((int) $form->id(), self::MARK, true)),
         ];
     }
 
@@ -71,28 +74,45 @@ final class WpCf7FormGateway implements Cf7FormGateway
         return $forms;
     }
 
-    public function create(string $title, string $form, string $owner): int
+    public function defaultMail(): array
+    {
+        return Value::map(\WPCF7_ContactFormTemplate::get_default('mail'));
+    }
+
+    public function create(string $title, string $form, string $owner, array $mail): int
     {
         $saved = wpcf7_save_contact_form([
             'id' => -1,
             'title' => $title,
             'form' => $form,
-            'mail' => \WPCF7_ContactFormTemplate::get_default('mail'),
+            'mail' => $mail,
         ]);
         if (!$saved instanceof \WPCF7_ContactForm || (int) $saved->id() <= 0) {
             throw new \RuntimeException('bfforms: Contact Form 7 did not save the new form');
         }
         update_post_meta((int) $saved->id(), self::OWNER, $owner);
+        self::markMail($saved);
 
         return (int) $saved->id();
     }
 
-    public function update(int $formId, string $form): void
+    public function update(int $formId, string $form, ?array $mail = null): void
     {
-        $saved = wpcf7_save_contact_form(['id' => $formId, 'form' => $form]);
+        $saved = wpcf7_save_contact_form(['id' => $formId, 'form' => $form] + ($mail !== null ? ['mail' => $mail] : []));
         if (!$saved instanceof \WPCF7_ContactForm) {
             throw new \RuntimeException("bfforms: Contact Form 7 did not save form {$formId}");
         }
+        if ($mail !== null) {
+            self::markMail($saved);
+        } else {
+            delete_post_meta($formId, self::MARK);
+        }
+    }
+
+    /** The mark is made from what CF7 kept, which its sanitising may have changed. */
+    private static function markMail(\WPCF7_ContactForm $saved): void
+    {
+        update_post_meta((int) $saved->id(), self::MARK, Cf7Mail::mark(Value::map($saved->prop('mail'))));
     }
 
     public function claim(int $formId, string $owner): void

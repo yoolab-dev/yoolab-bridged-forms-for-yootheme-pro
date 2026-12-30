@@ -31,8 +31,8 @@ it('creates a CF7 form from the layout, with tag names from the labels', functio
             "<label> CV\n    [file cv filetypes:pdf|png limit:2560kb] </label>",
             '[submit "Submit"]',
         ]))
-        // The mail is CF7's own default; the editor is told what it leaves out.
-        ->and($result['notices'][0])->toStartWith('Not in the Contact Form 7 mail: Plan, I agree to the terms, CV.')
+        // Every field is in the mail (Cf7MailTest), so there is nothing to tell the editor.
+        ->and($result['notices'])->toBe([])
         ->and($name->props['field_id'])->toBe('your-name')
         // Radio buttons are always required in CF7: the element follows.
         ->and($plan->props['field_required'])->toBeTrue()
@@ -265,21 +265,6 @@ it('writes a drop-down prompt as CF7\'s first_as_label item and reads it back', 
         ->and($node->props['field_placeholder'])->toBe('Pick one')
         ->and($node->props['field_choices_text'])->toBe("Sales\nSupport")
         ->and((new Cf7FormWriter($cf7))->describe('1')['pages'][0][0]['kind'])->toBe('select');
-});
-
-it('warns about fields the CF7 mail leaves out, from its creation on', function () {
-    $cf7 = fakeCf7();
-    $writer = new Cf7FormWriter($cf7);
-    $email = cf7Input('email', ['label' => 'Your email']);
-    $result = $writer->sync('', 'C', cf7Fields($email), 'key-1');
-    expect($result['notices'])->toBe([]);
-
-    $phone = cf7Input('tel', ['label' => 'Phone']);
-    $name = cf7Input('name', ['label' => 'Name']);
-    $result = (new Cf7FormWriter($cf7))->sync('1', 'C', cf7Fields($email, $phone, $name), 'key-1');
-
-    expect($result['notices'])->toHaveCount(1)
-        ->and($result['notices'][0])->toStartWith('Not in the Contact Form 7 mail: Phone, Name.');
 });
 
 it('leaves a form with every kind unchanged on a save without edits', function () {

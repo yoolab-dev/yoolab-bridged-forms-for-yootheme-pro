@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use Bfforms\Builder\Canvas;
 use Bfforms\WordPress\Cf7\Cf7FormGateway;
+use Bfforms\WordPress\Cf7\Cf7Mail;
 
 /** In-memory Contact Form 7: forms as template strings, permissions as flags. */
 function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
@@ -22,7 +23,7 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
 
         public function get(int $formId): ?array
         {
-            return isset($this->forms[$formId]) ? $this->forms[$formId] + ['mail' => ''] : null;
+            return isset($this->forms[$formId]) ? $this->forms[$formId] + ['mail' => [], 'mark' => '', 'mail_text' => implode("\n", array_filter($this->forms[$formId]['mail'] ?? [], is_string(...)))] : null;
         }
 
         public function all(): array
@@ -30,19 +31,30 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
             return array_values(array_map(fn($f) => ['id' => (string) $f['id'], 'title' => $f['title']], $this->forms));
         }
 
-        public function create(string $title, string $form, string $owner): int
+        public function defaultMail(): array
+        {
+            return [
+                'subject' => '[_site_title] "[your-subject]"', 'sender' => '[_site_title] <wordpress@example.com>', 'recipient' => '[_site_admin_email]',
+                'body' => "From: [your-name] [your-email]\nSubject: [your-subject]\n\nMessage Body:\n[your-message]\n\n-- \nSent from ([_site_title] [_site_url]).",
+                'additional_headers' => 'Reply-To: [your-email]', 'attachments' => '', 'use_html' => 0, 'exclude_blank' => 0,
+            ];
+        }
+
+        public function create(string $title, string $form, string $owner, array $mail): int
         {
             $id = ($this->forms === [] ? 0 : max(array_keys($this->forms))) + 1;
-            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner,
-                // What CF7's default mail mentions.
-                'mail' => "[_site_title] \"[your-subject]\"\nFrom: [your-name] [your-email]\nReply-To: [your-email]\n[your-message]"];
+            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner, 'mail' => $mail, 'mark' => Cf7Mail::mark($mail)];
 
             return $id;
         }
 
-        public function update(int $formId, string $form): void
+        public function update(int $formId, string $form, ?array $mail = null): void
         {
             $this->forms[$formId]['form'] = $form;
+            if ($mail !== null) {
+                $this->forms[$formId]['mail'] = $mail;
+            }
+            $this->forms[$formId]['mark'] = $mail !== null ? Cf7Mail::mark($mail) : '';
         }
 
         public function claim(int $formId, string $owner): void

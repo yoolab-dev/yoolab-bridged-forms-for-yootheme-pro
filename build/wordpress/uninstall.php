@@ -6,6 +6,7 @@
  * layouts may point to them, and so do the forms in the form plugin (Gravity Forms, Contact Form 7,
  * WPForms), which own the entries, with their ownership marker (GF `bfforms.owner`, CF7 and WPForms
  * post meta `_bfforms_owner`): it holds a definition's form key, so a reinstall keeps every form in sync.
+ * The same goes for the mark on a CF7 mail this plugin wrote (`_bfforms_mail`).
  */
 
 defined('WP_UNINSTALL_PLUGIN') || exit();
