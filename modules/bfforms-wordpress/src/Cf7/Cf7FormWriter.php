@@ -21,10 +21,14 @@ use Bfforms\Builder\FormWriter;
  * - free HTML around the tags is replaced: the layout lives in YOOtheme;
  * - a Name field (first and last) is two text tags, `{id}-first` and `{id}-last`.
  *
+ * The mail of a form created here follows the fields too, until a person edits it (Cf7Mail).
+ *
  * Only the layout that created or imported a form (its form key, in post meta) may write to it.
  * Writes need CF7's own permissions.
  *
  * @phpstan-type Tag array{raw: string, type: string, base: string, required: bool, name: string, options: list<string>, values: list<string>, content: string, start: int, label?: string|null}
+ * @phpstan-import-type MailField from Cf7Mail
+ * @phpstan-import-type StoredForm from Cf7FormGateway
  */
 final class Cf7FormWriter implements FormWriter
 {
@@ -48,7 +52,7 @@ final class Cf7FormWriter implements FormWriter
     ];
 
     /** Suffixes of the two text tags of a Name field. */
-    private const NAME_PARTS = ['-first', '-last'];
+    public const NAME_PARTS = ['-first', '-last'];
 
     /** Tag types that take `*` for required (radio is always required in CF7; acceptance uses `optional`). */
     private const STAR = ['text', 'email', 'tel', 'url', 'textarea', 'number', 'date', 'select', 'checkbox', 'file'];
@@ -56,13 +60,16 @@ final class Cf7FormWriter implements FormWriter
     /** Tag types whose first quoted value is a placeholder when the `placeholder` option is set. */
     private const PLACEHOLDER = ['text', 'email', 'tel', 'url', 'textarea', 'number', 'date'];
 
+    /** Tag types whose answer belongs in the mail (not quizzes, captchas or tags of other plugins). */
+    private const ANSWERS = ['text', 'email', 'tel', 'url', 'textarea', 'number', 'range', 'date', 'select', 'radio', 'checkbox', 'acceptance', 'hidden', 'file'];
+
     /** Tag types without a name (never fields). */
     private const NAMELESS = ['submit', 'response', 'recaptcha', 'turnstile'];
 
     /** CF7 field name syntax (wpcf7_is_name). */
     private const NAME = '/^[A-Za-z][-0-9A-Za-z:._]*$/';
 
-    /** @var array<int|string, array{id: int, title: string, form: string, owner: string, mail: string}|null> */
+    /** @var array<int|string, StoredForm|null> */
     private array $cache = [];
 
     public function __construct(private readonly Cf7FormGateway $cf7) {}
@@ -174,6 +181,9 @@ final class Cf7FormWriter implements FormWriter
                 unset($existing[$name]);
                 $label = $tag['label'] ?? Value::text($props['label'] ?? '');
                 $blocks[] = self::block($tag['base'], $label, $tag['raw']);
+                if (in_array($tag['base'], self::ANSWERS, true)) {
+                    $mail[] = ['name' => $name, 'label' => $label, 'base' => $tag['base'], 'required' => (bool) self::core($tag)['field_required']];
+                }
                 $node->props = ['label' => $label, 'field_required' => $tag['required'], 'plugin_type' => $tag['base']] + $node->props;
                 unset($node->props['sync_missing']);
                 continue;
@@ -194,7 +204,7 @@ final class Cf7FormWriter implements FormWriter
                 $overwritten[] = ['field' => Value::text($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
             }
             if ($old === null) {
-                $name = self::uniqueName(Value::text($values['label'] ?? ''), $taken);
+                $name = self::uniqueName(Value::text($values['label'] ?? ''), $taken, reserved: $this->cf7->reservedNames());
                 $taken[$name] = true;
                 $options = [];
             } else {
@@ -208,10 +218,10 @@ final class Cf7FormWriter implements FormWriter
             $tag = self::tag($base, $name, $options, $current['values'] ?? [], $values);
             $label = Value::text($values['label'] ?? '');
             $blocks[] = self::block($base, $label, $tag['raw']);
-            $mail[] = ['name' => $name, 'label' => $label, 'base' => $base];
 
             // Back into the element: id, merged core values, snapshot of what CF7 now holds.
             $synced = array_merge($values, self::core($tag + ['label' => $label]));
+            $mail[] = ['name' => $name, 'label' => $label, 'base' => $base, 'required' => !empty($synced['field_required'])];
             $node->props['field_id'] = $name;
             foreach (Canvas::CORE as $key) {
                 $node->props[$key] = $synced[$key] ?? null;
@@ -230,18 +240,18 @@ final class Cf7FormWriter implements FormWriter
         $blocks[] = $submit ?? '[submit "Submit"]';
         $template = implode("\n\n", $blocks);
 
-        $notices = [];
         if ($form === null) {
-            $formId = (string) $this->cf7->create($title !== '' ? $title : 'YOOtheme form ' . gmdate('Y-m-d H:i'), $template, $owner);
+            $title = $title !== '' ? $title : 'YOOtheme form ' . gmdate('Y-m-d H:i');
+            $formId = (string) $this->cf7->create($title, $template, $owner, Cf7Mail::compose($this->cf7->defaultMail(), $mail, $title));
         } else {
-            $this->cf7->update($form['id'], $template);
-        }
-        // The mail is CF7's, from the start its own default one: say which fields it leaves out.
-        $missing = self::unmailed($mail, $form['mail'] ?? $this->cf7->get((int) $formId)['mail'] ?? '');
-        if ($missing !== []) {
-            $notices[] = sprintf('Not in the Contact Form 7 mail: %s. Add their mail-tags in the form\'s Mail tab, or they are stored (Flamingo) but not sent.', implode(', ', $missing));
+            // Still the mail this plugin wrote last? Then it follows the fields. No mark: a form of an older
+            // version, an imported one, or a mail somebody edited before.
+            $ours = $form['mark'] !== '' && hash_equals($form['mark'], Cf7Mail::mark($form['mail']));
+            $this->cf7->update($form['id'], $template, $ours ? Cf7Mail::compose($form['mail'], $mail, $title !== '' ? $title : $form['title']) : null);
         }
         unset($this->cache[$formId]);
+        $missing = Cf7Mail::missing($mail, $this->cf7->get((int) $formId)['mail_text'] ?? '');
+        $notices = $missing !== [] ? [Cf7Mail::notice($missing)] : [];
 
         return ['id' => $formId, 'unplaced' => $unplaced, 'overwritten' => $overwritten, 'notices' => $notices];
     }
@@ -533,14 +543,18 @@ final class Cf7FormWriter implements FormWriter
      *
      * @param array<string, true> $taken
      * @param bool $pair also keep `{name}-first` and `{name}-last` free (Name field)
+     * @param list<string> $reserved names that get CF7's own prefix: `name` becomes `your-name`
      */
-    private static function uniqueName(string $label, array $taken, bool $pair = false): string
+    private static function uniqueName(string $label, array $taken, bool $pair = false, array $reserved = []): string
     {
         $ascii = function_exists('iconv') ? (string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $label) : $label;
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
         $slug = substr($slug, 0, 40);
         if ($slug === '' || !ctype_alpha($slug[0])) {
             $slug = 'field' . ($slug !== '' ? '-' . $slug : '');
+        }
+        if (in_array($slug, $reserved, true)) {
+            $slug = "your-{$slug}";
         }
         $name = $slug;
         $busy = static fn(string $n): bool => isset($taken[$n]) || ($pair && (isset($taken[$n . self::NAME_PARTS[0]]) || isset($taken[$n . self::NAME_PARTS[1]])));
@@ -558,7 +572,7 @@ final class Cf7FormWriter implements FormWriter
      * @param array<string, Tag> $existing tags by name, consumed
      * @param array<string, true> $taken
      * @param list<string> $blocks
-     * @param list<array{name: string, label: string, base: string}> $mail
+     * @param list<MailField> $mail
      * @param list<array{field: string, option: string, plugin: string, builder: string}> $overwritten
      */
     private function syncName(\stdClass $node, array &$existing, array &$taken, array &$blocks, array &$mail, array &$overwritten, string $template): void
@@ -587,7 +601,7 @@ final class Cf7FormWriter implements FormWriter
             $parts[] = self::tag('text', $name . $suffix, $options[$i], [], $required);
         }
         $blocks[] = "<fieldset>\n    <legend>" . self::text($label) . "</legend>\n    <label> First\n        {$parts[0]['raw']} </label>\n    <label> Last\n        {$parts[1]['raw']} </label>\n</fieldset>";
-        $mail[] = ['name' => $name, 'label' => $label, 'base' => 'name'];
+        $mail[] = ['name' => $name, 'label' => $label, 'base' => 'name', 'required' => $required['field_required']];
 
         $synced = array_merge($values, self::nameCore($parts, $label));
         $node->props['field_id'] = $name;
@@ -677,27 +691,6 @@ final class Cf7FormWriter implements FormWriter
         return $out;
     }
 
-    /**
-     * Labels of the fields the CF7 mail never mentions (subject, body, headers, attachments).
-     *
-     * @param list<array{name: string, label: string, base: string}> $fields
-     * @return list<string>
-     */
-    private static function unmailed(array $fields, string $mail): array
-    {
-        preg_match_all('/\[(?:_raw_|_format_)?([A-Za-z][-0-9A-Za-z:._]*)/', $mail, $m);
-        $used = array_flip($m[1]);
-        $out = [];
-        foreach ($fields as $f) {
-            $names = $f['base'] === 'name' ? [$f['name'] . self::NAME_PARTS[0], $f['name'] . self::NAME_PARTS[1]] : [$f['name']];
-            if (array_intersect_key(array_flip($names), $used) === []) {
-                $out[] = $f['label'] !== '' ? $f['label'] : $f['name'];
-            }
-        }
-
-        return $out;
-    }
-
     /** @param list<string> $options */
     private static function option(array $options, string $key): ?string
     {
@@ -759,7 +752,7 @@ final class Cf7FormWriter implements FormWriter
         return is_scalar($v) ? (string) $v : '';
     }
 
-    /** @return array{id: int, title: string, form: string, owner: string, mail: string}|null */
+    /** @return StoredForm|null */
     private function load(string $formId): ?array
     {
         if (!ctype_digit($formId)) {

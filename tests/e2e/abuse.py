@@ -1,7 +1,7 @@
 """The public endpoints in the hands of a stranger, over HTTP: too many, too large, forged and malformed requests.
 
 Runs on the lab after e2e_wp.py or e2e_joomla.py, which leave a page with a form (see run.sh):
-python3 -I tests/e2e/abuse.py <wordpress|joomla|joomla54>
+python3 -I tests/e2e/abuse.py <wordpress|joomla>
 It empties the rate-limit counters it fills.
 """
 import concurrent.futures
@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 
 SITE = sys.argv[1]
-PORT, DATABASE = {'wordpress': (8820, 'wordpress'), 'joomla': (8821, 'joomla6'), 'joomla54': (8822, 'joomla54')}[SITE]
+PORT, DATABASE = {'wordpress': (8820, 'wordpress'), 'joomla': (8821, 'joomla6')}[SITE]
 ROOT = f'http://localhost:{PORT}'
 WEB = f'bfforms-lab-{SITE}-1'
 failed = 0

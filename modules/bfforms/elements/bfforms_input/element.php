@@ -53,7 +53,9 @@ return [
         'load' => function ($node, $params) {
             // On save the builder's values are the input of the sync; never overwrite them here.
             if (($params['context'] ?? null) === 'save') {
-                Canvas::autoName($node);
+                if (!Canvas::isAutosave($params)) {
+                    Canvas::autoName($node);
+                }
 
                 return;
             }

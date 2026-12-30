@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-30
+
+### Changed
+
+- **WordPress 7.2 and Joomla 6.2.2 or newer are required** (they were 6.7 and 5.4): only the newest CMS versions are
+  supported from now on. A site below them keeps the version it has and gets no more updates of this plugin, security
+  fixes included, until its CMS is updated. PHP 8.4 stays.
+- **Contact Form 7: the mail of a new form has the visitor's answers.** It used to be Contact Form 7's example mail,
+  which knows only the fields of its own example form. Now it has a line for each field, attaches uploads and lets you
+  reply to the visitor, and it follows the fields until you edit its text in Contact Form 7. You can change
+  who sends and gets it (*From* and *To*) at any time. Forms you already have keep their mail.
+- **Contact Form 7: a new field called "Name" or "Day" becomes `your-name` or `your-day` there.** WordPress keeps such
+  names for itself, and so do some plugins: a form with a field `name` ends in "page not found" when it is sent to a
+  page without JavaScript. Fields you already have keep their names.
+- The notice about fields missing from that mail says in plain words what is missing and where to add it. It no longer
+  counts a required consent.
+
+### Added
+
+- A page builder that saves by itself while you type can now say so (builder param `autosave`). The form in your form
+  plugin is then neither created nor changed until you save (README, "Extend").
+
 ## [0.9.0] - 2026-12-30
 
 ### Changed

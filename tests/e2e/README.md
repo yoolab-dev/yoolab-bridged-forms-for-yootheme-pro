@@ -1,8 +1,8 @@
 # End-to-end checks (local WordPress and Joomla)
 
-The lab has WordPress, Joomla 6 and Joomla 5.4, each with YOOtheme Pro and the form plugins. YOOtheme Pro, Gravity
-Forms, WPForms and Convert Forms are commercial or need an account: their zips are found next to the repository or
-through `YOOTHEME_ZIPS` and `FORM_PLUGIN_ZIPS`, and are never committed.
+The lab has WordPress and Joomla, both with YOOtheme Pro and the form plugins, in the newest versions: the only ones a
+release accepts. YOOtheme Pro, Gravity Forms, WPForms and Convert Forms are commercial or need an account: their zips
+are found next to the repository or through `YOOTHEME_ZIPS` and `FORM_PLUGIN_ZIPS`, and are never committed.
 
 ```bash
 tests/e2e/lab/setup.sh          # start and install; safe to run again
@@ -13,8 +13,8 @@ tests/e2e/lab/compose.sh stop   # keeps the data; "down -v" removes it
 
 | Script | Covers |
 |---|---|
-| `e2e_wp.py` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail, add-on events, forged extra fields |
-| `e2e_joomla.py [joomla54]` | Convert Forms: create, two-way sync, import, place, submit, refusals, add-on events |
+| `e2e_wp.py` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail (Contact Form 7: with every field), add-on events, forged extra fields |
+| `e2e_joomla.py` | Convert Forms: create, two-way sync, import, place, submit, refusals, add-on events |
 | `e2e_http.py <page>` | The Bridged Form element with Contact Form 7: messages per field, honeypot, forged binding, mail, no-JS redirect, rate limit |
 | `losses.py` | What a visitor could lose: files that are too large or too many, long texts, the form plugin's Turnstile (Cloudflare's test keys, so it needs the network) |
 | `abuse.py <site>` | What a stranger could send: a burst, huge tokens, forged posts, odd shapes |

@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 6.7 or newer and Joomla 5.4 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
+- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2 or newer and Joomla 6.2.2 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -67,7 +67,7 @@ Build the whole form in YOOtheme, the way you lay out a page, and let the plugin
 its form in step in Gravity Forms, Contact Form 7 or WPForms (WordPress) or Convert Forms (Joomla,
 since 0.5.0). The layout belongs to YOOtheme; behaviour (notifications or mail, confirmations,
 feeds, extra field settings) belongs to the form plugin: a new form starts with that plugin's own
-defaults, and what you change there stays.
+defaults (Contact Form 7: with a mail that lists your fields), and what you change there stays.
 
 1. *Appearance → Forms* on WordPress, *Components → Bridged Forms* on Joomla: **New form** opens an
    empty form in the builder (with several form plugins active, pick the *Form plugin*); **Import**
@@ -97,9 +97,15 @@ Convert Forms specifics (Joomla): each design is stored as an unpublished *YOOth
 one under its *Tasks*. Date, Name and File upload are not offered; *Page break* steps run in the
 browser.
 
-Contact Form 7 specifics: a new form keeps Contact Form 7's default mail, which only mentions the
-tags `[your-name]`, `[your-email]`, `[your-subject]` and `[your-message]`; the Form element lists the
-fields its mail leaves out, so add their tags in Contact Form 7's *Mail* tab.
+Contact Form 7 specifics: a form created here gets a mail with a line for each field, and uploads attached.
+Replies go to the visitor when the form has an Email field; a field called "Subject" gives the subject, else the
+form's name does. The mail follows the fields on every save until you change what it says in
+Contact Form 7's *Mail* tab. From then on it is yours and stays as it is, and the Form element lists the fields it
+leaves out. The *To* and *From* boxes you can change at any time; the mail goes on following the fields. Any other box,
+*Additional headers* with a Cc or Bcc included, counts as your text. Forms made by an earlier version, and imported
+ones, keep their mail too.
+A required consent is not in the mail, since nobody can send the form without it. Make the Email field required,
+or Contact Form 7 may show a configuration warning about the reply address.
 CF7 has no pages, so *Page break* steps run in the browser only. A Name field becomes two text tags
 (`<id>-first`, `<id>-last`); radio buttons are always required in CF7; choices post their label,
 as CF7 expects.
@@ -137,6 +143,8 @@ reason, and works in Embed mode.
 | Embed mode: the plugin's own markup and script, with the theme's UIkit classes (inputs, button, tips) and its message mirrored into a `uk-alert`; option *Embed style → Plugin* keeps the plugin's look | |
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
+
+0.10.0 was tested with YOOtheme Pro 5.0.60 and PHP 8.4.29, on WordPress 7.2 + Gravity Forms 3.3.0 + Contact Form 7 6.2.7 + WPForms Pro 2.0.5.3, and on Joomla 6.2.2 + Convert Forms 5.2.7 Free: design, sync, submit, mail (Contact Form 7: of a new form, after a field was added, after its text was edited), add-on events, uploads and limits, the plugin's messages in the language of the page, attacks on the public routes, injected faults, steps and embed mode in Chrome, Firefox and WebKit, upgrade from 0.9.0 and to a later version through each CMS's updater, load on the page and on submissions. On Joomla 5.4.12 the package refuses to install and the update is not offered. Not run: static export, WPForms Lite, Convert Forms Pro, PostgreSQL.
 
 0.9.0 was tested with YOOtheme Pro 5.0.60 and PHP 8.4.29, on WordPress 7.2 + Gravity Forms 3.3.0 + Contact Form 7 6.2.7 + WPForms Pro 2.0.5.3, and on Joomla 6.2.2 and 5.4.12 + Convert Forms 5.2.7 Free: design, sync, submit, mail, add-on events, uploads and limits, the plugin's messages in the language of the page, attacks on the public routes, injected faults, steps and embed mode in Chrome, Firefox and WebKit, upgrade from 0.8.0 and to a later version through each CMS's updater, load on the page and on submissions, and on Joomla the static export of a design (forward, queue and replay). The WordPress tests also ran in Chrome on WordPress 6.7.12, with Contact Form 7 6.1.7 (from 6.2 on it needs WordPress 7.1). Not run: static export on WordPress, WPForms Lite, Convert Forms Pro, PostgreSQL. No native speaker has checked the translations.
 
@@ -182,6 +190,9 @@ public function submitted(object $submission): void
 - **Settings:** add your own to the Form or Form field element with YOOtheme's `builder.type` event. A submission
   does not carry them, so keep what you need on the server when `bfforms.synced` fires, under
   provider + form id.
+- **Autosave:** a builder that stores unfinished work passes the builder param `autosave => true`
+  (`$builder->withParams(['context' => 'save', 'autosave' => true])`): the page is stored, the form plugin's form
+  and `bfforms.synced` wait for the next save without it.
 - **Be quick:** listeners run while the visitor waits. Queue API calls and send them later.
 - **Consent:** ask `consented()` about the one field the site owner chose, never about "any consent".
 - **Personal data:** the values are the visitor's. Do not log them; store only what you need.
@@ -208,7 +219,7 @@ Requires PHP ≥ 8.4, Composer and Node.js.
 composer install && npm ci   # npm: only the type checker, nothing of it is shipped
 composer check               # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro and the form plugins (needs their zips)
+tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro and the form plugins (needs their zips)
 tests/e2e/run.sh             # requests, losses, attacks, a browser, injected faults
 tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
 tests/e2e/stress.sh          # load: the page with a form, and submissions (needs a load test script, see the file)

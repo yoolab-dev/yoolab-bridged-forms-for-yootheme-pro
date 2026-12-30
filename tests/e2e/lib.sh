@@ -3,8 +3,8 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 slug=yoolab-bridged-forms-for-yootheme-pro
-declare -A base=([wordpress]=http://localhost:8820 [joomla]=http://localhost:8821 [joomla54]=http://localhost:8822)
-declare -A database=([wordpress]=wordpress [joomla]=joomla6 [joomla54]=joomla54)
+declare -A base=([wordpress]=http://localhost:8820 [joomla]=http://localhost:8821)
+declare -A database=([wordpress]=wordpress [joomla]=joomla6)
 failed=0
 passed=0
 

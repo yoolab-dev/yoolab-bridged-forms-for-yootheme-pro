@@ -7,7 +7,7 @@
 #      the script are shown, not counted. Instead not one request may fail, in the burst neither, and 1200 more
 #      requests may not make the web server grow by more than 16 MB (its processes fill up once, a leak goes on).
 #
-# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
+# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla> [more options for it]
 # The script gets --container, --off, --on and --targets or --url; it runs vegeta and compares errors, times, memory.
 set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -36,7 +36,7 @@ if [[ "${1:-}" == switch ]]; then # <site> <0|1>: also forgets the rate limits o
     exit
 fi
 
-site="${1:?wordpress, joomla or joomla54}"
+site="${1:?wordpress or joomla}"
 shift
 [[ -x "${STRESS:-}" ]] || { echo "stress: set STRESS to the load test script" >&2; exit 2; }
 # The lab believes the visitor addresses of the load test, as a site behind a proxy does.

@@ -111,7 +111,7 @@ update_xml() {
             <downloadurl type="full" format="zip">$repo/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
-        <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
+        <targetplatform name="joomla" version="6\.([2-9]|\d\d)"/>
         <php_minimum>$(header 'Requires PHP')</php_minimum>
         <security>$severity</security>
     </update>

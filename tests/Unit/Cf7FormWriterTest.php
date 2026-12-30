@@ -5,85 +5,10 @@ declare(strict_types=1);
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\NoFormWriter;
-use Bfforms\WordPress\Cf7\Cf7FormGateway;
 use Bfforms\WordPress\Cf7\Cf7FormWriter;
 use Bfforms\WordPress\Gf\GfFormWriter;
 
-/** In-memory Contact Form 7: forms as template strings, permissions as flags. */
-function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
-{
-    return new class ($forms, $version) implements Cf7FormGateway {
-        public bool $create = true;
-        public bool $edit = true;
-        public function __construct(public array $forms, private ?string $version) {}
-
-        public function version(): ?string
-        {
-            return $this->version;
-        }
-
-        public function get(int $formId): ?array
-        {
-            return isset($this->forms[$formId]) ? $this->forms[$formId] + ['mail' => ''] : null;
-        }
-
-        public function all(): array
-        {
-            return array_values(array_map(fn($f) => ['id' => (string) $f['id'], 'title' => $f['title']], $this->forms));
-        }
-
-        public function create(string $title, string $form, string $owner): int
-        {
-            $id = ($this->forms === [] ? 0 : max(array_keys($this->forms))) + 1;
-            $this->forms[$id] = ['id' => $id, 'title' => $title, 'form' => $form, 'owner' => $owner,
-                // What CF7's default mail mentions.
-                'mail' => "[_site_title] \"[your-subject]\"\nFrom: [your-name] [your-email]\nReply-To: [your-email]\n[your-message]"];
-
-            return $id;
-        }
-
-        public function update(int $formId, string $form): void
-        {
-            $this->forms[$formId]['form'] = $form;
-        }
-
-        public function claim(int $formId, string $owner): void
-        {
-            $this->forms[$formId]['owner'] = $owner;
-        }
-
-        public function flamingo(): bool
-        {
-            return false;
-        }
-
-        public function canCreate(): bool
-        {
-            return $this->create;
-        }
-
-        public function canEdit(int $formId): bool
-        {
-            return $this->edit;
-        }
-    };
-}
-
-/** A Form field element as the builder saves it. */
-function cf7Input(string $kind, array $props = []): stdClass
-{
-    $node = new stdClass();
-    $node->type = Canvas::INPUT;
-    $node->props = ['field_kind' => $kind] + $props;
-
-    return $node;
-}
-
-/** @return list<array{node: stdClass, page: int}> */
-function cf7Fields(stdClass ...$nodes): array
-{
-    return array_map(static fn(stdClass $n): array => ['node' => $n, 'page' => 1], $nodes);
-}
+require_once __DIR__ . '/../Support/Cf7FormFake.php';
 
 it('creates a CF7 form from the layout, with tag names from the labels', function () {
     $cf7 = fakeCf7();
@@ -106,8 +31,8 @@ it('creates a CF7 form from the layout, with tag names from the labels', functio
             "<label> CV\n    [file cv filetypes:pdf|png limit:2560kb] </label>",
             '[submit "Submit"]',
         ]))
-        // The mail is CF7's own default; the editor is told what it leaves out.
-        ->and($result['notices'][0])->toStartWith('Not in the Contact Form 7 mail: Plan, I agree to the terms, CV.')
+        // Every field is in the mail (Cf7MailTest), so there is nothing to tell the editor.
+        ->and($result['notices'])->toBe([])
         ->and($name->props['field_id'])->toBe('your-name')
         // Radio buttons are always required in CF7: the element follows.
         ->and($plan->props['field_required'])->toBeTrue()
@@ -155,6 +80,18 @@ it('keeps options set in CF7, unplaced tags, nameless tags and the submit button
         ->and(array_column($result['unplaced'], 'id'))->toBe(['your-phone', 'q-1'])
         ->and(array_column($result['unplaced'], 'kind'))->toBe(['tel', ''])
         ->and($result['overwritten'])->toBe([]);
+});
+
+it('gives new fields no name WordPress keeps for itself, and leaves the names there are', function () {
+    $cf7 = fakeCf7([1 => ['id' => 1, 'title' => 'C', 'owner' => 'key-1', 'form' => '<label> Year [text year] </label>']]);
+    $year = cf7Input('text', ['label' => 'Year', 'field_id' => 'year']);
+    $day = cf7Input('date', ['label' => 'Day']);
+    $again = cf7Input('text', ['label' => 'Day']);
+
+    (new Cf7FormWriter($cf7))->sync('1', 'C', cf7Fields($year, $day, $again, cf7Input('text', ['label' => 'Day of birth']), cf7Input('name', ['label' => 'Name'])), 'key-1');
+
+    expect($cf7->forms[1]['form'])->toContain('[text year]', '[date your-day]', '[text your-day-2]', '[text day-of-birth]', '[text name-first autocomplete:given-name]')
+        ->and($day->props['field_id'])->toBe('your-day');
 });
 
 it('lets the builder win over a CF7 edit of the same option, and says so', function () {
@@ -340,21 +277,6 @@ it('writes a drop-down prompt as CF7\'s first_as_label item and reads it back', 
         ->and($node->props['field_placeholder'])->toBe('Pick one')
         ->and($node->props['field_choices_text'])->toBe("Sales\nSupport")
         ->and((new Cf7FormWriter($cf7))->describe('1')['pages'][0][0]['kind'])->toBe('select');
-});
-
-it('warns about fields the CF7 mail leaves out, from its creation on', function () {
-    $cf7 = fakeCf7();
-    $writer = new Cf7FormWriter($cf7);
-    $email = cf7Input('email', ['label' => 'Your email']);
-    $result = $writer->sync('', 'C', cf7Fields($email), 'key-1');
-    expect($result['notices'])->toBe([]);
-
-    $phone = cf7Input('tel', ['label' => 'Phone']);
-    $name = cf7Input('name', ['label' => 'Name']);
-    $result = (new Cf7FormWriter($cf7))->sync('1', 'C', cf7Fields($email, $phone, $name), 'key-1');
-
-    expect($result['notices'])->toHaveCount(1)
-        ->and($result['notices'][0])->toStartWith('Not in the Contact Form 7 mail: Phone, Name.');
 });
 
 it('leaves a form with every kind unchanged on a save without edits', function () {
