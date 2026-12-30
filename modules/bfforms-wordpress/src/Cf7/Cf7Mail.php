@@ -82,8 +82,8 @@ final class Cf7Mail
     }
 
     /**
-     * Fingerprint of a stored mail, without its sender and recipient. What CF7 changes by itself when somebody saves the form without touching the
-     * mail (line ends, `&` for a user without `unfiltered_html`) does not count.
+     * Fingerprint of a stored mail, without its sender and recipient. What CF7 changes by itself when somebody saves
+     * the form without touching the mail (line ends, `&` for a user without `unfiltered_html`) does not count.
      *
      * @param array<string, mixed> $mail
      */
@@ -157,10 +157,15 @@ final class Cf7Mail
         return $at === false ? '' : substr($body, $at + 1);
     }
 
-    /** Text of the design as one plain line: no HTML and no brackets, which CF7 would read as a tag. */
+    /**
+     * Text of the design as one plain line: no HTML and no brackets, which CF7 would read as a tag. Not strip_tags():
+     * it takes "<18" for the start of a tag and drops the rest.
+     */
     private static function line(string $text): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', strtr(strip_tags($text), ['[' => '(', ']' => ')'])));
+        $text = (string) preg_replace('~</?[a-z][^<>]*>~i', '', $text);
+
+        return trim((string) preg_replace('/\s+/u', ' ', strtr($text, ['[' => '(', ']' => ')'])));
     }
 
     private static function lines(mixed $text): string

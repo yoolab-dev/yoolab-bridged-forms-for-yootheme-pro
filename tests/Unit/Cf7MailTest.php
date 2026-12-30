@@ -171,6 +171,11 @@ it('puts labels into the body as plain text', function () {
         ->toBe("Food & drinks (your-email): [a]\nb: [b]\n\n" . CF7_FOOTER);
 });
 
+it('keeps a "less than" in a label, which is no HTML', function () {
+    expect(cf7Compose(['name' => 'a', 'label' => 'Age <18 or >65'], ['name' => 'b', 'label' => 'I <3 food'])['body'])
+        ->toBe("Age <18 or >65: [a]\nI <3 food: [b]\n\n" . CF7_FOOTER);
+});
+
 it('keeps other header lines of the default mail, and works without its footer', function () {
     $base = ['body' => 'Changed by another plugin', 'additional_headers' => "Reply-To: [your-email]\r\nX-Site: 1"];
     $mail = Cf7Mail::compose($base, [['name' => 'a', 'label' => 'A', 'base' => 'email', 'required' => true]], 'T');
