@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\Submit;
 
+use Bfforms\I18n;
+
 /**
  * One file PHP received for a bridge field (`f[id]` / `f[id][]` in the multipart body).
  * Adapters put it back into `$_FILES` under the key their plugin reads, for the plugin's own
@@ -30,8 +32,8 @@ final class UploadedFile
         foreach ($files as $file) {
             if ($file->error !== UPLOAD_ERR_OK) {
                 return in_array($file->error, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
-                    ? 'This file is too large.'
-                    : 'This file could not be uploaded. Please try again.';
+                    ? I18n::t('This file is too large.')
+                    : I18n::t('This file could not be uploaded. Please try again.');
             }
         }
 

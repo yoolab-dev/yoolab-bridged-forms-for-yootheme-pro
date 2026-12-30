@@ -50,6 +50,9 @@ interface WpformsSource
      */
     public function hiddenFields(string $formId): array;
 
+    /** What WPForms says above a form with refused fields, in its own translation. */
+    public function invalidSummary(): string;
+
     /**
      * Runs WPForms_Process::process() — validation, spam filters, entry, notifications.
      * Only WPForms' JavaScript-dependent checks are switched off, and only for this call.

@@ -18,6 +18,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  */
 
 use Bfforms\Builder\Canvas;
+use Bfforms\I18n;
 use Bfforms\Submit\Returned;
 
 $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer');
@@ -89,16 +90,18 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
     <?= $content ?>
 <?php else : ?>
     <?php $returned = Returned::to($key, $_GET, (string) ($props['message_success'] ?? '')) ?>
-<form id="bf-<?= $this->e($key) ?>" class="uk-form <?= ($props['label_layout'] ?? '') === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" enctype="multipart/form-data" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-canvas data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e((string) ($props['message_success'] ?? '')) ?>">
+    <?php $texts = I18n::script() ?>
+<form id="bf-<?= $this->e($key) ?>" class="uk-form <?= ($props['label_layout'] ?? '') === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" enctype="multipart/form-data" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-canvas data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e((string) ($props['message_success'] ?? '')) ?>"<?= $texts !== '' ? ' data-bfforms-texts="' . $this->e($texts) . '"' : '' ?>>
 
     <div data-bfforms-steps><?= $content ?></div>
 
     <div class="uk-hidden" aria-hidden="true">
-        <label>Leave this field empty <input type="text" name="_bf_hp" value="" tabindex="-1" autocomplete="off"></label>
+        <label><?= $this->e(I18n::t('Leave this field empty')) ?> <input type="text" name="_bf_hp" value="" tabindex="-1" autocomplete="off"></label>
     </div>
     <input type="hidden" name="_bf_form" value="<?= $this->e($bridge['token']) ?>">
     <input type="hidden" name="_bf_t" value="<?= $this->e($bridge['stamp']) ?>">
     <input type="hidden" name="_bf_key" value="<?= $this->e($key) ?>">
+    <input type="hidden" name="_bf_lang" value="<?= $this->e(I18n::locale()) ?>">
     <?php foreach ($bridge['hidden'] as $name => $value) : ?>
     <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
     <?php endforeach ?>
@@ -109,10 +112,10 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
     <?php endif ?>
 
     <div class="uk-margin-top uk-flex uk-flex-between" data-bfforms-nav>
-        <?= $button('default', 'button', (string) ($props['label_back'] ?: 'Back'), ['data-bfforms-back' => '', 'hidden' => '']) ?>
+        <?= $button('default', 'button', (string) (($props['label_back'] ?? '') ?: I18n::t('Back')), ['data-bfforms-back' => '', 'hidden' => '']) ?>
         <span class="uk-margin-auto-left">
-            <?= $button((string) ($props['button_style'] ?: 'primary'), 'button', (string) ($props['label_next'] ?: 'Next'), ['data-bfforms-next' => '', 'hidden' => '']) ?>
-            <?= $button((string) ($props['button_style'] ?: 'primary'), 'submit', (string) ($props['label_button'] ?: 'Send'), ['data-bfforms-submit' => '']) ?>
+            <?= $button((string) ($props['button_style'] ?: 'primary'), 'button', (string) (($props['label_next'] ?? '') ?: I18n::t('Next')), ['data-bfforms-next' => '', 'hidden' => '']) ?>
+            <?= $button((string) ($props['button_style'] ?: 'primary'), 'submit', (string) (($props['label_button'] ?? '') ?: I18n::t('Send')), ['data-bfforms-submit' => '']) ?>
         </span>
     </div>
 

@@ -64,6 +64,12 @@ final class Signer
         return $data[0];
     }
 
+    /** One-way name for a value: without the site secret nobody can try every IP address against it. */
+    public function digest(string $value): string
+    {
+        return hash_hmac('sha256', "d|{$value}", $this->secret);
+    }
+
     private function sign(string $purpose, string $payload): string
     {
         $encoded = self::b64($payload);

@@ -41,9 +41,6 @@ return [
         'show_required' => true,
         'form_size' => '',
         'form_style' => '',
-        'label_button' => 'Send',
-        'label_next' => 'Next',
-        'label_back' => 'Back',
         'button_style' => 'primary',
         'message_success' => '',
     ],
@@ -161,7 +158,7 @@ return [
         'show_required' => ['type' => 'checkbox', 'text' => 'Mark required fields with *'],
         'form_size' => ['label' => 'Size', 'type' => 'select', 'options' => ['Small' => 'small', 'Default' => '', 'Large' => 'large']],
         'form_style' => ['label' => 'Style', 'type' => 'select', 'options' => ['Default' => '', 'Blank' => 'blank']],
-        'label_button' => ['label' => 'Send button', 'attrs' => ['placeholder' => 'Send']],
+        'label_button' => ['label' => 'Send button', 'description' => 'Leave these texts empty to show them in the language of the page.', 'attrs' => ['placeholder' => 'Send']],
         'label_next' => ['label' => 'Next button', 'attrs' => ['placeholder' => 'Next']],
         'label_back' => ['label' => 'Back button', 'attrs' => ['placeholder' => 'Back']],
         'button_style' => [

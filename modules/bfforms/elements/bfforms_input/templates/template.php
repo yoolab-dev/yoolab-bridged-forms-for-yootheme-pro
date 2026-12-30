@@ -12,6 +12,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  */
 
 use Bfforms\Builder\Canvas;
+use Bfforms\I18n;
 
 $canvas = Canvas::current();
 $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer');
@@ -72,8 +73,8 @@ $fieldProps = [
 $nameInputs = $writer->nameInputs((string) $props['field_id']);
 $parts = $kind === 'name'
     ? [
-        ['field_id' => $nameInputs[0], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — First', 'field_label' => 'First', 'width' => '1-2'],
-        ['field_id' => $nameInputs[1], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — Last', 'field_label' => 'Last', 'width' => '1-2'],
+        ['field_id' => $nameInputs[0], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — ' . I18n::t('First'), 'field_label' => I18n::t('First'), 'width' => '1-2'],
+        ['field_id' => $nameInputs[1], 'field_type' => 'text', 'label' => $fieldProps['label'] . ' — ' . I18n::t('Last'), 'field_label' => I18n::t('Last'), 'width' => '1-2'],
     ]
     : [[]];
 

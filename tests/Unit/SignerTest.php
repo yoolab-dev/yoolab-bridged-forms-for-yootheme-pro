@@ -53,3 +53,11 @@ it('refuses an oversized token without taking it apart', function () {
 it('refuses a short secret', function () {
     new Signer('short');
 })->throws(InvalidArgumentException::class);
+
+it('names a value so that nobody without the secret can guess it', function () {
+    $name = (new Signer(SECRET))->digest('203.0.113.9');
+
+    expect($name)->toBe((new Signer(SECRET))->digest('203.0.113.9'))
+        ->not->toBe(hash('sha256', '203.0.113.9'))
+        ->not->toBe((new Signer('another-secret-0123456789'))->digest('203.0.113.9'));
+});

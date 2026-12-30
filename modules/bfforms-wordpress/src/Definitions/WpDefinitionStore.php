@@ -181,7 +181,7 @@ final class WpDefinitionStore implements DefinitionStore
         $id = wp_insert_post([
             'post_type' => self::TYPE,
             'post_status' => 'private',
-            'post_title' => $title,
+            'post_title' => wp_slash($title),
             'post_content' => wp_slash(Canvas::starter($title, $provider)),
         ], true);
         if ($id instanceof \WP_Error) {
@@ -201,7 +201,7 @@ final class WpDefinitionStore implements DefinitionStore
         $id = wp_insert_post([
             'post_type' => self::TYPE,
             'post_status' => 'private',
-            'post_title' => $title,
+            'post_title' => wp_slash($title),
             'post_content' => wp_slash(Canvas::imported($title, $provider, $formId, $pages, $formKey)),
         ], true);
         if ($id instanceof \WP_Error) {

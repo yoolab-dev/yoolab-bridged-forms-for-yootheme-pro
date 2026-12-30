@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Controller;
 
+use Bfforms\I18n;
 use Bfforms\Log;
 use Bfforms\Submit\SubmitResult;
 use YOOtheme\Http\Request;
@@ -22,11 +23,14 @@ final class PublicEndpoint
     public function submit(Request $request, Response $response): Response
     {
         try {
+            $body = $request->getParsedBody();
+            I18n::usePage(is_array($body) ? $body['_bf_lang'] ?? null : null);
+
             return ($this->controller)()->submit($request, $response);
         } catch (\Throwable $e) {
             self::log('bfforms.submit.failed', $e);
 
-            return SubmitController::answer($request, $response, SubmitResult::error('The form could not be sent. Please try again later.'), 500);
+            return SubmitController::answer($request, $response, SubmitResult::error(I18n::t('The form could not be sent. Please try again later.')), 500);
         }
     }
 

@@ -64,6 +64,11 @@ function wpfsource(array $forms, bool $active = true): WpformsSource
             return $this->captcha;
         }
 
+        public function invalidSummary(): string
+        {
+            return 'Form has not been submitted, please see the errors below.';
+        }
+
         public function confirmationClass(): string
         {
             return 'wpforms-confirmation-container-full';

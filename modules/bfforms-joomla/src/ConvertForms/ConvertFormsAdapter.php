@@ -8,6 +8,7 @@ use Bfforms\Adapter\AdapterInterface;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\FormRef;
 use Bfforms\Embed\EmbedHints;
+use Bfforms\I18n;
 use Bfforms\Schema\Choice;
 use Bfforms\Schema\Field;
 use Bfforms\Schema\FormSchema;
@@ -144,7 +145,7 @@ final class ConvertFormsAdapter implements AdapterInterface
         }
 
         // Spam rules, CSRF, a missing form: Convert Forms' own message, form-level.
-        return SubmitResult::error($message !== '' ? $message : 'The form could not be sent.');
+        return SubmitResult::error($message !== '' ? $message : I18n::t('The form could not be sent.'));
     }
 
     /** @return array{title: string, fields: list<array<string, mixed>>, params: array<string, mixed>} */

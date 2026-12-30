@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Wpforms;
 
+use Bfforms\I18n;
 use Bfforms\Value;
 use Bfforms\Adapter\AdapterInterface;
 use Bfforms\Adapter\FormNotFound;
@@ -69,8 +70,6 @@ final class WpformsAdapter implements AdapterInterface
         'first-last' => ['first' => 'First', 'last' => 'Last'],
         'first-middle-last' => ['first' => 'First', 'middle' => 'Middle', 'last' => 'Last'],
     ];
-
-    private const INVALID = 'Form has not been submitted, please see the errors below.';
 
     public function __construct(private readonly WpformsSource $source) {}
 
@@ -166,7 +165,7 @@ final class WpformsAdapter implements AdapterInterface
                 // Its asynchronous uploader reports these; WPForms never sees them in a submission.
                 $problem = UploadedFile::problem($list);
                 if ($problem !== '') {
-                    return SubmitResult::invalid(self::INVALID, [(string) $id => $problem]);
+                    return SubmitResult::invalid($this->source->invalidSummary(), [(string) $id => $problem]);
                 }
                 $modern[$key] = array_map(static fn(UploadedFile $f): array => $f->toPhp(), $list);
             } else {
@@ -181,11 +180,11 @@ final class WpformsAdapter implements AdapterInterface
         $header = self::text(self::str($errors, 'header') ?: self::str($errors, 'footer') ?: self::str($errors, 'footer_styled'));
 
         if ($fieldErrors !== []) {
-            return SubmitResult::invalid($header !== '' ? $header : self::INVALID, $fieldErrors);
+            return SubmitResult::invalid($header !== '' ? $header : $this->source->invalidSummary(), $fieldErrors);
         }
         if ($errors !== []) {
             // Form-level only: spam verdicts, captcha, security (nonce) — WPForms' own message.
-            return SubmitResult::error($header !== '' ? $header : 'The form could not be sent.');
+            return SubmitResult::error($header !== '' ? $header : I18n::t('The form could not be sent.'));
         }
 
         // A redirect confirmation (turned into an empty message) gives the element's own message.

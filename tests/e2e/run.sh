@@ -66,6 +66,8 @@ for site in $sites; do
         head -c 1500 "$work/out.txt"
         failed=1
     fi
+    forget "$site"
+    "$here/language.sh" "$site" || failed=1
     script abuse.py "$site"
     errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -i bfforms || true)"
     check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]

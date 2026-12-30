@@ -44,6 +44,9 @@ function get_post_meta(int $post_id, string $key = '', bool $single = false): mi
 function delete_post_meta(int $post_id, string $meta_key, mixed $meta_value = ''): bool {}
 
 function sanitize_key(string $key): string {}
+function determine_locale(): string {}
+function wp_kses_post(string $data): string {}
+function wp_add_privacy_policy_content(string $plugin_name, string $policy_text): void {}
 function __(string $text, string $domain = 'default'): string {}
 function esc_html__(string $text, string $domain = 'default'): string {}
 function esc_attr__(string $text, string $domain = 'default'): string {}
@@ -60,6 +63,7 @@ class WP_Error
 
 const ABSPATH = '/';
 const WP_PLUGIN_DIR = '';
+const WP_LANG_DIR = '';
 function is_multisite(): bool {}
 function get_site_option(string $option, mixed $default_value = false): mixed {}
 function add_filter(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): bool {}

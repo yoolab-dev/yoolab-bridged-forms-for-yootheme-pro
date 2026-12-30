@@ -1,39 +1,68 @@
 <?php
 
-defined('_JEXEC') || exit();
+// Install guard only: Joomla creates and drops the tables itself (sql/). Keep the minimums in step with the update XML
+// that bin/build.sh writes.
+
+declare(strict_types=1);
+
+\defined('_JEXEC') || exit;
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
+use Joomla\CMS\Installer\InstallerScriptInterface;
+use Joomla\DI\Container;
+use Joomla\DI\ServiceProviderInterface;
 
-/**
- * Installer script: refuses PHP or Joomla below the plugin's floor. Joomla ignores a minimum PHP in
- * the install manifest (<php_minimum> only filters the update feed), so this is the only guard.
- * Keep the minimums in step with the update XML that bin/build.sh writes.
- */
-class PlgSystemBfformsInstallerScript
-{
-    public function preflight(string $type, InstallerAdapter $adapter): bool
+return new class () implements ServiceProviderInterface {
+    public function register(Container $container): void
     {
-        // The plugin's code targets PHP 8.4 and would break every request on older PHP with a
-        // parse error.
-        if ($type === 'uninstall') {
-            return true;
-        }
+        $container->set(InstallerScriptInterface::class, new class () implements InstallerScriptInterface {
+            public function install(InstallerAdapter $adapter): bool
+            {
+                return true;
+            }
 
-        $problem = match (true) {
-            PHP_VERSION_ID < 80400 => 'needs PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')',
-            version_compare(JVERSION, '5.4', '<') => 'needs Joomla 5.4 or newer (this site runs ' . JVERSION . ')',
-            default => '',
-        };
-        if ($problem === '') {
-            return true;
-        }
+            public function update(InstallerAdapter $adapter): bool
+            {
+                return true;
+            }
 
-        Factory::getApplication()->enqueueMessage(
-            htmlspecialchars('Yoolab Bridged Forms for YOOtheme Pro ' . $problem . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
-            'error',
-        );
+            public function uninstall(InstallerAdapter $adapter): bool
+            {
+                return true;
+            }
 
-        return false;
+            public function preflight(string $type, InstallerAdapter $adapter): bool
+            {
+                if ($type === 'uninstall') {
+                    return true;
+                }
+
+                $problems = [];
+                // Joomla ignores a minimum PHP in the install manifest; this is the only guard. The plugin's
+                // code targets PHP 8.4 and would break every request on older PHP with a parse error.
+                if (PHP_VERSION_ID < 80400) {
+                    $problems[] = 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')';
+                }
+                if (version_compare(JVERSION, '5.4', '<')) {
+                    $problems[] = 'Joomla 5.4 or newer (this site runs ' . JVERSION . ')';
+                }
+                if ($problems === []) {
+                    return true;
+                }
+
+                Factory::getApplication()->enqueueMessage(
+                    htmlspecialchars('Yoolab Bridged Forms for YOOtheme Pro needs ' . implode(' and ', $problems) . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
+                    'error',
+                );
+
+                return false;
+            }
+
+            public function postflight(string $type, InstallerAdapter $adapter): bool
+            {
+                return true;
+            }
+        });
     }
-}
+};
