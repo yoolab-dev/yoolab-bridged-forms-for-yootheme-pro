@@ -122,12 +122,13 @@ try:
     check('the export holds no secret', not any(s.encode() in open(f, 'rb').read() for f in files for s in (token, forward)))
 
     # --- the Worker, locally ------------------------------------------------------------------
-    with open(out + '/.dev.vars', 'w', encoding='utf8') as f:
-        f.write(f'ORIGIN_URL="{ORIGIN}"\nFORWARD_SECRET="{forward}"\n')
+    # Everything in this environment becomes a variable of the Worker, so it holds only what is needed.
+    env = {k: os.environ[k] for k in ('PATH', 'HOME') if k in os.environ}
+    env |= {'ORIGIN_URL': ORIGIN, 'FORWARD_SECRET': forward, 'CLOUDFLARE_INCLUDE_PROCESS_ENV': 'true', 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'}
     log = open(tmp + '/worker.log', 'w+', encoding='utf8')
     worker = subprocess.Popen([EXPORTER + '/worker/node_modules/.bin/wrangler', 'dev', '--config', 'wrangler.jsonc', '--ip', '127.0.0.1',
                                '--port', str(PORT), '--inspector-port', '0', '--local', '--persist-to', '.wrangler/state', '--test-scheduled'],
-                              cwd=out, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'}, stdout=log, stderr=log, start_new_session=True)
+                              cwd=out, env=env, stdout=log, stderr=log, start_new_session=True)
     check('the static site is served', up(SITE + '/', 40), open(tmp + '/worker.log', encoding='utf8').read()[-600:])
 
     def fields(email, *extra):
