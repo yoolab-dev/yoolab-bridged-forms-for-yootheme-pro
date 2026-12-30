@@ -81,9 +81,11 @@ for f in data['forms']:
     synced = [e for e in events('synced') if (e['provider'], e['formId'], e['formKey']) == (p, str(f['form']), f['key'])]
     check(f'{p}: an add-on gets the settings of the form on every save, the first included', [e['props'].get('probe_list') for e in synced] == ['news', 'news'], synced)
     if p == 'cf7':
-        mail = {k: v for k, v in f['mail'].items() if k in ('subject', 'body', 'additional_headers', 'attachments')}
-        check('cf7: the mail is its own default', mail == {k: f['default_mail'][k] for k in mail}, mail)
-        check('cf7: the editor is told what the mail leaves out', 'Plan, I agree' in ''.join(f['notices']), f['notices'])
+        mail, own = f['mail'], f['default_mail']
+        check('cf7: the mail has the fields of the form, above its own footer', mail['body'].startswith('Your name: [your-name]\nYour email: [your-email]\nPlan: [plan]\n\n-- \n')
+              and mail['body'].split('-- \n')[1] == own['body'].split('-- \n')[1], mail)
+        check('cf7: sender and recipient are its own default', [mail[k] for k in ('sender', 'recipient')] == [own[k] for k in ('sender', 'recipient')], mail)
+        check('cf7: nothing is missing from the mail', f['notices'] == [], f['notices'])
     client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     page = client.open(f['page'], timeout=30).read().decode()
     m = re.search(r'<form[^>]*action="([^"]*bfforms[^"]*)".*?</form>', page, re.S)
@@ -142,6 +144,8 @@ for f, client, action, form in visits:
           and 'visitor@bf-e2e.test' in got[0]['values'].values() and len(got[0]['consents']) == 1, got)
     ids = [i for x in [e for e in events('synced') if e['formKey'] == f['key']][-1:] for y in x['fields'] for i in y['ids']]
     check(f'{p}: the field ids an add-on got at save time are those of the submission', got and ids == list(got[0]['values']), (ids, got))
+    if p == 'cf7':
+        check('cf7: the mail has the answers and goes back to the visitor', 'Plan: Pro' in sent[0]['message'] and 'Reply-To: visitor@bf-e2e.test' in sent[0]['headers'], sent)
     renamed = lambda text: [(n, text if v == 'Ada Lovelace' else v) for n, v in values] + [consent]
     status, body = send(renamed('Break the add-on'))
     check(f'{p}: a failing add-on does not reach the visitor', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
