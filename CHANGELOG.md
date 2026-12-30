@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A page builder that saves by itself while you type can now say so (builder param `autosave`). The form in your form
+  plugin is then neither created nor changed until you save (README, "Extend").
+
 ## [0.9.0] - 2026-12-30
 
 ### Changed

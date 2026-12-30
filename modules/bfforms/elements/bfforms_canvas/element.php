@@ -50,6 +50,9 @@ return [
     'transforms' => [
         // Every save of the layout (page, template, library): the form plugin follows the layout.
         'save' => function ($node, array $params = []) {
+            if (Canvas::isAutosave($params)) {
+                return;
+            }
             // A Form inside another Form is never synced (nor rendered, below): nested <form>.
             if (Canvas::ancestor($params['path'] ?? []) !== null) {
                 return;

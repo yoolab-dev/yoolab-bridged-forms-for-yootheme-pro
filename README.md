@@ -180,6 +180,9 @@ public function submitted(object $submission): void
 - **Settings:** add your own to the Form or Form field element with YOOtheme's `builder.type` event. A submission
   does not carry them, so keep what you need on the server when `bfforms.synced` fires, under
   provider + form id.
+- **Autosave:** a builder that stores unfinished work passes the builder param `autosave => true`
+  (`$builder->withParams(['context' => 'save', 'autosave' => true])`): the page is stored, the form plugin's form
+  and `bfforms.synced` wait for the next save without it.
 - **Be quick:** listeners run while the visitor waits. Queue API calls and send them later.
 - **Consent:** ask `consented()` about the one field the site owner chose, never about "any consent".
 - **Personal data:** the values are the visitor's. Do not log them; store only what you need.

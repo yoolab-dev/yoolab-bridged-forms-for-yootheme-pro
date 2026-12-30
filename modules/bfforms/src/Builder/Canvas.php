@@ -149,6 +149,17 @@ final class Canvas
         return '<!-- ' . json_encode($layout, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ' -->';
     }
 
+    /**
+     * The builder is storing work in progress (builder param `autosave`): labels may be half typed, and
+     * the page may be live. The form plugin, the elements and add-ons wait for the next real save.
+     *
+     * @param array<string, mixed> $params params of a transform
+     */
+    public static function isAutosave(array $params): bool
+    {
+        return ($params['autosave'] ?? false) === true;
+    }
+
     /** The first Form canvas of a layout, in document order. */
     public static function find(object $node): ?object
     {

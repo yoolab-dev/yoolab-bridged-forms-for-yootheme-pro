@@ -86,8 +86,14 @@ namespace YOOtheme {
         }
     }
 
+    final class Services
+    {
+        /** @var array<string, object> what app() returns instead of a new object */
+        public static array $set = [];
+    }
+
     function app(string $id): object
     {
-        return new $id();
+        return Services::$set[$id] ?? new $id();
     }
 }
