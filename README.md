@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.7.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.7 or newer and Joomla 5.4 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
+- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 6.7 or newer and Joomla 5.4 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
