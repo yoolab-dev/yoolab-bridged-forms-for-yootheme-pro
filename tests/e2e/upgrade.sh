@@ -129,7 +129,7 @@ for site in $sites; do
     before="$(stored "$site")"
     count="$(entries "$site")"
 
-    since="$(now)"
+    since="$(log_mark "$site")"
     install_zip "$site" "$root/dist/$slug-$kind-$version.zip"
     sleep 3
     check "$site $version installed over it, still on" [ "$(installed "$site")" = "$version active" ]
@@ -161,7 +161,7 @@ PHP
         row="$(wp --user=admin eval "require_once ABSPATH . 'wp-admin/includes/admin.php'; wp_update_plugins(); set_current_screen('plugins'); wp_plugin_update_row('$slug/$slug.php', get_plugins()['$slug/$slug.php']);")"
         check "$site shows the notice on the plugins screen" has "$row" 'There is a new version of Yoolab Bridged Forms'
         compose exec -T wordpress sh -c "echo changed >> release-test/$slug-wordpress-$later.zip"
-        compose run --rm -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
+        compose exec -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
         check "$site refuses a zip that does not match" has "$(cat "$work/out.txt")" 'does not match the checksum'
         check "$site keeps $version then" [ "$(installed "$site")" = "$version active" ]
         publish "$site"
@@ -183,8 +183,9 @@ PHP
     got="$(send_all "$site")"
     check "$site and the pages still send ($got)" [ "$got" = "$sent" ]
     check "$site everything unchanged again" [ "$(stored "$site")" = "$before" ]
-    errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -i bfforms || true)"
+    logged="$(log_since "$site" "$since")"
+    errors="$(grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' <<<"$logged" | grep -i bfforms || true)"
     check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]
     [[ "$site" == wordpress ]] || sql "$site" "UPDATE jl_update_sites SET location = 'https://github.com/$repo/releases/latest/download/$feed' WHERE location LIKE '%$feed'"
 done
-finish
+finish upgrade

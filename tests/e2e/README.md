@@ -6,10 +6,12 @@ are found next to the repository or through `YOOTHEME_ZIPS` and `FORM_PLUGIN_ZIP
 
 ```bash
 tests/e2e/lab/setup.sh          # start and install; safe to run again
-tests/e2e/run.sh                # everything below, from freshly built zips
+tests/e2e/run.sh                # everything below, from freshly built zips, both sites at the same time
 tests/e2e/upgrade.sh            # published release → this one → a later one, through each CMS's updater
 tests/e2e/lab/compose.sh stop   # keeps the data; "down -v" removes it
 ```
+
+With `BROWSER=firefox` or `webkit` it runs `page.e2e.js` only: the rest needs no browser, so Chrome's run covers it.
 
 | Script | Covers |
 |---|---|

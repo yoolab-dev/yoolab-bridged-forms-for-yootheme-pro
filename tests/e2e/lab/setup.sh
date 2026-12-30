@@ -25,7 +25,7 @@ wait_for() { # <url>
 }
 
 wordpress() {
-    wp() { ./compose.sh run --rm -T wp-cli wp "$@" 2>/dev/null; }
+    wp() { ./compose.sh exec -T wp-cli wp "$@" 2>/dev/null; }
     wait_for http://localhost:8820/wp-login.php
     wp core is-installed || wp core install --url=http://localhost:8820 --title="Bridged Forms Lab" \
         --admin_user=admin --admin_password=yootheme-local-123 --admin_email=admin@example.test --skip-email
@@ -51,7 +51,7 @@ joomla() {
     echo "lab: Joomla $(./compose.sh exec -T -u www-data joomla php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "SELECT id FROM jl_template_styles WHERE template = 'yootheme' AND home = '1'"), $(sql "SELECT CONCAT('Convert Forms ', JSON_UNQUOTE(JSON_EXTRACT(manifest_cache, '\$.version'))) FROM jl_extensions WHERE element = 'com_convertforms'")"
 }
 
-./compose.sh up -d --wait db wordpress joomla >/dev/null 2>&1
+./compose.sh up -d --wait db wordpress wp-cli joomla >/dev/null 2>&1
 wordpress & wp_pid=$!
 joomla & joomla_pid=$!
 failed=0

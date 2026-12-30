@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLI = [os.path.join(HERE, 'lab/compose.sh'), 'run', '--rm', '-T', 'wp-cli', 'wp', '--user=admin']
+CLI = ['docker', 'exec', '-i', 'bfforms-lab-wp-cli-1', 'wp', '--user=admin']
 WEB = 'bfforms-lab-wordpress-1'
 failed = 0
 

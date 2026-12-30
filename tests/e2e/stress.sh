@@ -81,4 +81,4 @@ check "submissions: memory stays level" [ $((memory[3] - memory[0])) -le 16 ]
 handled=$(($(received "$site") - before))
 echo "submissions the form plugin handled: $handled"
 check "submissions reached the form plugin" [ "$handled" -gt 0 ]
-finish
+finish "$site load"

@@ -80,4 +80,4 @@ check "$site embed mode is on the page" has "$html" data-bfforms-embed
 css="$(grep -oE '[^"'"'"']*bfforms-embed\.css[^"'"'"']*' <<<"$html" | head -1 || true)"
 [[ -z "$css" || "$css" == http* ]] || css="$url$css"
 check "$site embed mode loads its stylesheet (${css:-no link on the page})" has "$([[ -z "$css" ]] || curl -s "$css")" 'data-bfforms-response-hidden'
-finish
+finish "$site language"
