@@ -10,6 +10,7 @@ use Bfforms\Adapter\FormRef;
 use Bfforms\Schema\Choice;
 use Bfforms\Schema\Field;
 use Bfforms\Embed\EmbedHints;
+use Bfforms\I18n;
 use Bfforms\Schema\FormSchema;
 use Bfforms\Submit\Captcha;
 use Bfforms\Submit\RenderExtras;
@@ -135,7 +136,7 @@ final class Cf7Adapter implements AdapterInterface
             'mail_sent' => SubmitResult::sent($message),
             'validation_failed', 'acceptance_missing' => SubmitResult::invalid($message, self::errors($result['invalid_fields'] ?? null, $this->fieldIds($formId))),
             // CF7's own wording ("There was an error trying to send your message…"), as its own form would show.
-            default => SubmitResult::error($message !== '' ? $message : 'The form could not be sent.'),
+            default => SubmitResult::error($message !== '' ? $message : I18n::t('The form could not be sent.')),
         };
     }
 

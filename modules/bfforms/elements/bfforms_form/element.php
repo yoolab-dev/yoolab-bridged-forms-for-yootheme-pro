@@ -37,7 +37,6 @@ return [
         'form_style' => '',
         'label_layout' => 'stacked',
         'show_required' => true,
-        'label_button' => 'Send',
         'button_style' => 'primary',
         'button_fullwidth' => false,
         'message_success' => '',
@@ -87,7 +86,7 @@ return [
                         $metadata->set('script:bfforms-embed', Assets::module('../../assets/js/bfforms-embed.js', __DIR__));
                         // The plugin's response box is mirrored into our uk-alert (bfforms-embed.js);
                         // its own visible copy is hidden. Its screen-reader live region is kept.
-                        $metadata->set('style:bfforms-embed', '[data-bfforms-embed] [data-bfforms-response-hidden]{display:none!important}[data-bfforms-embed] label.uk-form-label br{display:none}');
+                        $metadata->set('style:bfforms-embed', Assets::style('../../assets/css/bfforms-embed.css', __DIR__));
                     }
 
                     return true;

@@ -11,7 +11,10 @@
  */
 
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
-/** @type {Record<string, string>} */
+/**
+ * What the form says by itself. A page in another language carries these in `data-bfforms-texts`.
+ * @type {Record<string, string>}
+ */
 const FALLBACK = {
     sent: 'Thank you, your message has been sent.',
     invalid: 'Some fields are not valid. Please check them and send again.',
@@ -93,8 +96,21 @@ function emit(form, name, detail) {
     form.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { key: form.dataset.bfformsKey, ...detail } }));
 }
 
+/**
+ * @param {string | undefined} json `data-bfforms-texts`
+ * @returns {Record<string, string>}
+ */
+export function textsFrom(json) {
+    try {
+        return { ...FALLBACK, ...JSON.parse(json || '{}') };
+    } catch {
+        return FALLBACK;
+    }
+}
+
 /** @param {HTMLFormElement} form */
 function bind(form) {
+    const texts = textsFrom(form.dataset.bfformsTexts);
     /** @type {HTMLButtonElement | null} */
     const button = form.querySelector('button[type="submit"]');
     /** @type {HTMLElement | null} */
@@ -111,8 +127,8 @@ function bind(form) {
     const params = new URLSearchParams(window.location.search);
     if (status.hidden && params.get('bf_form') === form.dataset.bfformsKey) {
         const outcome = params.get('bf_status');
-        if (outcome === 'sent') showStatus(status, 'sent', form.dataset.bfformsSuccess || FALLBACK.sent);
-        else if (outcome) showStatus(status, 'error', Object.hasOwn(FALLBACK, outcome) ? FALLBACK[outcome] : FALLBACK.error);
+        if (outcome === 'sent') showStatus(status, 'sent', form.dataset.bfformsSuccess || texts.sent);
+        else if (outcome) showStatus(status, 'error', Object.hasOwn(FALLBACK, outcome) ? texts[outcome] : texts.error);
     }
 
     // Pages served from a cache carry an old render stamp, which the server refuses after two
@@ -139,15 +155,15 @@ function bind(form) {
 
             if (result.status === 'sent') {
                 form.reset();
-                showStatus(status, 'sent', form.dataset.bfformsSuccess || result.message || FALLBACK.sent);
+                showStatus(status, 'sent', form.dataset.bfformsSuccess || result.message || texts.sent);
                 emit(form, 'bfforms:sent', {});
             } else {
                 if (result.status === 'invalid') showErrors(form, result.errors);
-                showStatus(status, 'error', result.message || FALLBACK.error);
+                showStatus(status, 'error', result.message || texts.error);
                 emit(form, 'bfforms:failed', { status: String(result.status ?? 'error') });
             }
         } catch {
-            showStatus(status, 'error', FALLBACK.network);
+            showStatus(status, 'error', texts.network);
             emit(form, 'bfforms:failed', { status: 'network' });
         } finally {
             // Captcha tokens are single-use: every attempt needs a fresh one.

@@ -34,7 +34,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
         }
         $db = self::db();
         $provider = self::PROVIDER;
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select([$db->quoteName('f.id'), $db->quoteName('f.name'), $db->quoteName('f.params'), $db->quoteName('o.owner')])
             ->from($db->quoteName('#__convertforms', 'f'))
             ->join('LEFT', $db->quoteName('#__bfforms_owners', 'o'), $db->quoteName('o.form_id') . ' = ' . $db->quoteName('f.id')
@@ -58,7 +58,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
             return [];
         }
         $db = self::db();
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select([$db->quoteName('id'), $db->quoteName('name')])
             ->from($db->quoteName('#__convertforms'))
             ->where($db->quoteName('state') . ' <> -2')
@@ -98,7 +98,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
     {
         $db = self::db();
         $provider = self::PROVIDER;
-        $db->setQuery($db->getQuery(true)->delete($db->quoteName('#__bfforms_owners'))
+        $db->setQuery($db->createQuery()->delete($db->quoteName('#__bfforms_owners'))
             ->where($db->quoteName('provider') . ' = :provider')->where($db->quoteName('form_id') . ' = :id')
             ->bind(':provider', $provider)->bind(':id', $formId, ParameterType::INTEGER))->execute();
         $row = (object) ['provider' => $provider, 'form_id' => $formId, 'owner' => $owner];

@@ -131,6 +131,11 @@ final class WpWpformsSource implements WpformsSource
         return ['provider' => $provider, 'siteKey' => $s['site_key']];
     }
 
+    public function invalidSummary(): string
+    {
+        return __('Form has not been submitted, please see the errors below.', 'wpforms-lite');
+    }
+
     public function confirmationClass(): string
     {
         $full = !function_exists('wpforms_setting') || Value::int(wpforms_setting('disable-css', '1')) === 1;
@@ -178,7 +183,7 @@ final class WpWpformsSource implements WpformsSource
             $list = [];
             foreach ($files as $file) {
                 if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-                    $errors[$fieldId] = 'File(s) not uploaded. Remove and re-attach file(s).';
+                    $errors[$fieldId] = __('File(s) not uploaded. Remove and re-attach file(s).', 'wpforms');
                     continue;
                 }
                 $name = sanitize_file_name($file['name']);
@@ -191,18 +196,18 @@ final class WpWpformsSource implements WpformsSource
                 )));
                 $real = wp_check_filetype_and_ext($file['tmp_name'], $name);
                 if ($name === '' || $ext === '' || empty($real['ext']) || ($allowed !== [] && !in_array($ext, $allowed, true))) {
-                    $errors[$fieldId] = 'File type is not allowed.';
+                    $errors[$fieldId] = __('File type is not allowed.', 'wpforms');
                     continue;
                 }
                 $tmpName = wp_hash(wp_rand() . microtime() . $formId . $fieldId) . '.' . $ext;
                 $path = $tmpDir . '/' . $tmpName;
                 if (!move_uploaded_file($file['tmp_name'], $path)) {
-                    $errors[$fieldId] = 'File(s) not uploaded. Remove and re-attach file(s).';
+                    $errors[$fieldId] = __('File(s) not uploaded. Remove and re-attach file(s).', 'wpforms');
                     continue;
                 }
                 $paths[] = $path;
                 if (function_exists('wpforms_sanitize_svg_file') && !wpforms_sanitize_svg_file($path)) {
-                    $errors[$fieldId] = 'File type is not allowed.';
+                    $errors[$fieldId] = __('File type is not allowed.', 'wpforms');
                     continue;
                 }
                 $list[] = [

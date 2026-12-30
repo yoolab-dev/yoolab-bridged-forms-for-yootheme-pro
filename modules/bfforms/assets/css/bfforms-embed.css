@@ -1,0 +1,8 @@
+/* Embed mode: bfforms-embed.js repeats the form plugin's answer in a UIkit alert, so its own visible copy is hidden. */
+[data-bfforms-embed] [data-bfforms-response-hidden] {
+    display: none !important;
+}
+
+[data-bfforms-embed] label.uk-form-label br {
+    display: none;
+}

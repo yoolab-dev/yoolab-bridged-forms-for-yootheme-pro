@@ -120,7 +120,7 @@ $isGroup = in_array($type, ['radio', 'checkbox'], true);
                 'data-bfforms-max-bytes' => $maxBytes > 0 ? (string) $maxBytes : null,
                 'data-bfforms-max-files' => $maxFiles > 0 ? (string) $maxFiles : null,
             ], static fn($v) => $v !== null && $v !== false) + $common)->render([]) ?>
-            <input class="el-input uk-input<?= $size ?><?= $style ?>" type="text" tabindex="-1" aria-hidden="true" placeholder="<?= $this->e(($props['field_placeholder'] ?? '') !== '' ? $props['field_placeholder'] : 'Choose a file') ?>" readonly>
+            <input class="el-input uk-input<?= $size ?><?= $style ?>" type="text" tabindex="-1" aria-hidden="true" placeholder="<?= $this->e(($props['field_placeholder'] ?? '') !== '' ? $props['field_placeholder'] : \Bfforms\I18n::t('Choose a file')) ?>" readonly>
         </div>
 
     <?php elseif ($isGroup) : ?>

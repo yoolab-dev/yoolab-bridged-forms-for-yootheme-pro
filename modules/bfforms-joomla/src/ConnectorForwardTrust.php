@@ -27,7 +27,7 @@ final class ConnectorForwardTrust implements ForwardTrust
         return new self(static function (): string {
             try {
                 $db = Factory::getContainer()->get(DatabaseInterface::class);
-                $query = $db->getQuery(true)
+                $query = $db->createQuery()
                     ->select($db->quoteName('secret_hash'))
                     ->from($db->quoteName(self::TABLE))
                     ->where($db->quoteName('name') . ' = ' . $db->quote('forward'));

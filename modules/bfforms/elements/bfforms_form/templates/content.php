@@ -15,6 +15,9 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  * @var array{definition: ?string, title: string, url: ?string} $convert customizer only, Gravity Forms forms
  */
 
+use Bfforms\I18n;
+use Bfforms\Submit\Returned;
+
 $el = $this->el('div');
 
 $form = (array) $props['form'];
@@ -70,8 +73,9 @@ $button = $this->el('button', [
     <?php
     $key = (string) ($form['key'] ?? '');
     $captcha = $bridge['captcha'];
+    $texts = I18n::script();
     // Outcome of a submission made without JavaScript (303 back with ?bf_status=).
-    $returned = \Bfforms\Submit\Returned::to($key, $_GET, (string) $props['message_success']);
+    $returned = Returned::to($key, $_GET, (string) $props['message_success']);
     // A file field needs a multipart body (bfforms.js always sends FormData; this is for no-JS).
     $hasFile = false;
     foreach ($children as $child) {
@@ -80,7 +84,7 @@ $button = $this->el('button', [
     }
     ?>
 
-    <form id="bf-<?= $this->e($key) ?>"<?= $hasFile ? ' enctype="multipart/form-data"' : '' ?> class="uk-form <?= $props['label_layout'] === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e($props['message_success']) ?>">
+    <form id="bf-<?= $this->e($key) ?>"<?= $hasFile ? ' enctype="multipart/form-data"' : '' ?> class="uk-form <?= $props['label_layout'] === 'horizontal' ? 'uk-form-horizontal' : 'uk-form-stacked' ?>" method="post" action="<?= $this->e($action) ?>" data-bfforms="v1" data-bfforms-key="<?= $this->e($key) ?>" data-bfforms-success="<?= $this->e($props['message_success']) ?>"<?= $texts !== '' ? ' data-bfforms-texts="' . $this->e($texts) . '"' : '' ?>>
 
         <?= $grid($props) ?>
             <?php foreach ($children as $child) : ?>
@@ -90,11 +94,12 @@ $button = $this->el('button', [
 
         <?php // Honeypot: hidden from people and assistive tech, bots tend to fill it.?>
         <div class="uk-hidden" aria-hidden="true">
-            <label>Leave this field empty <input type="text" name="_bf_hp" value="" tabindex="-1" autocomplete="off"></label>
+            <label><?= $this->e(I18n::t('Leave this field empty')) ?> <input type="text" name="_bf_hp" value="" tabindex="-1" autocomplete="off"></label>
         </div>
         <input type="hidden" name="_bf_form" value="<?= $this->e($bridge['token']) ?>">
         <input type="hidden" name="_bf_t" value="<?= $this->e($bridge['stamp']) ?>">
         <input type="hidden" name="_bf_key" value="<?= $this->e($key) ?>">
+        <input type="hidden" name="_bf_lang" value="<?= $this->e(I18n::locale()) ?>">
         <?php foreach ($bridge['hidden'] as $name => $value) : ?>
         <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
         <?php endforeach ?>
@@ -105,7 +110,7 @@ $button = $this->el('button', [
         <?php endif ?>
 
         <div class="uk-margin-top">
-            <?= $button($props, [], $this->e($props['label_button'] ?: 'Send')) ?>
+            <?= $button($props, [], $this->e(($props['label_button'] ?? '') ?: I18n::t('Send'))) ?>
         </div>
 
         <div class="el-status uk-margin-top" role="status" aria-live="polite"<?= $returned === null ? ' hidden' : '' ?>>

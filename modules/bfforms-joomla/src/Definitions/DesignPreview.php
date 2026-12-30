@@ -53,7 +53,7 @@ final class DesignPreview
             return;
         }
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $module = $db->setQuery($db->getQuery(true)->select('*')->from($db->quoteName('#__modules'))
+        $module = $db->setQuery($db->createQuery()->select('*')->from($db->quoteName('#__modules'))
             ->where($db->quoteName('id') . ' = :id')->bind(':id', $id, ParameterType::INTEGER))->loadObject();
         if ($module === null) {
             return;

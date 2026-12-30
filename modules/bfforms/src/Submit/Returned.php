@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bfforms\Submit;
 
+use Bfforms\I18n;
+
 /** The answer to a form sent without JavaScript, read from the address the submit route went back to. */
 final class Returned
 {
@@ -28,7 +30,7 @@ final class Returned
         }
         $sent = $status === SubmitResult::SENT;
 
-        return new self($sent, $sent && $success !== '' ? $success : self::MESSAGES[$status] ?? self::MESSAGES[SubmitResult::ERROR]);
+        return new self($sent, $sent && $success !== '' ? $success : I18n::t(self::MESSAGES[$status] ?? self::MESSAGES[SubmitResult::ERROR]));
     }
 
     /** The page's address with this answer in it, any older one taken out. */

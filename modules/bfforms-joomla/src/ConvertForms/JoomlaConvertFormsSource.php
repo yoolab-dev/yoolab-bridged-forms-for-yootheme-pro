@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\I18n;
 use Bfforms\Value;
 use Bfforms\Log;
 use Joomla\CMS\Component\ComponentHelper;
@@ -41,7 +42,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
             return [];
         }
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select([$db->quoteName('id'), $db->quoteName('name')])
             ->from($db->quoteName('#__convertforms'))
             ->where($db->quoteName('state') . ' = 1')
@@ -139,7 +140,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
             Log::write('error', ['event' => 'bfforms.convertforms.internal_error', 'form' => $formId, 'exception' => $e::class,
                 'code' => (int) $e->getCode(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
 
-            return ['ok' => false, 'error' => 'The form could not be sent. Please try again later.', 'thrownBy' => 'internal'];
+            return ['ok' => false, 'error' => I18n::t('The form could not be sent. Please try again later.'), 'thrownBy' => 'internal'];
         }
 
         $message = '';

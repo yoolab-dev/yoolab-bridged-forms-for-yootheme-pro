@@ -8,6 +8,7 @@ use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Builder\DefinitionStore;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Forward\ForwardTrust;
+use Bfforms\I18n;
 use Bfforms\Joomla\ConvertForms\ConvertFormsAdapter;
 use Bfforms\Joomla\ConvertForms\ConvertFormsFormWriter;
 use Bfforms\Joomla\ConvertForms\JoomlaConvertFormsFormGateway;
@@ -24,6 +25,8 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
 if (!defined('_JEXEC')) {
     return [];
 }
+
+I18n::addDirectory(JPATH_ROOT . '/media/bfforms/languages');
 
 return [
     'actions' => [

@@ -3,6 +3,7 @@
 
 namespace {
     const JPATH_ADMINISTRATOR = '';
+    const JPATH_ROOT = '';
     const JVERSION = '6.2.2';
 }
 
@@ -52,6 +53,19 @@ namespace Joomla\Event {
 
 namespace Joomla\CMS\Installer {
     class InstallerAdapter {}
+
+    interface InstallerScriptInterface
+    {
+        public function install(InstallerAdapter $adapter): bool;
+
+        public function update(InstallerAdapter $adapter): bool;
+
+        public function uninstall(InstallerAdapter $adapter): bool;
+
+        public function preflight(string $type, InstallerAdapter $adapter): bool;
+
+        public function postflight(string $type, InstallerAdapter $adapter): bool;
+    }
 }
 
 namespace Joomla\CMS\Extension {
@@ -62,7 +76,7 @@ namespace Joomla\CMS\Plugin {
     abstract class CMSPlugin
     {
         /** @param array<mixed> $config */
-        public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
+        public function __construct(array $config = []) {}
 
         public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
     }
@@ -298,7 +312,7 @@ namespace Joomla\Database {
 
     interface DatabaseInterface
     {
-        public function getQuery(bool $new = false): QueryInterface;
+        public function createQuery(): QueryInterface;
 
         public function quoteName(string $name, ?string $as = null): string;
 

@@ -19,6 +19,7 @@ tests/e2e/lab/compose.sh stop   # keeps the data; "down -v" removes it
 | `losses.py` | What a visitor could lose: files that are too large or too many, long texts, the form plugin's Turnstile (Cloudflare's test keys, so it needs the network) |
 | `abuse.py <site>` | What a stranger could send: a burst, huge tokens, forged posts, odd shapes |
 | `page.e2e.js` | A real browser: steps, a rule, refused and accepted answers, no JavaScript, embed mode |
+| `language.sh <site>` | A German site: the page, refused submissions, no JavaScript, a text of the site's own, the stylesheet of embed mode |
 | `faults.sh <site>` | The plugin broken on purpose: missing files, a broken form plugin, a missing table |
 | `stress.sh` | Not part of `run.sh`. Load on the page with the form, and valid submissions from many visitors (`load_targets.py`) |
 | `e2e_joomla_static.py ../exporter` | Not part of `run.sh`. A form on the static copy: forwarded, queued while Joomla is stopped, replayed by the cron. Needs the static exporter and its connector |

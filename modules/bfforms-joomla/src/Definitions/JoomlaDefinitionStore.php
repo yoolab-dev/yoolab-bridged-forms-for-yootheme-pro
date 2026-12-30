@@ -100,7 +100,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
             ['#__content', $db->quoteName('fulltext'), 'state', $admin . 'com_content&task=article.edit&id='],
             ['#__modules', $db->quoteName('content'), 'published', $admin . 'com_modules&task=module.edit&id='],
         ] as [$table, $column, $state, $url]) {
-            $query = $db->getQuery(true)->select([$db->quoteName('id'), $db->quoteName('title'), $column . ' AS ' . $db->quoteName('layout')])
+            $query = $db->createQuery()->select([$db->quoteName('id'), $db->quoteName('title'), $column . ' AS ' . $db->quoteName('layout')])
                 ->from($db->quoteName($table))->where($column . $like)->where($db->quoteName($state) . ' <> -2');
             foreach ((array) $db->setQuery($query)->loadAssocList() as $row) {
                 // An article keeps its layout in a comment, a module stores it as it is.
@@ -136,7 +136,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
         $db = self::db();
         $key = (int) $id;
         (new Module($db))->delete($key);
-        $db->setQuery($db->getQuery(true)->delete($db->quoteName('#__bfforms_definitions'))
+        $db->setQuery($db->createQuery()->delete($db->quoteName('#__bfforms_definitions'))
             ->where($db->quoteName('id') . ' = :id')->bind(':id', $key, ParameterType::INTEGER))->execute();
         $this->rows = null;
     }
@@ -201,7 +201,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
     {
         if ($this->rows === null) {
             $db = self::db();
-            $query = $db->getQuery(true)
+            $query = $db->createQuery()
                 ->select([$db->quoteName('m.id'), $db->quoteName('m.title'), $db->quoteName('m.content')])
                 ->from($db->quoteName('#__bfforms_definitions', 'd'))
                 ->join('INNER', $db->quoteName('#__modules', 'm'), $db->quoteName('m.id') . ' = ' . $db->quoteName('d.id'))
@@ -221,7 +221,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
     private static function style(): ?int
     {
         $db = self::db();
-        $id = $db->setQuery($db->getQuery(true)->select($db->quoteName('id'))->from($db->quoteName('#__template_styles'))
+        $id = $db->setQuery($db->createQuery()->select($db->quoteName('id'))->from($db->quoteName('#__template_styles'))
             ->where($db->quoteName('client_id') . ' = 0')
             ->where($db->quoteName('params') . ' LIKE ' . $db->quote('%yootheme%'))
             ->order($db->quoteName('home') . ' DESC, ' . $db->quoteName('id')))->loadResult();

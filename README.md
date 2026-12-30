@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Status:** 0.7.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
+- **Status:** 0.7.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.7 or newer and Joomla 5.4 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -39,6 +39,27 @@ WordPress in a network (multisite): activate the plugin for the network, or the 
 | An add-on that listens to the events | The form is sent as usual | `bfforms.listener_error` |
 | Plugin files are missing (interrupted update) | The page without the plugin | A line in the log; on WordPress also a notice in the admin |
 | Saving a design cannot write the form | Nothing changes | The builder saves the layout and shows the error on the form |
+
+## Language
+
+What this plugin itself says to visitors ("The form could not be sent", the *Send* button, …) follows the language of
+the page: English, Dutch, French, German, Italian, Portuguese and Spanish. Messages about a field come from your form
+plugin, in its own language.
+
+- **Another language, or another wording:** copy a file of `modules/bfforms/languages/`, name it after your locale
+  (`sv_SE.json`), and put it into `wp-content/languages/yoolab-bridged-forms-for-yootheme-pro/` (WordPress) or
+  `media/bfforms/languages/` (Joomla). Updates do not touch those folders. Keep only the lines you change.
+- **Buttons:** leave *Send*, *Next* and *Back* empty in the element and they follow the language too. Elements added
+  before this version hold the English word: clear the field once.
+
+## Privacy
+
+- The plugin keeps no copy of what visitors write. The form plugin stores or sends it, under its own settings.
+- The rate limit counts submissions per IP address for 10 minutes. It keeps a code made from the address with the
+  site's secret key, never the address.
+- The PHP error log names the event and the form, never what was typed.
+- When the form plugin uses Cloudflare Turnstile, the page loads it from Cloudflare.
+- WordPress: a text to copy is under *Settings → Privacy → Policy Guide*.
 
 ## Design a form in the builder
 

@@ -8,6 +8,7 @@ use Bfforms\Forward\TrustedProxies;
 use Bfforms\Adapter\AdapterRegistry;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\UnknownProvider;
+use Bfforms\I18n;
 use Bfforms\Log;
 use Bfforms\Schema\Field;
 
@@ -59,7 +60,7 @@ final class SubmitHandler
         if ($binding === null) {
             $this->refused('warning', ['event' => 'bfforms.submit.bad_binding']);
 
-            return SubmitResult::error('This form could not be verified. Reload the page and try again.');
+            return SubmitResult::error(I18n::t('This form could not be verified. Reload the page and try again.'));
         }
         $context = ['provider' => $binding->provider, 'form' => $binding->formId, 'key' => $binding->key];
 
@@ -74,23 +75,23 @@ final class SubmitHandler
         if ($renderedAt === null || $input->now - $renderedAt < self::MIN_FILL_SECONDS) {
             $this->refused('info', $context + ['event' => 'bfforms.submit.too_fast']);
 
-            return SubmitResult::error('The form was sent too quickly. Wait a moment and try again.');
+            return SubmitResult::error(I18n::t('The form was sent too quickly. Wait a moment and try again.'));
         }
         // A stamp cannot be reused forever. Cached pages stay usable: bfforms.js fetches a fresh
         // stamp when the page is old. Static pages carry the export time (forwarded: exempt).
         if (!$input->forwarded && $input->now - $renderedAt > self::MAX_AGE_SECONDS) {
             $this->refused('info', $context + ['event' => 'bfforms.submit.expired']);
 
-            return SubmitResult::error('This page has expired. Reload it and try again.');
+            return SubmitResult::error(I18n::t('This page has expired. Reload it and try again.'));
         }
 
-        $bucket = hash('sha256', self::network($input->clientIp) . '|' . $binding->provider . '|' . $binding->formId);
+        $bucket = $this->signer->digest(self::network($input->clientIp) . '|' . $binding->provider . '|' . $binding->formId);
         if ($input->replay) {
             ($this->log)('info', $context + ['event' => 'bfforms.submit.replay']);
         } elseif (!$this->allows($bucket)) {
             $this->refused('warning', $context + ['event' => 'bfforms.submit.rate_limited']);
 
-            return SubmitResult::rateLimited('Too many submissions. Try again in a few minutes.');
+            return SubmitResult::rateLimited(I18n::t('Too many submissions. Try again in a few minutes.'));
         }
 
         try {
@@ -101,7 +102,7 @@ final class SubmitHandler
             if ($tooMuch !== []) {
                 ($this->log)('info', $context + ['event' => 'bfforms.submit.too_much', 'fields' => count($tooMuch)]);
 
-                return SubmitResult::invalid('Some fields are not valid. Please check them and send again.', $tooMuch);
+                return SubmitResult::invalid(I18n::t('Some fields are not valid. Please check them and send again.'), $tooMuch);
             }
             $values = self::values($schema->fields, $input->fields);
             $tokens = array_filter(
@@ -112,12 +113,12 @@ final class SubmitHandler
         } catch (UnknownProvider|FormNotFound $e) {
             ($this->log)('warning', $context + ['event' => 'bfforms.submit.form_missing']);
 
-            return SubmitResult::error('This form is no longer available.');
+            return SubmitResult::error(I18n::t('This form is no longer available.'));
         } catch (\Throwable $e) {
             // Class, code and throw site only: a plugin's message may quote submitted values.
             ($this->log)('error', $context + ['event' => 'bfforms.submit.plugin_error'] + Log::fault($e));
 
-            return SubmitResult::error('The form could not be sent. Please try again later.');
+            return SubmitResult::error(I18n::t('The form could not be sent. Please try again later.'));
         }
 
         ($this->log)($result->status === SubmitResult::ERROR ? 'warning' : 'info', $context + ['event' => 'bfforms.submit', 'status' => $result->status, 'spam' => $result->spam]);
@@ -201,12 +202,12 @@ final class SubmitHandler
             $maxFiles = $field->multiple ? self::MAX_FILES : 1;
             if ($field->type === 'file') {
                 if (count($files[$field->id] ?? []) > $maxFiles) {
-                    $errors[$field->id] = $maxFiles === 1 ? 'Choose one file.' : sprintf('Choose at most %d files.', $maxFiles);
+                    $errors[$field->id] = $maxFiles === 1 ? I18n::t('Choose one file.') : I18n::t('Choose at most %count% files.', ['%count%' => $maxFiles]);
                 }
             } elseif (count($texts) > self::MAX_CHOICES) {
-                $errors[$field->id] = sprintf('Choose at most %d options.', self::MAX_CHOICES);
+                $errors[$field->id] = I18n::t('Choose at most %count% options.', ['%count%' => self::MAX_CHOICES]);
             } elseif (array_filter($texts, static fn(string $t): bool => mb_strlen($t) > self::MAX_VALUE_LENGTH) !== []) {
-                $errors[$field->id] = sprintf('This text is too long (at most %d characters).', self::MAX_VALUE_LENGTH);
+                $errors[$field->id] = I18n::t('This text is too long (at most %count% characters).', ['%count%' => self::MAX_VALUE_LENGTH]);
             }
         }
 

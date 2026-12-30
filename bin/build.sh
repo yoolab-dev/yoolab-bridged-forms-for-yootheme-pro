@@ -33,6 +33,7 @@ dist="${DIST:-$root/dist}"
 slug=yoolab-bridged-forms-for-yootheme-pro
 repo="https://github.com/yoolab-dev/$slug"
 wp_tested="7.2" # newest WordPress the release was tested on
+severity=0      # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     echo "build: invalid version '$version'" >&2
@@ -112,7 +113,9 @@ update_xml() {
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
         <php_minimum>$(header 'Requires PHP')</php_minimum>
+        <security>$severity</security>
     </update>
+$(cat "$root/bin/last-security-release.xml" 2>/dev/null || true)
 </updates>
 XML
     echo "build: $dist/bfforms-joomla-update.xml"
@@ -135,8 +138,17 @@ sbom() {
     echo "build: $dist/$slug-$1-$version.cdx.json"
 }
 
-wordpress() { stage wordpress "$slug" bfforms bfforms-wordpress && update_json && sbom wordpress; }
-joomla() { stage joomla bfforms bfforms bfforms-joomla && update_xml && sbom joomla; }
+# One call per line: behind "&&" a failure inside stage would not stop the build (set -e is off there).
+wordpress() {
+    stage wordpress "$slug" bfforms bfforms-wordpress
+    update_json
+    sbom wordpress
+}
+joomla() {
+    stage joomla bfforms bfforms bfforms-joomla
+    update_xml
+    sbom joomla
+}
 
 case "$target" in
     wordpress | joomla) "$target" ;;

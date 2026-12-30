@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\WordPress\Gf;
 
+use Bfforms\I18n;
 use Bfforms\Value;
 use Bfforms\Adapter\AdapterInterface;
 use Bfforms\Adapter\FormNotFound;
@@ -150,7 +151,7 @@ final class GfAdapter implements AdapterInterface
     {
         $form = $this->form($formId);
         if (!$this->source->verifyToken($formId, (string) ($tokens[self::NONCE_FIELD] ?? ''))) {
-            return SubmitResult::error('Your session has expired. Reload the page and try again.');
+            return SubmitResult::error(I18n::t('Your session has expired. Reload the page and try again.'));
         }
         // An upload field reads $_FILES['input_<id>']: one file, or (multiple files, GF 2.9.18+)
         // the list shape PHP builds for input_<id>[] — GF then skips its async uploader.
@@ -175,7 +176,7 @@ final class GfAdapter implements AdapterInterface
             ?? throw FormNotFound::for($this->id(), $formId);
 
         if (is_string($result['error'] ?? null)) {
-            return SubmitResult::error($result['error'] !== '' ? $result['error'] : 'The form could not be sent.');
+            return SubmitResult::error($result['error'] !== '' ? $result['error'] : I18n::t('The form could not be sent.'));
         }
         if (($result['is_valid'] ?? false) !== true) {
             return SubmitResult::invalid($this->source->invalidSummary(), self::errors($result['validation_messages'] ?? null, $form['fields']));
@@ -184,7 +185,7 @@ final class GfAdapter implements AdapterInterface
         // A draft ("save and continue") is valid to GF without any check and is not a submission: no entry
         // exists. The bridge never asks for one.
         if (($result['resume_token'] ?? null) !== null) {
-            return SubmitResult::error('The form could not be sent.');
+            return SubmitResult::error(I18n::t('The form could not be sent.'));
         }
 
         // A redirect confirmation has no text: the element's own success message is shown.

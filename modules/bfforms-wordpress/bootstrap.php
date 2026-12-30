@@ -10,6 +10,7 @@ use Bfforms\Builder\FormWriters;
 use Bfforms\WordPress\Cf7\Cf7FormWriter;
 use Bfforms\WordPress\Cf7\WpCf7FormGateway;
 use Bfforms\Forward\ForwardTrust;
+use Bfforms\I18n;
 use Bfforms\Submit\RateLimiter;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
 use Bfforms\WordPress\Definitions\AdminPage;
@@ -31,11 +32,16 @@ if (!function_exists('add_action')) {
     return [];
 }
 
+// Asked when a text is needed: multilingual plugins know the page's language only after YOOtheme has started.
+I18n::follow(determine_locale(...));
+I18n::addDirectory(WP_LANG_DIR . '/yoolab-bridged-forms-for-yootheme-pro');
+
 return [
     'actions' => [
         // Shared form definitions (spec §7.1).
         'init' => [WpDefinitionStore::class => ['@register', 5]],
         'admin_menu' => [AdminPage::class => '@register'],
+        'admin_init' => [Privacy::class => 'register'],
     ],
 
     'services' => [

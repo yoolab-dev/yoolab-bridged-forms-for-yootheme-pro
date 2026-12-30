@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- The rate limit's code for an IP address is now made with the site's secret key. Before, somebody who could already
+  read the database could find an IPv4 address by trying them all.
+- Joomla's list of updates marks releases that fix a security flaw.
+
+### Added
+
+- **The plugin's own messages and buttons follow the language of the page:** Dutch, French, German, Italian, Portuguese
+  and Spanish, besides English. They were always in English. A site can change a text or add a language in a folder
+  that updates do not touch (README, "Language"). Form elements you already have keep the English word on their
+  buttons until you clear the field.
+- WordPress: a suggested text for your privacy policy, under *Settings → Privacy → Policy Guide*.
+
+### Fixed
+
+- **Joomla, embed mode: the answer of the form plugin showed twice.** The rule that hides the original was not loaded.
+- WordPress: a backslash in the name of a new form was lost.
+
 ## [0.8.0] - 2026-12-29
 
 ### Changed
