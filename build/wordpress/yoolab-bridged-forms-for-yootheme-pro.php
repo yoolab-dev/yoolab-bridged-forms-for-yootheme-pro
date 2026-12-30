@@ -5,8 +5,8 @@
  * Plugin URI: https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro
  * Description: Design forms in the YOOtheme Pro builder; an existing form plugin (Contact Form 7, …) keeps processing them.
  * Version: {{VERSION}}
- * Author: Lucas C.S.
- * Author URI: https://github.com/lucascouts
+ * Author: Yoolab
+ * Author URI: https://yoolab.dev
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-bridged-forms-for-yootheme-pro

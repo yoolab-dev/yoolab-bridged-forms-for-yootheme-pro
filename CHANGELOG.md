@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - The rate limit's code for an IP address is now made with the site's secret key. Before, somebody who could already
   read the database could find an IPv4 address by trying them all.
 - Joomla's list of updates marks releases that fix a security flaw.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
 
 ### Added
 
