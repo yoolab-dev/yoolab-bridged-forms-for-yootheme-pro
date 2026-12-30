@@ -76,6 +76,10 @@ check('an add-on can add a setting to the Form element', data['probe_field'], da
 kept = data.get('kept_mail')
 if kept:
     check('cf7: a new recipient stays and the mail goes on following the fields', kept['recipient'] == 'ana@example.com' and kept['body'].startswith('City: [city]\nDay: [your-day]\n'), kept)
+    check('cf7: a new field gets no name a plugin keeps for itself', '\nOrders: [your-orders]\n' in kept['body'], kept)
+    check('cf7: a mail saved in Contact Form 7 as it was goes on too', '\nPhone: [phone]\n' in data['resaved_mail']['body'], data['resaved_mail'])
+    own, notice = data['edited_mail'], ''.join(data['edited_notices'])
+    check('cf7: an edited text stays, and the editor is told what it leaves out', own['body'] == 'Hello Ana,\n[city] wants [your-orders].' and 'Company' in notice and '[company]' in notice, (own, notice))
 PRO = wp("<?php echo json_encode(['pro' => wpforms()->is_pro()]);")['pro']  # spam in WPForms is made with a Pro-only filter
 visits = []
 for f in data['forms']:

@@ -76,10 +76,11 @@ final class WpCf7FormGateway implements Cf7FormGateway
 
     public function reservedNames(): array
     {
-        // Every query variable of this site: WordPress' own, and those of its post types, taxonomies and plugins.
+        // Every query variable of this site: WordPress' own, those of its post types and taxonomies, and through the
+        // filter, which WordPress itself asks only while it answers a page, those of plugins.
         $wp = $GLOBALS['wp'] ?? null;
 
-        return $wp instanceof \WP ? array_values($wp->public_query_vars) : [];
+        return $wp instanceof \WP ? array_values(array_filter((array) apply_filters('query_vars', $wp->public_query_vars), is_string(...))) : [];
     }
 
     public function defaultMail(): array

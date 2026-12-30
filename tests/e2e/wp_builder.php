@@ -52,7 +52,9 @@ foreach ($writers->active() as $writer) {
 }
 
 if ($writers->has('cf7')) {
-    // A person sends the mail to somebody else in Contact Form 7; the next field still gets into it.
+    // A person sends the mail to somebody else in Contact Form 7; the next fields still get into it. Their names are
+    // kept from WordPress' own ("day") and from those of a plugin ("orders", as WooCommerce adds it).
+    add_filter('query_vars', static fn(array $vars): array => [...$vars, 'orders']);
     $id = $store->create("E2E mail {$run}", 'cf7');
     $layout = json_decode((string) app(Bfforms\Builder\DefinitionStore::class)->layout((string) $id));
     Canvas::find($layout)->children = [Canvas::row($field('text', ['label' => 'City']))];
@@ -60,8 +62,19 @@ if ($writers->has('cf7')) {
     $form = (int) Canvas::find($layout)->props->form_id;
     $mail = get_post_meta($form, '_mail', true);
     wpcf7_save_contact_form(['id' => $form, 'mail' => ['recipient' => 'ana@example.com'] + $mail]);
-    Canvas::find($layout)->children[] = Canvas::row($field('text', ['label' => 'Day']));
-    $save($id, $layout);
-    $out['kept_mail'] = get_post_meta($form, '_mail', true);
+    Canvas::find($layout)->children[] = Canvas::row($field('text', ['label' => 'Day']), $field('text', ['label' => 'Orders']));
+    $layout = $save($id, $layout);
+    $out['kept_mail'] = $mail = get_post_meta($form, '_mail', true);
+
+    // Saved again in Contact Form 7 as it is (a browser sends other line ends), then with a text of their own.
+    wpcf7_save_contact_form(['id' => $form, 'mail' => ['body' => str_replace("\n", "\r\n", $mail['body'])] + $mail]);
+    Canvas::find($layout)->children[] = Canvas::row($field('tel', ['label' => 'Phone']));
+    $layout = $save($id, $layout);
+    $out['resaved_mail'] = $mail = get_post_meta($form, '_mail', true);
+    wpcf7_save_contact_form(['id' => $form, 'mail' => ['body' => "Hello Ana,\r\n[city] wants [your-orders]."] + $mail]);
+    Canvas::find($layout)->children[] = Canvas::row($field('text', ['label' => 'Company']));
+    $layout = $save($id, $layout);
+    $out['edited_mail'] = get_post_meta($form, '_mail', true);
+    $out['edited_notices'] = Canvas::find($layout)->props->sync_notices;
 }
 echo json_encode($out);
