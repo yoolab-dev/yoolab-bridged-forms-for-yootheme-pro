@@ -31,6 +31,11 @@ function fakeCf7(array $forms = [], ?string $version = '6.2.6'): Cf7FormGateway
             return array_values(array_map(fn($f) => ['id' => (string) $f['id'], 'title' => $f['title']], $this->forms));
         }
 
+        public function reservedNames(): array
+        {
+            return ['m', 'p', 'name', 'day', 'year', 'page', 'post_type'];
+        }
+
         public function defaultMail(): array
         {
             return [

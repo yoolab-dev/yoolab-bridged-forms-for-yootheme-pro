@@ -34,7 +34,7 @@ it('gives a new form a mail with its own fields', function () {
     expect($cf7->forms[1]['mail'])->toEqual([
         'subject' => '[_site_title] "Contact"',
         'body' => <<<'MAIL'
-            Name: [name]
+            Name: [your-name]
             E-mail: [e-mail]
             Do you have allergies? [do-you-have-allergies]
 
@@ -106,11 +106,22 @@ it('never touches the mail again once a person edited it', function (string $par
     cf7Save($cf7, '1', $name, $phone);
     expect($cf7->forms[1]['mail'])->toBe($own);
 })->with([
-    'recipient' => ['recipient', 'ana@example.com'],
     'subject' => ['subject', 'New booking'],
-    'body' => ['body', "Hello Ana,\n[name] wrote to you."],
+    'body' => ['body', "Hello Ana,\n[your-name] wrote to you."],
     'HTML switched on' => ['use_html', true],
 ]);
+
+it('goes on with the mail after a person changed only who sends or gets it', function (string $part) {
+    $cf7 = fakeCf7();
+    $city = cf7Input('text', ['label' => 'City']);
+    cf7Save($cf7, '', $city);
+    $cf7->forms[1]['mail'][$part] = 'Ana <ana@example.com>';
+
+    $result = cf7Save($cf7, '1', $city, cf7Input('tel', ['label' => 'Phone']));
+
+    expect($cf7->forms[1]['mail'])->toMatchArray([$part => 'Ana <ana@example.com>', 'body' => "City: [city]\nPhone: [phone]\n\n" . CF7_FOOTER])
+        ->and($result['notices'])->toBe([]);
+})->with(['recipient', 'sender']);
 
 it('leaves the mail of a form from an older version, or an imported one, as it is', function () {
     $cf7 = fakeCf7();
@@ -127,7 +138,7 @@ it('leaves the mail of a form from an older version, or an imported one, as it i
 
 it('says nothing about a required consent, which reads the same in every mail', function () {
     $cf7 = fakeCf7();
-    $cf7->forms[7] = ['id' => 7, 'title' => 'Old', 'owner' => 'key-1', 'form' => '', 'mail' => ['body' => '[name]']];
+    $cf7->forms[7] = ['id' => 7, 'title' => 'Old', 'owner' => 'key-1', 'form' => '', 'mail' => ['body' => '[your-name]']];
 
     $result = cf7Save($cf7, '7', cf7Input('text', ['label' => 'Name']), cf7Input('consent', ['label' => 'Terms', 'field_required' => true]));
 

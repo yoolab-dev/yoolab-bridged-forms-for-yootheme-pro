@@ -1,6 +1,13 @@
 <?php
 // Signatures only, for the WordPress functions this plugin calls.
 
+/** The request WordPress is answering; `$GLOBALS['wp']`. */
+class WP
+{
+    /** @var array<int, string> */
+    public $public_query_vars = [];
+}
+
 function is_user_logged_in(): bool {}
 
 /**

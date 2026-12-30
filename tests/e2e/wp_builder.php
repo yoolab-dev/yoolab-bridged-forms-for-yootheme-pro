@@ -32,7 +32,7 @@ foreach ($writers->active() as $writer) {
     // A setting an add-on put on the Form element (tests/e2e/event-probe).
     Canvas::find($layout)->props->probe_list = 'news';
     Canvas::find($layout)->children = [
-        Canvas::row($field('text', ['label' => 'Your name', 'field_required' => true])),
+        Canvas::row($field('text', ['label' => 'Name', 'field_required' => true])),
         Canvas::row($field('email', ['label' => 'Your email', 'field_required' => true])),
         Canvas::row($field('select', ['label' => 'Plan', 'field_choices_text' => "Basic\nPro"])),
         Canvas::row($field('consent', ['label' => 'I agree', 'field_required' => true])),
@@ -49,5 +49,19 @@ foreach ($writers->active() as $writer) {
         'mail' => $writer->provider() === 'cf7' && !empty($b->form_id) ? get_post_meta((int) $b->form_id, '_mail', true) : null,
         'default_mail' => $writer->provider() === 'cf7' ? WPCF7_ContactFormTemplate::get_default('mail') : null,
     ];
+}
+
+if ($writers->has('cf7')) {
+    // A person sends the mail to somebody else in Contact Form 7; the next field still gets into it.
+    $id = $store->create("E2E mail {$run}", 'cf7');
+    $layout = json_decode((string) app(Bfforms\Builder\DefinitionStore::class)->layout((string) $id));
+    Canvas::find($layout)->children = [Canvas::row($field('text', ['label' => 'City']))];
+    $layout = $save($id, $layout);
+    $form = (int) Canvas::find($layout)->props->form_id;
+    $mail = get_post_meta($form, '_mail', true);
+    wpcf7_save_contact_form(['id' => $form, 'mail' => ['recipient' => 'ana@example.com'] + $mail]);
+    Canvas::find($layout)->children[] = Canvas::row($field('text', ['label' => 'Day']));
+    $save($id, $layout);
+    $out['kept_mail'] = get_post_meta($form, '_mail', true);
 }
 echo json_encode($out);

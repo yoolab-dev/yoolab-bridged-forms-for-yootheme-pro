@@ -204,7 +204,7 @@ final class Cf7FormWriter implements FormWriter
                 $overwritten[] = ['field' => Value::text($values['label'] ?? $name), 'option' => $key, 'plugin' => self::show($pair['plugin']), 'builder' => self::show($pair['builder'])];
             }
             if ($old === null) {
-                $name = self::uniqueName(Value::text($values['label'] ?? ''), $taken);
+                $name = self::uniqueName(Value::text($values['label'] ?? ''), $taken, reserved: $this->cf7->reservedNames());
                 $taken[$name] = true;
                 $options = [];
             } else {
@@ -543,14 +543,18 @@ final class Cf7FormWriter implements FormWriter
      *
      * @param array<string, true> $taken
      * @param bool $pair also keep `{name}-first` and `{name}-last` free (Name field)
+     * @param list<string> $reserved names that get CF7's own prefix: `name` becomes `your-name`
      */
-    private static function uniqueName(string $label, array $taken, bool $pair = false): string
+    private static function uniqueName(string $label, array $taken, bool $pair = false, array $reserved = []): string
     {
         $ascii = function_exists('iconv') ? (string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $label) : $label;
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
         $slug = substr($slug, 0, 40);
         if ($slug === '' || !ctype_alpha($slug[0])) {
             $slug = 'field' . ($slug !== '' ? '-' . $slug : '');
+        }
+        if (in_array($slug, $reserved, true)) {
+            $slug = "your-{$slug}";
         }
         $name = $slug;
         $busy = static fn(string $n): bool => isset($taken[$n]) || ($pair && (isset($taken[$n . self::NAME_PARTS[0]]) || isset($taken[$n . self::NAME_PARTS[1]])));

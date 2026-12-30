@@ -10,7 +10,7 @@ namespace Bfforms\WordPress\Cf7;
  * implementation (WpCf7FormGateway); tests use a fake.
  *
  * `mail` is CF7's Mail as stored, `mail_text` every text CF7 sends in one (Mail, and Mail (2) when active), `mark`
- * the fingerprint (Cf7Mail::mark) of the mail this plugin wrote last, '' when it does not follow the fields.
+ * the fingerprint (Cf7Mail::mark) of what this plugin wrote into the mail last, '' when it does not follow the fields.
  *
  * @phpstan-type StoredForm array{id: int, title: string, form: string, owner: string, mail: array<string, mixed>, mail_text: string, mark: string}
  */
@@ -24,6 +24,9 @@ interface Cf7FormGateway
 
     /** @return list<array{id: string, title: string}> forms, by title */
     public function all(): array;
+
+    /** @return list<string> names WordPress reads from any request (`name`, `day`), so a field must not have them */
+    public function reservedNames(): array;
 
     /** @return array<string, mixed> the mail CF7 gives a new form */
     public function defaultMail(): array;

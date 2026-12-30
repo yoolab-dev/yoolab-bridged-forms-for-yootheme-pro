@@ -74,6 +74,14 @@ final class WpCf7FormGateway implements Cf7FormGateway
         return $forms;
     }
 
+    public function reservedNames(): array
+    {
+        // Every query variable of this site: WordPress' own, and those of its post types, taxonomies and plugins.
+        $wp = $GLOBALS['wp'] ?? null;
+
+        return $wp instanceof \WP ? array_values($wp->public_query_vars) : [];
+    }
+
     public function defaultMail(): array
     {
         return Value::map(\WPCF7_ContactFormTemplate::get_default('mail'));

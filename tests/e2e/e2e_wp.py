@@ -73,6 +73,9 @@ subprocess.run(['docker', 'cp', '-q', os.path.join(HERE, 'event-probe/event-prob
 
 data = wp(open(os.path.join(HERE, 'wp_builder.php'), encoding='utf8').read())
 check('an add-on can add a setting to the Form element', data['probe_field'], data)
+kept = data.get('kept_mail')
+if kept:
+    check('cf7: a new recipient stays and the mail goes on following the fields', kept['recipient'] == 'ana@example.com' and kept['body'].startswith('City: [city]\nDay: [your-day]\n'), kept)
 PRO = wp("<?php echo json_encode(['pro' => wpforms()->is_pro()]);")['pro']  # spam in WPForms is made with a Pro-only filter
 visits = []
 for f in data['forms']:
@@ -82,7 +85,7 @@ for f in data['forms']:
     check(f'{p}: an add-on gets the settings of the form on every save, the first included', [e['props'].get('probe_list') for e in synced] == ['news', 'news'], synced)
     if p == 'cf7':
         mail, own = f['mail'], f['default_mail']
-        check('cf7: the mail has the fields of the form, above its own footer', mail['body'].startswith('Your name: [your-name]\nYour email: [your-email]\nPlan: [plan]\n\n-- \n')
+        check('cf7: the mail has the fields of the form, above its own footer', mail['body'].startswith('Name: [your-name]\nYour email: [your-email]\nPlan: [plan]\n\n-- \n')
               and mail['body'].split('-- \n')[1] == own['body'].split('-- \n')[1], mail)
         check('cf7: sender and recipient are its own default', [mail[k] for k in ('sender', 'recipient')] == [own[k] for k in ('sender', 'recipient')], mail)
         check('cf7: nothing is missing from the mail', f['notices'] == [], f['notices'])

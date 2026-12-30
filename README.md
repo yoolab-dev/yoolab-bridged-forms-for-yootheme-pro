@@ -99,9 +99,9 @@ browser.
 
 Contact Form 7 specifics: a form created here gets a mail with a line for each field, and uploads attached.
 Replies go to the visitor when the form has an Email field; a field called "Subject" gives the subject, else the
-form's name does. The mail follows the fields on every save until you change anything in
-Contact Form 7's *Mail* tab, the recipient included. From then on it is yours and stays as it is, and the Form
-element lists the fields it leaves out. Forms made by an earlier version, and imported ones, keep their mail too.
+form's name does. The mail follows the fields on every save until you change what it says in
+Contact Form 7's *Mail* tab. From then on it is yours and stays as it is, and the Form element lists the fields it
+leaves out. Who sends and gets the mail you can change at any time; it goes on following the fields. Forms made by an earlier version, and imported ones, keep their mail too.
 A required consent is not in the mail, since nobody can send the form without it. Make the Email field required,
 or Contact Form 7 may show a configuration warning about the reply address.
 CF7 has no pages, so *Page break* steps run in the browser only. A Name field becomes two text tags

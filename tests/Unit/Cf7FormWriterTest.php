@@ -82,6 +82,18 @@ it('keeps options set in CF7, unplaced tags, nameless tags and the submit button
         ->and($result['overwritten'])->toBe([]);
 });
 
+it('gives new fields no name WordPress keeps for itself, and leaves the names there are', function () {
+    $cf7 = fakeCf7([1 => ['id' => 1, 'title' => 'C', 'owner' => 'key-1', 'form' => '<label> Year [text year] </label>']]);
+    $year = cf7Input('text', ['label' => 'Year', 'field_id' => 'year']);
+    $day = cf7Input('date', ['label' => 'Day']);
+    $again = cf7Input('text', ['label' => 'Day']);
+
+    (new Cf7FormWriter($cf7))->sync('1', 'C', cf7Fields($year, $day, $again, cf7Input('text', ['label' => 'Day of birth']), cf7Input('name', ['label' => 'Name'])), 'key-1');
+
+    expect($cf7->forms[1]['form'])->toContain('[text year]', '[date your-day]', '[text your-day-2]', '[text day-of-birth]', '[text name-first autocomplete:given-name]')
+        ->and($day->props['field_id'])->toBe('your-day');
+});
+
 it('lets the builder win over a CF7 edit of the same option, and says so', function () {
     $cf7 = fakeCf7();
     $writer = new Cf7FormWriter($cf7);

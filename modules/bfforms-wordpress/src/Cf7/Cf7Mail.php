@@ -10,15 +10,16 @@ use Bfforms\Value;
  * The mail of a Contact Form 7 form this plugin created: CF7's default one, with a line for each field of
  * the form instead of the four tags of CF7's own example.
  *
- * It follows the fields on every save for as long as nobody else changed it: mark() is stored next to the
- * form at each write, and a mail that no longer matches its mark is a person's work, never touched again.
+ * It follows the fields on every save for as long as nobody else changed what it says: mark() is stored next to the
+ * form at each write, and a mail that no longer matches its mark is a person's work, never touched again. Who sends
+ * and gets it is for the person to set at any time: compose() leaves both alone, so mark() does not look at them.
  *
  * @phpstan-type MailField array{name: string, label: string, base: string, required: bool}
  */
 final class Cf7Mail
 {
-    /** What a person can edit in CF7's Mail tab. */
-    private const TEXTS = ['subject', 'sender', 'recipient', 'body', 'additional_headers', 'attachments'];
+    /** What this plugin writes, and a person can edit in CF7's Mail tab. */
+    private const TEXTS = ['subject', 'body', 'additional_headers', 'attachments'];
     private const SWITCHES = ['use_html', 'exclude_blank'];
 
     /** The line above CF7's footer ("This is a notification that…"). */
@@ -81,7 +82,7 @@ final class Cf7Mail
     }
 
     /**
-     * Fingerprint of a stored mail. What CF7 changes by itself when somebody saves the form without touching the
+     * Fingerprint of a stored mail, without its sender and recipient. What CF7 changes by itself when somebody saves the form without touching the
      * mail (line ends, `&` for a user without `unfiltered_html`) does not count.
      *
      * @param array<string, mixed> $mail

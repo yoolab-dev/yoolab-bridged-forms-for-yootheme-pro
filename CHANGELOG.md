@@ -10,8 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 - **Contact Form 7: the mail of a new form has the visitor's answers.** It used to be Contact Form 7's example mail,
   which knows only the fields of its own example form. Now it has a line for each field, attaches uploads and lets you
-  reply to the visitor, and it follows the fields until you edit it in Contact Form 7. Forms you already have keep
-  their mail.
+  reply to the visitor, and it follows the fields until you edit its text in Contact Form 7. You can change
+  who sends and gets it at any time. Forms you already have keep their mail.
+- **Contact Form 7: a new field called "Name" or "Day" becomes `your-name` or `your-day` there.** WordPress keeps such
+  names for itself, and a form with them can end in "page not found" where Contact Form 7 shows it on its own. Fields
+  you already have keep their names.
 - The notice about fields missing from that mail says in plain words what is missing and where to add it. It no longer
   counts a required consent.
 
