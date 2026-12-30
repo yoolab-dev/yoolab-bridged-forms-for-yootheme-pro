@@ -11,7 +11,7 @@
             <downloadurl type="full" format="zip">https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro/releases/download/v0.7.2/yoolab-bridged-forms-for-yootheme-pro-joomla-0.7.2.zip</downloadurl>
         </downloads>
         <sha512>cb1d7e3f02c9fc59adf359477cd72b299cc121d0728925e8af5164d129e7fbb1872d78b82aa1a16f012797004cd9e33b894ee7d240c8cb1700da00e9f33ee126</sha512>
-        <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
+        <targetplatform name="joomla" version="6\.([2-9]|\d\d)"/>
         <php_minimum>8.3</php_minimum>
         <security>2</security>
     </update>

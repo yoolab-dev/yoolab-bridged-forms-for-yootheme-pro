@@ -44,8 +44,8 @@ return new class () implements ServiceProviderInterface {
                 if (PHP_VERSION_ID < 80400) {
                     $problems[] = 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')';
                 }
-                if (version_compare(JVERSION, '5.4', '<')) {
-                    $problems[] = 'Joomla 5.4 or newer (this site runs ' . JVERSION . ')';
+                if (version_compare(JVERSION, '6.2.2', '<')) {
+                    $problems[] = 'Joomla 6.2.2 or newer (this site runs ' . JVERSION . ')';
                 }
                 if ($problems === []) {
                     return true;

@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 6.7 or newer and Joomla 5.4 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
+- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2 or newer and Joomla 6.2.2 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -215,7 +215,7 @@ Requires PHP ≥ 8.4, Composer and Node.js.
 composer install && npm ci   # npm: only the type checker, nothing of it is shipped
 composer check               # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro and the form plugins (needs their zips)
+tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro and the form plugins (needs their zips)
 tests/e2e/run.sh             # requests, losses, attacks, a browser, injected faults
 tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
 tests/e2e/stress.sh          # load: the page with a form, and submissions (needs a load test script, see the file)
