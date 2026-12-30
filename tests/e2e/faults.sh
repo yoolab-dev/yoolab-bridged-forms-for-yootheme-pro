@@ -3,7 +3,7 @@
 # sent; never an error page, and one log line for the owner. Each fault is undone again, also when the script
 # stops halfway.
 #
-# Usage: tests/e2e/faults.sh <wordpress|joomla|joomla54>   (run.sh installs the plugin; on Joomla
+# Usage: tests/e2e/faults.sh <wordpress|joomla>   (run.sh installs the plugin; on Joomla
 #        e2e_joomla.py must have left its form)
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh

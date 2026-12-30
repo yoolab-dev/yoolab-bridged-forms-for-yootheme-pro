@@ -8,15 +8,15 @@
 # GitHub is played by files on the site itself: WordPress through a must-use plugin that answers for
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
-# Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|joomla54|all]
-#   FROM=0.8.0 (default) · needs gh to download that release
+# Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|all]
+#   FROM=0.9.0 (default) · needs gh to download that release
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla joomla54"
+[[ "$sites" != all ]] || sites="wordpress joomla"
 version="${VERSION:-0.0.0-dev}"
-from="${FROM:-0.8.0}"
+from="${FROM:-0.9.0}"
 later=9.9.9
 repo=yoolab-dev/$slug
 feed=bfforms-joomla-update.xml
@@ -25,7 +25,7 @@ fake=wp-content/mu-plugins/bfforms-github.php
 # shellcheck disable=SC2329 # called by the trap
 cleanup() {
     compose exec -T wordpress sh -c "rm -rf release-test $fake" || true
-    for site in joomla joomla54; do compose exec -T "$site" rm -rf release-test || true; done
+    compose exec -T joomla rm -rf release-test || true
     rm -rf "${work:?}"
 }
 trap cleanup EXIT
@@ -119,7 +119,7 @@ for site in $sites; do
 
     install_zip "$site" "$work/from/$slug-$kind-$from.zip"
     sleep 3 # OPcache
-    [[ "$site" == wordpress ]] || python3 -I "$here/e2e_joomla.py" "$site" >/dev/null || true # leaves a design and a page
+    [[ "$site" == wordpress ]] || python3 -I "$here/e2e_joomla.py" >/dev/null || true # leaves a design and a page
     pages="$(pages_of "$site")"
     sent="sent"
     [[ "$site" != wordpress ]] || sent="sent sent sent"

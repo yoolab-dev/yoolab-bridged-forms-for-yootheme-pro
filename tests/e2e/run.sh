@@ -2,14 +2,14 @@
 # The whole suite on the lab's sites, from freshly built zips: requests (forms of every plugin, add-on events),
 # what a visitor could lose, what an attacker would send, a real browser, then the plugin's own faults.
 #
-# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|joomla54|all]
+# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|all]
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
 # VERSION=0.8.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla joomla54"
+[[ "$sites" != all ]] || sites="wordpress joomla"
 version="${VERSION:-0.0.0-dev}"
 browser="${BROWSER:-chrome}"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
@@ -47,7 +47,7 @@ for site in $sites; do
         forget wordpress
         script e2e_http.py "$(jq -r .bridge <<<"$pages")"
     else
-        script e2e_joomla.py "$site"
+        script e2e_joomla.py
         pages="$(pages_of "$site")" # the form e2e_joomla.py left on every page
     fi
     forget "$site"

@@ -2,11 +2,11 @@
 # The visitor's texts on a German site: the page, a refused submission, the way without scripts, a text of the site's
 # own, and the stylesheet of embed mode. Run by run.sh after the forms of the other suites exist.
 #
-# Usage: tests/e2e/language.sh wordpress|joomla|joomla54
+# Usage: tests/e2e/language.sh wordpress|joomla
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-site="${1:?usage: language.sh wordpress|joomla|joomla54}"
+site="${1:?usage: language.sh wordpress|joomla}"
 url="${base[$site]}"
 
 web() { compose exec -T -u www-data "$site" sh -c "$1"; }
