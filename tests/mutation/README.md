@@ -38,6 +38,7 @@ raise it when the score has risen by a whole percent.
 | 2026-12-31, first | 1698 | 1204 | 326 | 168 | 70.91 % |
 | 2026-12-31, with the signature, the proxies' ranges and the limits of a submission at their edges | 1698 | 1289 | 248 | 161 | 75.91 % |
 | 2026-12-31, with the public routes (forward secret, replay, way back) and the consent | 1698 | 1325 | 230 | 143 | 78.03 % |
+| 2026-12-31, with broken markup in embed mode; the same number in CI's PHP (see Traps) | 1698 | 1326 | 229 | 143 | 78.09 % |
 
 "Noticed" includes one mutant that made a test run forever and was stopped.
 
@@ -69,7 +70,7 @@ one by one on 2026-12-31:
 | No input tells them apart: `json_decode` of a list as array or object, the limit of an `explode` whose first part alone is read, a mask after a shift that cleared the bit already, the check before `inet_pton`, which answers false for the same input | 12 |
 | Not equivalent, no test yet: a space before the address in `X-Forwarded-For` (`ClientAddress.php:26`), `$_FILES` reaching the handler (`SubmitController.php:76`), the body of the stamp route's error (`PublicEndpoint.php:44`), token fields that are no text and two file loops (`SubmitHandler.php:108`, `234`, `238`), the text for `UPLOAD_ERR_FORM_SIZE` (`UploadedFile.php:34`), the message on the page without the script (`Returned.php:33`) | 10 |
 
-**Survived, in what an editor's design passes, 159:** `Canvas` (49), `EmbedStyler` (25), `SyncedForm` (21), `Field` (20)
+**Survived, in what an editor's design passes, 158:** `Canvas` (49), `EmbedStyler` (24), `SyncedForm` (21), `Field` (20)
 and ten smaller classes. Not read one by one yet. Most take an item out of a table (the kinds of field, the CSS hints of
 embed mode) or put a text where an empty default stood.
 
@@ -84,7 +85,7 @@ embed mode) or put a text where an empty default stood.
 - **A mutant can depend on the machine.** The container has libxml 2.9, which complains about most of a form plugin's
   HTML; PHP in CI has a newer one, which keeps quiet about nearly all of it. So the mutant that lets those complaints
   out as PHP warnings (`EmbedStyler.php:33`) was noticed here and survived there: 77.97 % in CI against 78.03 % here,
-  and the job failed. A test with a fault that every libxml reports settled it. Run the CI job under `act` before you
-  trust a new `min`.
+  and the job failed. A test with a fault that every libxml reports settled it: 78.09 % in both. Run the CI job under
+  `act` before you trust a new `min`.
 - **`composer mutate` has no time limit** (Composer stops other scripts after 300 seconds).
 - Ids change with the path of the repo and with every edit of the file: they are good for one sitting.
