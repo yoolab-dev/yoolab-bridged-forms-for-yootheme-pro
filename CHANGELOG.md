@@ -305,7 +305,7 @@ before the update may answer "sent too quickly" once (see Security).
   `SHA256SUMS`.
 - **Element picker:** the Bridged Form element moved from "Basic" to its own **Yoolab** section, where
   all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
-- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+- **Author:** now stated in the WordPress plugin header and the
   Joomla manifest, which showed no author before.
 
 ### Security
