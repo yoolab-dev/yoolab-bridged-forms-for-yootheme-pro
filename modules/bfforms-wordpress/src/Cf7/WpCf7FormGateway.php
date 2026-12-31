@@ -113,7 +113,7 @@ final class WpCf7FormGateway implements Cf7FormGateway
         }
         if ($mail !== null) {
             self::markMail($saved);
-        } else {
+        } elseif ($formId > 0) {
             delete_post_meta($formId, self::MARK);
         }
     }

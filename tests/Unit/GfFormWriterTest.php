@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Bfforms\WordPress\Gf\GfFormWriter;
 
+require_once __DIR__ . '/../Support/GfFormFake.php';
+
 it('turns Gravity Forms conditional logic into the browser rule', function () {
     $field = ['conditionalLogic' => ['actionType' => 'hide', 'logicType' => 'any', 'rules' => [
         ['fieldId' => '10', 'operator' => 'is', 'value' => 'Pro'],
@@ -26,59 +28,6 @@ it('leaves a field without a rule the browser can evaluate alone', function (mix
 ]);
 
 use Bfforms\Builder\Canvas;
-use Bfforms\WordPress\Gf\GfFormGateway;
-
-/** In-memory Gravity Forms: forms as arrays, permissions as flags. */
-function fakeGf(array $forms = []): GfFormGateway
-{
-    return new class ($forms) implements GfFormGateway {
-        public bool $create = true;
-        public bool $edit = true;
-        public int $writes = 0;
-
-        public function __construct(public array $forms) {}
-
-        public function version(): ?string
-        {
-            return '3.0.2';
-        }
-
-        public function get(int $formId): ?array
-        {
-            return $this->forms[$formId] ?? null;
-        }
-
-        public function all(): array
-        {
-            return array_values(array_map(fn($f) => ['id' => (string) $f['id'], 'title' => (string) $f['title']], $this->forms));
-        }
-
-        public function add(array $form): int
-        {
-            $id = ($this->forms === [] ? 0 : max(array_keys($this->forms))) + 1;
-            $this->forms[$id] = ['id' => $id] + $form;
-            ++$this->writes;
-
-            return $id;
-        }
-
-        public function update(array $form, int $formId): void
-        {
-            $this->forms[$formId] = $form;
-            ++$this->writes;
-        }
-
-        public function canCreate(): bool
-        {
-            return $this->create;
-        }
-
-        public function canEdit(): bool
-        {
-            return $this->edit;
-        }
-    };
-}
 
 /** A canvas laid out like an import of $writer->describe($formId). */
 function importedCanvas(GfFormWriter $writer, string $formId): stdClass

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\Joomla\Db;
 use Bfforms\I18n;
 use Bfforms\Value;
 use Bfforms\Log;
 use Joomla\CMS\Component\ComponentHelper;
-use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Table\Table;
-use Joomla\Database\DatabaseInterface;
 
 /**
  * ConvertFormsSource on a live Joomla with Convert Forms active. Read from Convert Forms 5.2.7
@@ -41,14 +40,14 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         if (!$this->active()) {
             return [];
         }
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select([$db->quoteName('id'), $db->quoteName('name')])
-            ->from($db->quoteName('#__convertforms'))
-            ->where($db->quoteName('state') . ' = 1')
-            ->order($db->quoteName('id'));
+        $db = Db::get();
+        $query = Db::query($db)
+            ->select([Db::name($db, 'id'), Db::name($db, 'name')])
+            ->from(Db::name($db, '#__convertforms'))
+            ->where(Db::name($db, 'state') . ' = 1')
+            ->order(Db::name($db, 'id'));
         $out = [];
-        foreach ((array) $db->setQuery($query)->loadAssocList() as $row) {
+        foreach (Value::maps($db->setQuery($query)->loadAssocList()) as $row) {
             $out[] = ['id' => Value::text($row['id']), 'title' => Value::text($row['name'])];
         }
 
@@ -133,7 +132,7 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
             // Convert Forms reports a field's validation error as a plain \Exception, meant for the
             // visitor. Anything else (a database or runtime subclass, or a failed save, whose text
             // comes from the database layer) stays in the log: class and code, never the text.
-            $saveError = is_object($model) && method_exists($model, 'getError') ? Value::text($model->getError()) : '';
+            $saveError = is_object($model) ? Value::text($model->getError()) : '';
             if (self::forVisitor($e, $saveError)) {
                 return ['ok' => false, 'error' => $e->getMessage(), 'thrownBy' => ''];
             }

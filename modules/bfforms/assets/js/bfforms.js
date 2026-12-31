@@ -88,6 +88,16 @@ function showErrors(form, errors) {
 }
 
 /**
+ * Whether the focus is on nothing. A browser takes it off the Send button while that is switched off for the
+ * request; for the keyboard and a screen reader the visitor is then at the top of the page.
+ *
+ * @param {{ activeElement: unknown, body: unknown }} doc
+ */
+export function focusLost(doc) {
+    return doc.activeElement === null || doc.activeElement === doc.body;
+}
+
+/**
  * @param {HTMLFormElement} form
  * @param {string} name
  * @param {Record<string, unknown>} detail
@@ -141,6 +151,7 @@ function bind(form) {
 
         clearErrors(form);
         status.hidden = true;
+        const sender = button !== null && document.activeElement === button;
         if (button) button.disabled = true;
         form.setAttribute('aria-busy', 'true');
 
@@ -170,6 +181,8 @@ function bind(form) {
             if (captcha && window.turnstile) window.turnstile.reset(captcha);
             if (button) button.disabled = false;
             form.removeAttribute('aria-busy');
+            // Back to the button the visitor sent with, unless the answer put the focus on a refused field.
+            if (sender && button && focusLost(document)) button.focus();
         }
     });
 }

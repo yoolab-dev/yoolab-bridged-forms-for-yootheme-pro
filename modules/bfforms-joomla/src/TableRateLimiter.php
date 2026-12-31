@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bfforms\Joomla;
 
 use Bfforms\Submit\RateLimiter;
-use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 
@@ -27,17 +26,17 @@ final class TableRateLimiter implements RateLimiter
 
     public function hit(string $bucket): bool
     {
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $db = Db::get();
         $bucket = substr($bucket, 0, 64);
         // Copies for bind(), which takes references and may leave them as strings (PostgreSQL).
         $now = time();
         $expires = $now + $this->windowSeconds;
         $limit = $this->limit;
-        [$table, $id, $hits, $until] = [$db->quoteName(self::TABLE), $db->quoteName('bucket'), $db->quoteName('hits'), $db->quoteName('expires')];
+        [$table, $id, $hits, $until] = [Db::name($db, self::TABLE), Db::name($db, 'bucket'), Db::name($db, 'hits'), Db::name($db, 'expires')];
 
         for ($try = 0; $try < 3; $try++) {
             // An open window with room left.
-            $query = $db->createQuery()->update($table)->set("$hits = $hits + 1")
+            $query = Db::query($db)->update($table)->set("$hits = $hits + 1")
                 ->where("$id = :bucket")->where("$until > :now")->where("$hits < :limit")
                 ->bind(':bucket', $bucket)->bind(':now', $now, ParameterType::INTEGER)->bind(':limit', $limit, ParameterType::INTEGER);
             if (self::changed($db, $query)) {
@@ -45,7 +44,7 @@ final class TableRateLimiter implements RateLimiter
             }
 
             // A window that ended starts again.
-            $query = $db->createQuery()->update($table)->set("$hits = 1")->set("$until = :expires")
+            $query = Db::query($db)->update($table)->set("$hits = 1")->set("$until = :expires")
                 ->where("$id = :bucket")->where("$until <= :now")
                 ->bind(':expires', $expires, ParameterType::INTEGER)->bind(':bucket', $bucket)->bind(':now', $now, ParameterType::INTEGER);
             if (self::changed($db, $query)) {
@@ -53,14 +52,14 @@ final class TableRateLimiter implements RateLimiter
             }
 
             // Neither: the window is full, or this is the bucket's first hit.
-            $query = $db->createQuery()->select($hits)->from($table)->where("$id = :bucket")->bind(':bucket', $bucket);
+            $query = Db::query($db)->select($hits)->from($table)->where("$id = :bucket")->bind(':bucket', $bucket);
             $count = $db->setQuery($query)->loadResult();
             if (is_numeric($count) && (int) $count >= $this->limit) {
                 return false;
             }
             if ($count === null) {
                 try {
-                    $query = $db->createQuery()->insert($table)->columns([$id, $hits, $until])->values(':bucket, 1, :expires')
+                    $query = Db::query($db)->insert($table)->columns([$id, $hits, $until])->values(':bucket, 1, :expires')
                         ->bind(':bucket', $bucket)->bind(':expires', $expires, ParameterType::INTEGER);
                     $db->setQuery($query)->execute();
                     $this->forgetOld($db);
@@ -89,7 +88,7 @@ final class TableRateLimiter implements RateLimiter
             return;
         }
         $now = time();
-        $query = $db->createQuery()->delete($db->quoteName(self::TABLE))->where($db->quoteName('expires') . ' <= :now')
+        $query = Db::query($db)->delete(Db::name($db, self::TABLE))->where(Db::name($db, 'expires') . ' <= :now')
             ->bind(':now', $now, ParameterType::INTEGER);
         try {
             $db->setQuery($query)->execute();

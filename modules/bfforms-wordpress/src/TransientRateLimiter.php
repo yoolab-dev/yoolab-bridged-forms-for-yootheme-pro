@@ -47,24 +47,27 @@ final class TransientRateLimiter implements RateLimiter
         $value = '_transient_' . $key;
         $timeout = '_transient_timeout_' . $key;
 
-        // The window starts at the first hit; an expired window restarts at zero.
-        $wpdb->query($wpdb->prepare(
-            "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
+        // The window starts at the first hit; an expired window restarts at zero. The table's name goes in as %i, like
+        // every value: the query itself is a fixed text. prepare() declares "no query" too; query() refuses an empty one.
+        $wpdb->query((string) $wpdb->prepare(
+            "INSERT IGNORE INTO %i (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
+            $wpdb->options,
             $timeout,
             (string) ($now + $this->windowSeconds),
         ));
-        $expires = Value::int($wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $timeout)));
+        $expires = Value::int($wpdb->get_var($wpdb->prepare('SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, $timeout)));
         if ($expires < $now) {
-            $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", (string) ($now + $this->windowSeconds), $timeout));
-            $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s", $value));
+            $wpdb->query((string) $wpdb->prepare('UPDATE %i SET option_value = %s WHERE option_name = %s', $wpdb->options, (string) ($now + $this->windowSeconds), $timeout));
+            $wpdb->query((string) $wpdb->prepare('DELETE FROM %i WHERE option_name = %s', $wpdb->options, $value));
         }
 
         // LAST_INSERT_ID(expr) hands this connection its own incremented value, so parallel
         // requests never read each other's count. MySQL reports 1 affected row for the first
         // insert, 2 for an update.
-        $affected = $wpdb->query($wpdb->prepare(
-            "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'off')
+        $affected = $wpdb->query((string) $wpdb->prepare(
+            "INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, '1', 'off')
              ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID(CAST(option_value AS UNSIGNED) + 1)",
+            $wpdb->options,
             $value,
         ));
 

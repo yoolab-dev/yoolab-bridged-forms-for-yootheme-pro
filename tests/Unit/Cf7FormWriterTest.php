@@ -9,6 +9,7 @@ use Bfforms\WordPress\Cf7\Cf7FormWriter;
 use Bfforms\WordPress\Gf\GfFormWriter;
 
 require_once __DIR__ . '/../Support/Cf7FormFake.php';
+require_once __DIR__ . '/../Support/GfFormFake.php';
 
 it('creates a CF7 form from the layout, with tag names from the labels', function () {
     $cf7 = fakeCf7();

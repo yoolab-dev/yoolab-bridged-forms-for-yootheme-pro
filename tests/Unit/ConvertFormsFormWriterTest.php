@@ -6,6 +6,8 @@ use Bfforms\Builder\Canvas;
 use Bfforms\Joomla\ConvertForms\ConvertFormsFormGateway;
 use Bfforms\Joomla\ConvertForms\ConvertFormsFormWriter;
 
+require_once __DIR__ . '/../Support/ConvertFormsFakes.php';
+
 /** In-memory Convert Forms: forms as stored params, permissions as flags. */
 function fakeConvertForms(array $forms = [], bool $active = true): ConvertFormsFormGateway
 {

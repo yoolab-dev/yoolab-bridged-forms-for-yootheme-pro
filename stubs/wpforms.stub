@@ -45,7 +45,7 @@ class WPForms_Form_Handler
     public function add(string $title = '', array $args = [], array $data = []): mixed {}
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<mixed> $data what wp_slash() returns: WordPress declares no more than "array"
      * @param array<string, mixed> $args
      * @return int|false
      */

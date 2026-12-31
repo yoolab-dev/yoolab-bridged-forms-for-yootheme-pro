@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Bfforms\Joomla;
 
 use Bfforms\Forward\ForwardTrust;
-use Joomla\CMS\Factory;
-use Joomla\Database\DatabaseInterface;
 
 /**
  * Verifies the forward secret against the hash the static-export connector for Joomla stores
@@ -26,11 +24,11 @@ final class ConnectorForwardTrust implements ForwardTrust
     {
         return new self(static function (): string {
             try {
-                $db = Factory::getContainer()->get(DatabaseInterface::class);
-                $query = $db->createQuery()
-                    ->select($db->quoteName('secret_hash'))
-                    ->from($db->quoteName(self::TABLE))
-                    ->where($db->quoteName('name') . ' = ' . $db->quote('forward'));
+                $db = Db::get();
+                $query = Db::query($db)
+                    ->select(Db::name($db, 'secret_hash'))
+                    ->from(Db::name($db, self::TABLE))
+                    ->where(Db::name($db, 'name') . ' = ' . $db->quote('forward'));
                 $hash = $db->setQuery($query)->loadResult();
             } catch (\Throwable) {
                 // No connector installed (table missing): nothing is trusted.

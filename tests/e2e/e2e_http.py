@@ -1,12 +1,12 @@
 """The public submit route over HTTP: refusals, the honeypot, mail, the way without scripts, the rate limit.
 
 Runs on the lab with a page whose Bridged Form element is bound to a Contact Form 7 form (wp_pages.php makes
-it, run.sh passes its address): python3 -I tests/e2e/e2e_http.py <address>
+it, run.sh passes its address): [E2E_SITE=wordpress-php86] python3 -I tests/e2e/e2e_http.py <address>
 """
-import json, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 PAGE = sys.argv[1]
-C = "bfforms-lab-wordpress-1"
+C = f"bfforms-lab-{os.environ.get('E2E_SITE', 'wordpress')}-1"
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None

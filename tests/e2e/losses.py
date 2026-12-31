@@ -1,8 +1,8 @@
 """What a visitor sends arrives whole, or the visitor is told: too large files, too many files, very long
 texts, and the captcha of the form plugin.
 
-Runs on the WordPress site of the lab with this plugin installed, see run.sh:
-python3 -I tests/e2e/losses.py
+Runs on a WordPress site of the lab with this plugin installed, see run.sh:
+[E2E_SITE=wordpress-php86] python3 -I tests/e2e/losses.py
 It leaves its forms and pages in the lab (titles start with "E2E").
 """
 import atexit
@@ -17,7 +17,9 @@ import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLI = [os.path.join(HERE, 'lab/compose.sh'), 'run', '--rm', '-T', 'wp-cli', 'wp', '--user=admin']
+SITE = os.environ.get('E2E_SITE', 'wordpress')  # the lab names its containers after the site
+CLI = ['docker', 'exec', '-i', f'bfforms-lab-wp-cli{SITE.removeprefix("wordpress")}-1', 'wp', '--user=admin']
+DATABASE = {'wordpress': 'wordpress', 'wordpress-php86': 'wordpress86'}[SITE]
 failed = 0
 
 
@@ -76,7 +78,7 @@ echo '{}';
 
 def forget():
     """Empties the rate-limit counters."""
-    subprocess.run(['docker', 'exec', '-i', 'bfforms-lab-db-1', 'mariadb', '-uroot', '-plab-local', 'wordpress'],
+    subprocess.run(['docker', 'exec', '-i', 'bfforms-lab-db-1', 'mariadb', '-uroot', '-plab-local', DATABASE],
                    input="DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'", text=True, check=True)
 
 

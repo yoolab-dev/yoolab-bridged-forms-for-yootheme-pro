@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\ConvertForms;
 
+use Bfforms\Joomla\Db;
 use Bfforms\Value;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
@@ -34,13 +35,13 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
         }
         $db = self::db();
         $provider = self::PROVIDER;
-        $query = $db->createQuery()
-            ->select([$db->quoteName('f.id'), $db->quoteName('f.name'), $db->quoteName('f.params'), $db->quoteName('o.owner')])
-            ->from($db->quoteName('#__convertforms', 'f'))
-            ->join('LEFT', $db->quoteName('#__bfforms_owners', 'o'), $db->quoteName('o.form_id') . ' = ' . $db->quoteName('f.id')
-                . ' AND ' . $db->quoteName('o.provider') . ' = :provider')
-            ->where($db->quoteName('f.id') . ' = :id')
-            ->where($db->quoteName('f.state') . ' <> -2')
+        $query = Db::query($db)
+            ->select([Db::name($db, 'f.id'), Db::name($db, 'f.name'), Db::name($db, 'f.params'), Db::name($db, 'o.owner')])
+            ->from(Db::name($db, '#__convertforms', 'f'))
+            ->join('LEFT', Db::name($db, '#__bfforms_owners', 'o'), Db::name($db, 'o.form_id') . ' = ' . Db::name($db, 'f.id')
+                . ' AND ' . Db::name($db, 'o.provider') . ' = :provider')
+            ->where(Db::name($db, 'f.id') . ' = :id')
+            ->where(Db::name($db, 'f.state') . ' <> -2')
             ->bind(':provider', $provider)
             ->bind(':id', $formId, ParameterType::INTEGER);
         $row = $db->setQuery($query)->loadAssoc();
@@ -58,16 +59,16 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
             return [];
         }
         $db = self::db();
-        $query = $db->createQuery()
-            ->select([$db->quoteName('id'), $db->quoteName('name')])
-            ->from($db->quoteName('#__convertforms'))
-            ->where($db->quoteName('state') . ' <> -2')
-            ->order($db->quoteName('name'));
+        $query = Db::query($db)
+            ->select([Db::name($db, 'id'), Db::name($db, 'name')])
+            ->from(Db::name($db, '#__convertforms'))
+            ->where(Db::name($db, 'state') . ' <> -2')
+            ->order(Db::name($db, 'name'));
 
-        return array_map(
+        return array_values(array_map(
             static fn(array $row): array => ['id' => Value::text($row['id']), 'title' => Value::text($row['name'])],
-            (array) $db->setQuery($query)->loadAssocList(),
-        );
+            Value::maps($db->setQuery($query)->loadAssocList()),
+        ));
     }
 
     public function save(int $formId, string $title, array $params): int
@@ -78,7 +79,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
         \NRFramework\Functions::loadLanguage('com_convertforms');
 
         $model = BaseDatabaseModel::getInstance('Form', 'ConvertFormsModel', ['ignore_request' => true]);
-        if (!is_object($model) || !method_exists($model, 'save') || !method_exists($model, 'getState')) {
+        if (!is_object($model) || !method_exists($model, 'save')) {
             throw new \RuntimeException('bfforms: Convert Forms is not available');
         }
         $data = ['id' => $formId, 'name' => $title, 'params' => (string) json_encode($params, JSON_THROW_ON_ERROR)];
@@ -87,7 +88,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
             $data['state'] = 1;
         }
         if (!$model->save($data)) {
-            $error = method_exists($model, 'getError') ? trim(strip_tags(Value::text($model->getError()))) : '';
+            $error = trim(strip_tags(Value::text($model->getError())));
             throw new \RuntimeException('bfforms: Convert Forms refused the form' . ($error !== '' ? ': ' . $error : ''));
         }
 
@@ -98,8 +99,8 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
     {
         $db = self::db();
         $provider = self::PROVIDER;
-        $db->setQuery($db->createQuery()->delete($db->quoteName('#__bfforms_owners'))
-            ->where($db->quoteName('provider') . ' = :provider')->where($db->quoteName('form_id') . ' = :id')
+        $db->setQuery(Db::query($db)->delete(Db::name($db, '#__bfforms_owners'))
+            ->where(Db::name($db, 'provider') . ' = :provider')->where(Db::name($db, 'form_id') . ' = :id')
             ->bind(':provider', $provider)->bind(':id', $formId, ParameterType::INTEGER))->execute();
         $row = (object) ['provider' => $provider, 'form_id' => $formId, 'owner' => $owner];
         $db->insertObject('#__bfforms_owners', $row);
@@ -164,7 +165,7 @@ final class JoomlaConvertFormsFormGateway implements ConvertFormsFormGateway
 
     private static function db(): DatabaseInterface
     {
-        return Factory::getContainer()->get(DatabaseInterface::class);
+        return Db::get();
     }
 
     private static function adminPath(): string

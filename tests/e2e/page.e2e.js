@@ -42,7 +42,8 @@ async main => {
     }
   };
 
-  for (const name of Object.keys(pages).filter(n => !['bridge', 'embed'].includes(n))) {
+  // At the same time: each form has its own page and its own visitors, and each of them waits as long as a person needs.
+  await Promise.all(Object.keys(pages).filter(n => !['bridge', 'embed'].includes(n)).map(async name => {
     await visit(name, { viewport: { width: 1280, height: 800 } }, async page => {
       await page.evaluate(() => {
         window.seen = [];
@@ -85,7 +86,7 @@ async main => {
       const alert = page.locator('.el-status .uk-alert-success');
       check(`${name}: without scripts the answer is on the page`, await alert.count() === 1 && await alert.isVisible(), page.url());
     });
-  }
+  }));
 
   if (pages.embed) {
     await visit('embed', { viewport: { width: 1280, height: 800 } }, async page => {

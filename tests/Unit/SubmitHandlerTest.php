@@ -332,3 +332,92 @@ it('lets the visitor through when the rate limit cannot be counted, and says so 
         ->and(array_column(array_column($log->getArrayCopy(), 1), 'event'))->toContain('bfforms.ratelimit.unavailable')
         ->and(json_encode($log->getArrayCopy()))->not->toContain('203.0.113.9');
 });
+
+it('takes a form filled in three seconds, the shortest time, and refuses one second less', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $at = fn(int $age): array => post($signer, ['_bf_t' => $signer->signTime(NOW - $age, new Binding('cf7', '556', 'key1'))]);
+
+    expect(SubmitHandler::MIN_FILL_SECONDS)->toBe(3)
+        ->and($handler->handle(SubmitInput::fromPost($at(2), '1.2.3.4', NOW))->message)->toBe('The form was sent too quickly. Wait a moment and try again.')
+        ->and($source->submitted)->toBeNull()
+        ->and($handler->handle(SubmitInput::fromPost($at(3), '1.2.3.4', NOW))->status)->toBe('sent');
+});
+
+it('takes a page that is exactly two days old, and refuses it one second later', function () {
+    [$handler, $source, $signer] = handlerFixture();
+    $at = fn(int $age): array => post($signer, ['_bf_t' => $signer->signTime(NOW - $age, new Binding('cf7', '556', 'key1'))]);
+
+    expect(SubmitHandler::MAX_AGE_SECONDS)->toBe(2 * 24 * 3600)
+        ->and($handler->handle(SubmitInput::fromPost($at(SubmitHandler::MAX_AGE_SECONDS + 1), '1.2.3.4', NOW))->message)->toBe('This page has expired. Reload it and try again.')
+        ->and($source->submitted)->toBeNull()
+        ->and($handler->handle(SubmitInput::fromPost($at(SubmitHandler::MAX_AGE_SECONDS), '1.2.3.4', NOW))->status)->toBe('sent');
+});
+
+it('counts the rate limit for one network, one plugin and one form, under a name only the site can make', function () {
+    [$handler, , $signer, , $limiter] = handlerFixture();
+    $handler->handle(SubmitInput::fromPost(post($signer), '198.51.100.7', NOW));
+    $handler->handle(SubmitInput::fromPost(post($signer), '2001:db8:1:2:aaaa::1', NOW));
+    $handler->handle(SubmitInput::fromPost(post($signer), '2001:db8:1:2:bbbb::9', NOW));
+    $handler->handle(SubmitInput::fromPost(post($signer, formId: '557'), '198.51.100.7', NOW));
+
+    expect($limiter->buckets)->toBe([
+        $signer->digest('198.51.100.7|cf7|556'),
+        $signer->digest('2001:db8:1:2::/64|cf7|556'),
+        $signer->digest('2001:db8:1:2::/64|cf7|556'), // another address of the same subscriber
+        $signer->digest('198.51.100.7|cf7|557'),       // the same visitor on another form
+    ]);
+});
+
+it('keeps the limits at their edges: 200 choices, 65535 characters, 10 files', function () {
+    $fields = (new Cf7Adapter(cf7source(['556' => contactForm()])))->getSchema('556')->fields;
+    $file = new Bfforms\Submit\UploadedFile('a.pdf', 'application/pdf', '/tmp/a', 0, 1);
+    $many = array_values(array_filter($fields, fn($f) => $f->id === 'attachment'));
+    $many[0] = new Bfforms\Schema\Field('attachment', 'file', 'Papers', multiple: true);
+
+    expect(SubmitHandler::tooMuch($fields, ['interests' => array_fill(0, 200, 'Code'), 'your-message' => str_repeat('é', 65535)], ['attachment' => [$file]]))->toBe([])
+        ->and(SubmitHandler::tooMuch($fields, ['interests' => array_fill(0, 201, 'Code')], []))->toBe(['interests' => 'Choose at most 200 options.'])
+        ->and(SubmitHandler::tooMuch($fields, ['your-message' => str_repeat('é', 65536)], []))->toBe(['your-message' => 'This text is too long (at most 65535 characters).'])
+        ->and(SubmitHandler::tooMuch($many, [], ['attachment' => array_fill(0, 10, $file)]))->toBe([])
+        ->and(SubmitHandler::tooMuch($many, [], ['attachment' => array_fill(0, 11, $file)]))->toBe(['attachment' => 'Choose at most 10 files.'])
+        ->and(count(SubmitHandler::files($many, ['attachment' => array_fill(0, 11, $file)])['attachment']))->toBe(10)
+        ->and(count(SubmitHandler::files($fields, ['attachment' => array_fill(0, 3, $file)])['attachment']))->toBe(1);
+});
+
+it('gives each field the shape it expects, whatever was posted', function () {
+    $fields = (new Cf7Adapter(cf7source(['556' => contactForm()])))->getSchema('556')->fields;
+    $values = SubmitHandler::values($fields, [
+        'your-name' => ['a', 'list'],                             // a text field takes no list
+        'interests' => ['x' => 'Design', 'y' => ['nested'], 'z' => 'Code'], // a list keeps its texts, in order, without keys
+        'newsletter' => 'Yes',                                    // one text for a list field
+        'consent' => ['1'],                                       // a list of one is a consent
+        'topic' => 7,                                             // no text
+    ]);
+
+    expect($values['your-name'])->toBe('')
+        ->and($values['interests'])->toBe(['Design', 'Code'])
+        ->and($values['consent'])->toBe('1')
+        ->and($values['topic'])->toBe('')
+        ->and(SubmitHandler::values($fields, ['consent' => ['1', '2']])['consent'])->toBe('')
+        ->and(SubmitHandler::values($fields, ['consent' => []])['consent'])->toBe('')
+        ->and(SubmitHandler::values($fields, ['interests' => array_fill(0, 201, 'Code')])['interests'])->toHaveCount(200)
+        ->and(mb_strlen(SubmitHandler::values($fields, ['interests' => [str_repeat('é', 65536)]])['interests'][0]))->toBe(65535);
+});
+
+it('writes one log line per submission, with the form and the outcome and no value', function () {
+    [$handler, $source, $signer, $log] = handlerFixture();
+    $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW));
+    $source->result = ['status' => 'mail_failed', 'message' => 'There was an error trying to send your message.'];
+    $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW));
+    $handler->handle(SubmitInput::fromPost(post($signer, formId: '999'), '203.0.113.9', NOW));
+    $source->result = ['status' => 'mail_sent', 'message' => 'Thank you.'];
+    $handler->handle(SubmitInput::fromPost(post($signer), '203.0.113.9', NOW, replay: true));
+
+    expect($log->getArrayCopy())->toBe([
+        ['info', ['provider' => 'cf7', 'form' => '556', 'key' => 'key1', 'event' => 'bfforms.submit', 'status' => 'sent', 'spam' => false]],
+        // The plugin could not send: a human must look, so this one is a warning.
+        ['warning', ['provider' => 'cf7', 'form' => '556', 'key' => 'key1', 'event' => 'bfforms.submit', 'status' => 'error', 'spam' => false]],
+        ['warning', ['provider' => 'cf7', 'form' => '999', 'key' => 'key1', 'event' => 'bfforms.submit.form_missing']],
+        ['info', ['provider' => 'cf7', 'form' => '556', 'key' => 'key1', 'event' => 'bfforms.submit.replay']],
+        ['info', ['provider' => 'cf7', 'form' => '556', 'key' => 'key1', 'event' => 'bfforms.submit', 'status' => 'sent', 'spam' => false]],
+    ]);
+});

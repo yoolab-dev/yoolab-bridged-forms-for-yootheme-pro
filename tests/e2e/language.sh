@@ -2,15 +2,15 @@
 # The visitor's texts on a German site: the page, a refused submission, the way without scripts, a text of the site's
 # own, and the stylesheet of embed mode. Run by run.sh after the forms of the other suites exist.
 #
-# Usage: tests/e2e/language.sh wordpress|joomla
+# Usage: tests/e2e/language.sh <site>
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-site="${1:?usage: language.sh wordpress|joomla}"
+site="${1:?usage: language.sh <site>}"
 url="${base[$site]}"
 
 web() { compose exec -T -u www-data "$site" sh -c "$1"; }
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     own=wp-content/languages/yoolab-bridged-forms-for-yootheme-pro
     german() { wp language core install de_DE >/dev/null; wp site switch-language de_DE >/dev/null; }
     # shellcheck disable=SC2329 # called by restore
@@ -29,12 +29,12 @@ fi
 restore() {
     back
     web "rm -rf $own"
-    [[ "$site" == wordpress ]] || sql "$site" "UPDATE jl_modules SET published = 0 WHERE title = 'E2E embed'"
+    [[ "$site" == wordpress* ]] || sql "$site" "UPDATE jl_modules SET published = 0 WHERE title = 'E2E embed'"
 }
 
 pages="$(pages_of "$site")"
 trap restore EXIT
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     page="$(jq -r .cf7 <<<"$pages")" embed="$(jq -r .embed <<<"$pages")"
 else
     page="$url/index.php" embed="$url/index.php"
@@ -80,4 +80,4 @@ check "$site embed mode is on the page" has "$html" data-bfforms-embed
 css="$(grep -oE '[^"'"'"']*bfforms-embed\.css[^"'"'"']*' <<<"$html" | head -1 || true)"
 [[ -z "$css" || "$css" == http* ]] || css="$url$css"
 check "$site embed mode loads its stylesheet (${css:-no link on the page})" has "$([[ -z "$css" ]] || curl -s "$css")" 'data-bfforms-response-hidden'
-finish
+finish "$site language"
