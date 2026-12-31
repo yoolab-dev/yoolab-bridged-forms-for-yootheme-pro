@@ -81,5 +81,10 @@ embed mode) or put a text where an empty default stood.
 - **Every test file must run alone.** `--parallel` gives each file its own process; a class or function defined in
   another test file is not there, and the whole run ends after a second with exit code 2. Shared fakes live in
   `tests/Support/`, and each test file requires the ones it uses.
+- **A mutant can depend on the machine.** The container has libxml 2.9, which complains about most of a form plugin's
+  HTML; PHP in CI has a newer one, which keeps quiet about nearly all of it. So the mutant that lets those complaints
+  out as PHP warnings (`EmbedStyler.php:33`) was noticed here and survived there: 77.97 % in CI against 78.03 % here,
+  and the job failed. A test with a fault that every libxml reports settled it. Run the CI job under `act` before you
+  trust a new `min`.
 - **`composer mutate` has no time limit** (Composer stops other scripts after 300 seconds).
 - Ids change with the path of the repo and with every edit of the file: they are good for one sitting.

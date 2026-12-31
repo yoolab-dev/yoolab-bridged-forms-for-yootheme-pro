@@ -61,3 +61,16 @@ it('keeps UTF-8 text and refuses unknown modifiers in class names', function () 
 it('returns empty or unparsable input untouched', function () {
     expect(EmbedStyler::style(''))->toBe('');
 });
+
+// A form plugin's markup is not ours to mend. The parser's complaints must stay inside it: as PHP warnings they would
+// be printed into the page. (A stray end tag is a fault that every libxml reports, 2.9 as much as 2.15: the newer ones
+// keep quiet about most others, so the real plugin markup above proves this on old versions only.)
+it('styles broken markup without a PHP warning, and leaves libxml as it found it', function () {
+    $before = libxml_use_internal_errors(false);
+    $html = EmbedStyler::style('<p><input type="text" name="a"></span></p><div><b>bold</div>');
+    $after = libxml_use_internal_errors($before);
+
+    expect(classesOf($html, '//input')[0])->toBe('uk-input')
+        ->and($after)->toBeFalse()
+        ->and(libxml_get_errors())->toBe([]);
+});
