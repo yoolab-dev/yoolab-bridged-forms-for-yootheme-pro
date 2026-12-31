@@ -5,7 +5,7 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
-- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2 or newer and Joomla 6.2.2 or newer, YOOtheme Pro 5.0 (5.0.60 or newer), PHP 8.4 or newer.
+- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2 or newer; Joomla 5.4.12 or newer on Joomla 5 and 6.2.2 or newer on Joomla 6 (the latest patch of each line that Joomla maintains); YOOtheme Pro 5.0 (5.0.60 or newer); PHP 8.4 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
@@ -208,7 +208,7 @@ modules/bfforms/             CMS-neutral: schema, adapter contract, builder rout
 modules/bfforms-wordpress/   WordPress adapters (Contact Form 7, Gravity Forms, WPForms)
 modules/bfforms-joomla/      Joomla adapter (Convert Forms) and the table-backed rate limit
 build/{wordpress,joomla}/    plugin entry files (from the YOOtheme Starter Plugin, MIT — see NOTICE)
-stubs/                       signatures of YOOtheme / Joomla / form plugin classes for PHPStan only
+stubs/                       signatures of YOOtheme Pro and the form plugins, for PHPStan only (the CMSs: their own code)
 ```
 
 ## Develop
@@ -216,15 +216,33 @@ stubs/                       signatures of YOOtheme / Joomla / form plugin class
 Requires PHP ≥ 8.4, Composer and Node.js.
 
 ```bash
-composer install && npm ci   # npm: only the type checker, nothing of it is shipped
-composer check               # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+composer install && npm ci   # npm: the type checker and axe-core for the browser tests, nothing of it is shipped
+composer check               # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests;
+                             # a deprecation or a notice fails the unit tests, on every PHP
 composer mutate              # do the unit tests notice a wrong core? About 45 seconds, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro and the form plugins (needs their zips)
-tests/e2e/run.sh             # requests, losses, attacks, a browser, injected faults
-tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
+tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro and the form plugins (needs their
+                             # zips); two more sites on the newest PHP
+tests/e2e/run.sh             # requests, losses, attacks, a browser, the keyboard and axe-core without and with the
+                             # plugin, injected faults; PHP must report nothing about the plugin
+tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater, and the refusal
+                             # one patch below each minimum
 tests/e2e/stress.sh          # load: the page with a form, and submissions (needs a load test script, see the file)
 ```
+
+PHPStan checks the code against the CMSs' own code, and a call to a function they have deprecated fails the check
+(`phpstan/phpstan-deprecation-rules`). Signatures written by hand exist only for what is proprietary or commercial:
+YOOtheme Pro and the form plugins (`stubs/`), and for constants that each site sets itself.
+
+- **WordPress:** `php-stubs/wordpress-stubs`, generated from WordPress's code. Its version is the WordPress version.
+- **Joomla:** `composer analyse` first runs `bin/joomla-source.sh`, which downloads the official packages once (refused
+  unless their SHA-256 is the one pinned in the script) and keeps their `libraries/` in `vendor/joomla-cms/`. The Joomla
+  code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one supported
+  (`phpstan.joomla5.neon`), so an API that only one of them has is found.
+- **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and
+  checksum of each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them. That
+  script, the mutation runner and the tests of the update notice are the same files in every Yoolab plugin, generated
+  from one source.
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header
 required and, on WordPress, the `edit_theme_options` capability.

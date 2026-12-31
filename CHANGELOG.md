@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Sites on Joomla 5.4.12 get updates again.** The minimum is now the latest patch of every line that Joomla still
+  maintains: today 5.4.12 on Joomla 5 and 6.2.2 on Joomla 6. WordPress stays at 7.2. Version 0.10.0 asked for Joomla
+  6.2.2 and so left every Joomla 5 site without updates. A site below the minimum of its line keeps the plugin it has
+  and gets no more updates, security fixes included, until it updates Joomla; the installer says which version the site
+  runs and which one it needs.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did,
+  the code now checks what it gets. Nothing changes on your site.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 1700 small faults into the core and
+  the update notice, one at a time, and fails when the tests notice fewer than 78 % of them. Nothing changes on your site.
+- Development: a deprecation or a notice now fails the unit tests on every PHP. The test lab has a Joomla 5.4 site again
+  and two sites on the newest PHP (8.6 for WordPress, 8.5 for Joomla), where PHP must report nothing about the plugin,
+  and its images get their updates like every other dependency. Nothing changes on your site.
+
+### Fixed
+
+- **Keyboard and screen readers: after Send the focus was on nothing.** The Send button is switched off while the form
+  is sent, and a browser then takes the focus off it: who uses the keyboard or a screen reader was at the top of the
+  page again, after an accepted answer as after a refused one in a form with steps. The focus now goes back to the
+  button, or to the first refused field.
+- **Forms with steps, with the keyboard:** Next and Back hide themselves on the last and on the first step, and the
+  focus went with them. Who presses them with the keyboard now continues at the first field of the step; a click or a
+  tap does what it did before. An answer that is refused on an earlier step now puts the focus on the refused field.
+- **Forms with steps: Enter in a field of an earlier step did nothing** when a later step had a required field that was
+  still empty. It moves on to the next step now, as it already did in forms without such a field.
+
 ## [0.10.0] - 2026-12-30
 
 ### Changed
