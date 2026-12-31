@@ -1,7 +1,7 @@
 """Builder-first forms on WordPress, end to end (spec 0.5.0): Gravity Forms, Contact Form 7, WPForms.
 
 Runs on the lab (tests/e2e/lab/setup.sh) with this plugin installed, see run.sh:
-python3 -I tests/e2e/e2e_wp.py
+[E2E_SITE=wordpress-php86] python3 -I tests/e2e/e2e_wp.py
 It leaves its forms and pages in the lab (titles start with "E2E"). The test add-on event-probe/ is
 installed for the run and removed at the end.
 """
@@ -19,8 +19,9 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLI = ['docker', 'exec', '-i', 'bfforms-lab-wp-cli-1', 'wp', '--user=admin']
-WEB = 'bfforms-lab-wordpress-1'
+SITE = os.environ.get('E2E_SITE', 'wordpress')  # the lab names its containers after the site
+CLI = ['docker', 'exec', '-i', f'bfforms-lab-wp-cli{SITE.removeprefix("wordpress")}-1', 'wp', '--user=admin']
+WEB = f'bfforms-lab-{SITE}-1'
 failed = 0
 
 

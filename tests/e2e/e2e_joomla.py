@@ -1,7 +1,7 @@
 """Builder-first forms on Joomla, end to end over HTTP (spec 0.5.0, J0).
 
 Runs on the lab (tests/e2e/lab/setup.sh) with this plugin installed, see run.sh:
-python3 -I tests/e2e/e2e_joomla.py
+[E2E_SITE=joomla54|joomla-php85] python3 -I tests/e2e/e2e_joomla.py
 It leaves its forms and modules in the lab (titles start with "E2E"). The test add-on event-probe/ is
 installed for the run and removed at the end.
 """
@@ -19,7 +19,9 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = 'http://127.0.0.1:8821'
+SITE = os.environ.get('E2E_SITE', 'joomla')
+PORT, DATABASE = {'joomla': (8821, 'joomla6'), 'joomla54': (8822, 'joomla54'), 'joomla-php85': (8824, 'joomla85')}[SITE]
+ROOT = f'http://127.0.0.1:{PORT}'
 ADMIN = ROOT + '/administrator/index.php'
 SCREEN = ADMIN + '?option=com_ajax&plugin=bfforms&group=system&format=html'
 # Throwaway credentials of the local stack.
@@ -35,7 +37,7 @@ def check(name, ok, detail=''):
 
 
 def db(sql):
-    cmd = ['docker', 'exec', '-i', 'bfforms-lab-db-1', 'mariadb', '-uroot', '-plab-local', '-N', '--raw', 'joomla6']
+    cmd = ['docker', 'exec', '-i', 'bfforms-lab-db-1', 'mariadb', '-uroot', '-plab-local', '-N', '--raw', DATABASE]
     return subprocess.run(cmd, input=sql, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -57,7 +59,7 @@ class Client:
         return r.status, r.geturl(), r.read().decode('utf8', 'replace')
 
 
-WEB = 'bfforms-lab-joomla-1'
+WEB = f'bfforms-lab-{SITE}-1'
 # Next to the plugin's own modules, so YOOtheme loads it without a second Joomla plugin.
 PROBE = '/var/www/html/plugins/system/bfforms/modules/event-probe'
 LOG = PROBE + '/events.jsonl'

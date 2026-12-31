@@ -2,15 +2,18 @@
 # The whole suite on the lab's sites, from freshly built zips: requests (forms of every plugin, add-on events),
 # what a visitor could lose, what an attacker would send, a real browser, then the plugin's own faults.
 # What needs no browser runs in Chrome's run only: page.e2e.js is all Firefox and WebKit add.
+# PHP must report nothing about the plugin meanwhile; on the two sites with the newest PHP that includes deprecations
+# and notices.
 #
-# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|all]   (all: at the same time)
+# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [all|"<site> <site>..."]   (several sites: at the same time)
+#   Sites: wordpress joomla joomla54 wordpress-php86 joomla-php85 (all: these five)
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
 # VERSION=0.8.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla"
+[[ "$sites" != all ]] || sites="wordpress joomla joomla54 wordpress-php86 joomla-php85"
 version="${VERSION:-0.0.0-dev}"
 browser="${BROWSER:-chrome}"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
@@ -34,7 +37,7 @@ trap cleanup EXIT
 
 script() { # <file> [args]: one of the Python suites; prints its failures only
     local out ok
-    if out="$(python3 -I "$here/$1" "${@:2}" 2>&1)"; then ok=1; else ok=0 failed=1; fi
+    if out="$(E2E_SITE="$site" python3 -I "$here/$1" "${@:2}" 2>&1)"; then ok=1; else ok=0 failed=1; fi
     grep -vE '^(ok|PASS) ' <<<"$out" | grep -E 'FAIL|Error|Traceback' || true
     [[ $ok == 1 ]] || tail -5 <<<"$out"
     echo "$1 ${*:2}: $(grep -cE '^(ok|PASS) ' <<<"$out") passed"
@@ -42,18 +45,19 @@ script() { # <file> [args]: one of the Python suites; prints its failures only
 }
 
 (cd "$work" && "$cli" -s="$session" open about:blank >/dev/null)
+runs "$site"
 since="$(log_mark "$site")"
 install_zip "$site" "$root/dist/$slug-$(kind "$site")-$version.zip"
 sleep 3 # OPcache looks at files again every 2 s
 forget "$site"
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     if [[ "$browser" == chrome ]]; then script e2e_wp.py; script losses.py; fi
-    pages="$(pages_of wordpress)"
-    forget wordpress
+    pages="$(pages_of "$site")"
+    forget "$site"
     if [[ "$browser" == chrome ]]; then script e2e_http.py "$(jq -r .bridge <<<"$pages")"; fi
 else
     # Every browser needs the form it leaves on every page; its checks count in Chrome's run.
-    if [[ "$browser" == chrome ]]; then script e2e_joomla.py; else python3 -I "$here/e2e_joomla.py" >/dev/null || true; fi
+    if [[ "$browser" == chrome ]]; then script e2e_joomla.py; else E2E_SITE="$site" python3 -I "$here/e2e_joomla.py" >/dev/null || true; fi
     pages="$(pages_of "$site")"
 fi
 forget "$site"
@@ -77,9 +81,10 @@ if [[ "$browser" == chrome ]]; then
     "$here/language.sh" "$site" || failed=1
     script abuse.py "$site"
 fi
-logged="$(log_since "$site" "$since")"
-errors="$(grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' <<<"$logged" | grep -i bfforms || true)"
-check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]
+silent "$site" "in the suites" "$since"
+# A "failed" event is the plugin's own word for a fault it caught: none is expected before the fault test.
+errors="$(log_since "$site" "$since" | grep '"event":"failed"' | grep -i bfforms || true)"
+check "$site the plugin caught no fault of its own ${errors:0:600}" [ -z "$errors" ]
 forget "$site"
 if [[ "$browser" == chrome ]]; then "$here/faults.sh" "$site" || failed=1; fi
 finish "$site"

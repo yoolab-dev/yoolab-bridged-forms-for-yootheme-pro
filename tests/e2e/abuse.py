@@ -1,7 +1,7 @@
 """The public endpoints in the hands of a stranger, over HTTP: too many, too large, forged and malformed requests.
 
 Runs on the lab after e2e_wp.py or e2e_joomla.py, which leave a page with a form (see run.sh):
-python3 -I tests/e2e/abuse.py <wordpress|joomla>
+python3 -I tests/e2e/abuse.py <site>   (wordpress, wordpress-php86, joomla, joomla54, joomla-php85)
 It empties the rate-limit counters it fills.
 """
 import concurrent.futures
@@ -17,7 +17,9 @@ import urllib.parse
 import urllib.request
 
 SITE = sys.argv[1]
-PORT, DATABASE = {'wordpress': (8820, 'wordpress'), 'joomla': (8821, 'joomla6')}[SITE]
+PORT, DATABASE = {'wordpress': (8820, 'wordpress'), 'wordpress-php86': (8823, 'wordpress86'),
+                  'joomla': (8821, 'joomla6'), 'joomla54': (8822, 'joomla54'), 'joomla-php85': (8824, 'joomla85')}[SITE]
+WORDPRESS = SITE.startswith('wordpress')
 ROOT = f'http://localhost:{PORT}'
 WEB = f'bfforms-lab-{SITE}-1'
 failed = 0
@@ -36,7 +38,7 @@ def db(sql):
 
 def forget():
     """Empties the rate-limit counters."""
-    if SITE == 'wordpress':
+    if WORDPRESS:
         db("DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'")
     else:
         subprocess.run(['docker', 'exec', WEB, 'sh', '-c', 'rm -rf cache/bfforms_rl administrator/cache/bfforms_rl'], check=True)
@@ -71,7 +73,7 @@ def log(start):
     sys.exit('the log does not show the lines written into it')
 
 
-if SITE == 'wordpress':
+if WORDPRESS:
     PAGE = f"{ROOT}/?page_id=" + db("SELECT MAX(ID) FROM wp_posts WHERE post_title LIKE 'E2E page cf7%' AND post_status = 'publish'")
 else:
     PAGE = ROOT + '/index.php'
