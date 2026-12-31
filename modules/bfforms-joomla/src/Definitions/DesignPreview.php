@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\Definitions;
 
+use Bfforms\Joomla\Db;
 use Bfforms\Value;
 use Bfforms\Builder\DefinitionStore;
 use Bfforms\Guard;
 use Joomla\CMS\Event\Module\AfterCleanModuleListEvent;
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\User\UserFactoryInterface;
-use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use YOOtheme\Config;
 
@@ -52,10 +53,10 @@ final class DesignPreview
         if ($id === 0) {
             return;
         }
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $module = $db->setQuery($db->createQuery()->select('*')->from($db->quoteName('#__modules'))
-            ->where($db->quoteName('id') . ' = :id')->bind(':id', $id, ParameterType::INTEGER))->loadObject();
-        if ($module === null) {
+        $db = Db::get();
+        $module = $db->setQuery(Db::query($db)->select('*')->from(Db::name($db, '#__modules'))
+            ->where(Db::name($db, 'id') . ' = :id')->bind(':id', $id, ParameterType::INTEGER))->loadObject();
+        if (!$module instanceof \stdClass) {
             return;
         }
         // What ModuleHelper adds to the rows it loads.
@@ -73,8 +74,10 @@ final class DesignPreview
     public function component(): void
     {
         Guard::run('preview', function (): void {
-            if ($this->design() !== 0) {
-                Factory::getApplication()->getDocument()->setBuffer(self::sizeWarning($this->bytes()), ['type' => 'component']);
+            $app = Factory::getApplication();
+            // A web request: Factory promises less, any application.
+            if ($app instanceof CMSApplication && $this->design() !== 0) {
+                $app->getDocument()?->setBuffer(self::sizeWarning($this->bytes()), ['type' => 'component']);
             }
         });
     }
@@ -123,7 +126,12 @@ final class DesignPreview
         if ($userId <= 0 || $this->store->layout((string) $id) === null) {
             return 0;
         }
-        $user = Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById($userId);
+        // Joomla's container promises nothing about what it returns: without its user factory nobody previews.
+        $users = Factory::getContainer()->get(UserFactoryInterface::class);
+        if (!$users instanceof UserFactoryInterface) {
+            return 0;
+        }
+        $user = $users->loadUserById($userId);
 
         return !$user->block && $user->authorise('core.edit', "com_modules.module.{$id}") ? $id : 0;
     }

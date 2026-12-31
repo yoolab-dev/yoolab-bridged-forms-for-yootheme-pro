@@ -16,7 +16,7 @@ class GFAPI
     public static function update_form(array $form, ?int $form_id = null): true|WP_Error {}
 
     /**
-     * @param array<string, mixed> $input_values
+     * @param array<mixed> $input_values what wp_slash() returns: WordPress declares no more than "array"
      * @param array<string, mixed> $field_values
      * @return array<string, mixed>|WP_Error
      */

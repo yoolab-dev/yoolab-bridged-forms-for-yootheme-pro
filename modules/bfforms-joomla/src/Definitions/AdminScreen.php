@@ -35,11 +35,12 @@ final class AdminScreen
     public function handle(): string
     {
         $app = Factory::getApplication();
-        if (!$app->isClient('administrator') || !self::allowed($app)) {
+        // A web request: Factory promises less, any application.
+        if (!$app instanceof CMSApplication || !$app->isClient('administrator') || !self::allowed($app)) {
             throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
         // Language files ship in the plugin's own folder; a site override still wins.
-        $app->getLanguage()->load('plg_system_bfforms', dirname(__DIR__, 4));
+        $app->getLanguage()?->load('plg_system_bfforms', dirname(__DIR__, 4));
         if (strtoupper($app->getInput()->getMethod()) === 'POST') {
             if (!Session::checkToken()) {
                 throw new \RuntimeException(Text::_('JINVALID_TOKEN'), 403);
@@ -65,7 +66,7 @@ final class AdminScreen
     public static function menu(PreprocessMenuItemsEvent $event): void
     {
         $app = Factory::getApplication();
-        if ($event->getContext() !== 'com_menus.administrator.module' || !$app->isClient('administrator') || !self::allowed($app)) {
+        if ($event->getContext() !== 'com_menus.administrator.module' || !$app instanceof CMSApplication || !$app->isClient('administrator') || !self::allowed($app)) {
             return;
         }
         foreach ($event->getItems() as $item) {

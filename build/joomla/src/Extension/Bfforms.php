@@ -19,6 +19,7 @@ use YOOtheme\Application;
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 final class Bfforms extends CMSPlugin implements SubscriberInterface
 {
+    /** @return array<string, string|array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         return [

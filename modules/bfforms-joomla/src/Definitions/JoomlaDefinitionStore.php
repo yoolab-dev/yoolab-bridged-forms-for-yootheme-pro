@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bfforms\Joomla\Definitions;
 
+use Bfforms\Joomla\Db;
 use Bfforms\Value;
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\DefinitionStore;
 use Bfforms\Builder\FormWriters;
-use Joomla\CMS\Factory;
 use Joomla\CMS\Table\Module;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
@@ -97,12 +97,12 @@ final class JoomlaDefinitionStore implements DefinitionStore
         $admin = Uri::root(true) . '/administrator/index.php?option=';
         $out = [];
         foreach ([
-            ['#__content', $db->quoteName('fulltext'), 'state', $admin . 'com_content&task=article.edit&id='],
-            ['#__modules', $db->quoteName('content'), 'published', $admin . 'com_modules&task=module.edit&id='],
+            ['#__content', Db::name($db, 'fulltext'), 'state', $admin . 'com_content&task=article.edit&id='],
+            ['#__modules', Db::name($db, 'content'), 'published', $admin . 'com_modules&task=module.edit&id='],
         ] as [$table, $column, $state, $url]) {
-            $query = $db->createQuery()->select([$db->quoteName('id'), $db->quoteName('title'), $column . ' AS ' . $db->quoteName('layout')])
-                ->from($db->quoteName($table))->where($column . $like)->where($db->quoteName($state) . ' <> -2');
-            foreach ((array) $db->setQuery($query)->loadAssocList() as $row) {
+            $query = Db::query($db)->select([Db::name($db, 'id'), Db::name($db, 'title'), $column . ' AS ' . Db::name($db, 'layout')])
+                ->from(Db::name($db, $table))->where($column . $like)->where(Db::name($db, $state) . ' <> -2');
+            foreach (Value::maps($db->setQuery($query)->loadAssocList()) as $row) {
                 // An article keeps its layout in a comment, a module stores it as it is.
                 $layout = preg_match('/\{.*\}/s', Value::text($row['layout']), $m) ? json_decode($m[0]) : null;
                 foreach (is_object($layout) ? array_unique(Canvas::references($layout)) : [] as $definition) {
@@ -136,8 +136,8 @@ final class JoomlaDefinitionStore implements DefinitionStore
         $db = self::db();
         $key = (int) $id;
         (new Module($db))->delete($key);
-        $db->setQuery($db->createQuery()->delete($db->quoteName('#__bfforms_definitions'))
-            ->where($db->quoteName('id') . ' = :id')->bind(':id', $key, ParameterType::INTEGER))->execute();
+        $db->setQuery(Db::query($db)->delete(Db::name($db, '#__bfforms_definitions'))
+            ->where(Db::name($db, 'id') . ' = :id')->bind(':id', $key, ParameterType::INTEGER))->execute();
         $this->rows = null;
     }
 
@@ -193,7 +193,7 @@ final class JoomlaDefinitionStore implements DefinitionStore
         $db->insertObject('#__bfforms_definitions', $row);
         $this->rows = null;
 
-        return (string) $module->id;
+        return Value::text($module->id);
     }
 
     /** @return array<string, array{id: string, title: string, content: string}> */
@@ -201,15 +201,15 @@ final class JoomlaDefinitionStore implements DefinitionStore
     {
         if ($this->rows === null) {
             $db = self::db();
-            $query = $db->createQuery()
-                ->select([$db->quoteName('m.id'), $db->quoteName('m.title'), $db->quoteName('m.content')])
-                ->from($db->quoteName('#__bfforms_definitions', 'd'))
-                ->join('INNER', $db->quoteName('#__modules', 'm'), $db->quoteName('m.id') . ' = ' . $db->quoteName('d.id'))
-                ->where($db->quoteName('m.module') . ' = ' . $db->quote(self::MODULE))
-                ->where($db->quoteName('m.published') . ' <> -2')
-                ->order($db->quoteName('m.id') . ' DESC');
+            $query = Db::query($db)
+                ->select([Db::name($db, 'm.id'), Db::name($db, 'm.title'), Db::name($db, 'm.content')])
+                ->from(Db::name($db, '#__bfforms_definitions', 'd'))
+                ->join('INNER', Db::name($db, '#__modules', 'm'), Db::name($db, 'm.id') . ' = ' . Db::name($db, 'd.id'))
+                ->where(Db::name($db, 'm.module') . ' = ' . $db->quote(self::MODULE))
+                ->where(Db::name($db, 'm.published') . ' <> -2')
+                ->order(Db::name($db, 'm.id') . ' DESC');
             $this->rows = [];
-            foreach ((array) $db->setQuery($query)->loadAssocList() as $r) {
+            foreach (Value::maps($db->setQuery($query)->loadAssocList()) as $r) {
                 $this->rows[Value::text($r['id'])] = ['id' => Value::text($r['id']), 'title' => Value::text($r['title']), 'content' => Value::text($r['content'])];
             }
         }
@@ -221,10 +221,10 @@ final class JoomlaDefinitionStore implements DefinitionStore
     private static function style(): ?int
     {
         $db = self::db();
-        $id = $db->setQuery($db->createQuery()->select($db->quoteName('id'))->from($db->quoteName('#__template_styles'))
-            ->where($db->quoteName('client_id') . ' = 0')
-            ->where($db->quoteName('params') . ' LIKE ' . $db->quote('%yootheme%'))
-            ->order($db->quoteName('home') . ' DESC, ' . $db->quoteName('id')))->loadResult();
+        $id = $db->setQuery(Db::query($db)->select(Db::name($db, 'id'))->from(Db::name($db, '#__template_styles'))
+            ->where(Db::name($db, 'client_id') . ' = 0')
+            ->where(Db::name($db, 'params') . ' LIKE ' . $db->quote('%yootheme%'))
+            ->order(Db::name($db, 'home') . ' DESC, ' . Db::name($db, 'id')))->loadResult();
 
         return $id !== null ? Value::int($id) : null;
     }
@@ -239,6 +239,6 @@ final class JoomlaDefinitionStore implements DefinitionStore
 
     private static function db(): DatabaseInterface
     {
-        return Factory::getContainer()->get(DatabaseInterface::class);
+        return Db::get();
     }
 }

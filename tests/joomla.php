@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** The Joomla types the installer script (build/joomla/script.php) names, and the constants it reads. */
+/** The Joomla types the installer script (build/joomla/script.php) and the database helper (Db) name, and the constants. */
 
 namespace Joomla\CMS\Installer {
     defined('_JEXEC') || define('_JEXEC', 1);
@@ -42,6 +42,30 @@ namespace Joomla\DI {
 
             return $this;
         }
+
+        public function get(string $key): mixed
+        {
+            return $this->services[$key] ?? null;
+        }
+    }
+}
+
+namespace Joomla\Database {
+    interface QueryInterface {}
+
+    /** What Joomla 5.4 declares: no createQuery(). */
+    interface DatabaseInterface
+    {
+        public function getQuery(bool $new = false): QueryInterface;
+
+        /** @return array<mixed>|string */
+        public function quoteName(mixed $name, mixed $as = null): array|string;
+    }
+
+    /** What every site has: a driver, which has createQuery() on both lines. */
+    abstract class DatabaseDriver implements DatabaseInterface
+    {
+        abstract public function createQuery(): QueryInterface;
     }
 }
 
@@ -51,6 +75,13 @@ namespace Joomla\CMS {
     {
         /** @var list<array{string, string}> */
         public static array $messages = [];
+
+        public static ?\Joomla\DI\Container $container = null;
+
+        public static function getContainer(): \Joomla\DI\Container
+        {
+            return self::$container ??= new \Joomla\DI\Container();
+        }
 
         public static function getApplication(): object
         {

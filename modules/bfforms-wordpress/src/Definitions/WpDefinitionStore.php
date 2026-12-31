@@ -75,7 +75,7 @@ final class WpDefinitionStore implements DefinitionStore
         $ref = self::refOf($post->post_content);
         if ($ref !== '') {
             update_post_meta($postId, self::FORM_META, $ref);
-        } else {
+        } elseif ($postId > 0) {
             delete_post_meta($postId, self::FORM_META);
         }
     }
@@ -104,7 +104,8 @@ final class WpDefinitionStore implements DefinitionStore
             $wpdb = Database::get();
             // Ids and titles only: no post content, meta or term caches.
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('private', 'publish', 'draft') ORDER BY post_date DESC, ID DESC",
+                "SELECT ID, post_title FROM %i WHERE post_type = %s AND post_status IN ('private', 'publish', 'draft') ORDER BY post_date DESC, ID DESC",
+                $wpdb->posts,
                 self::TYPE,
             ));
             $this->all = [];
@@ -247,8 +248,10 @@ final class WpDefinitionStore implements DefinitionStore
         }
         $wpdb = Database::get();
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT m.post_id, m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
+            "SELECT m.post_id, m.meta_value FROM %i m JOIN %i p ON p.ID = m.post_id
              WHERE m.meta_key = %s AND p.post_type = %s AND p.post_status IN ('private', 'publish', 'draft') ORDER BY p.post_date ASC, p.ID ASC",
+            $wpdb->postmeta,
+            $wpdb->posts,
             self::FORM_META,
             self::TYPE,
         ));
@@ -271,7 +274,8 @@ final class WpDefinitionStore implements DefinitionStore
         $wpdb = Database::get();
         $like = '%' . $wpdb->esc_like('"type":"' . Canvas::REF . '"') . '%';
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', %s) AND post_status <> 'trash' AND post_content LIKE %s",
+            "SELECT ID FROM %i WHERE post_type NOT IN ('revision', %s) AND post_status <> 'trash' AND post_content LIKE %s",
+            $wpdb->posts,
             self::TYPE,
             $like,
         ));
