@@ -20,7 +20,8 @@
     </testsuites>
     <source>
         <include>
-            <directory>modules</directory>
+            <directory>modules/bfforms/src</directory>
+            <file>modules/bfforms-wordpress/src/Updates.php</file>
         </include>
     </source>
 </phpunit>

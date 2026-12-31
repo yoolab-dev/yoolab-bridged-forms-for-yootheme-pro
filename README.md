@@ -218,6 +218,7 @@ Requires PHP ≥ 8.4, Composer and Node.js.
 ```bash
 composer install && npm ci   # npm: only the type checker, nothing of it is shipped
 composer check               # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+composer mutate              # do the unit tests notice a wrong core? About 45 seconds, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
 tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro and the form plugins (needs their zips)
 tests/e2e/run.sh             # requests, losses, attacks, a browser, injected faults
@@ -227,6 +228,13 @@ tests/e2e/stress.sh          # load: the page with a form, and submissions (need
 
 Builder routes (`bfforms/forms`, `bfforms/schema`) keep YOOtheme's defaults: CSRF header
 required and, on WordPress, the `edit_theme_options` capability.
+
+**Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
+call is removed) and runs the unit tests against each of some 1700 changes. The score is the share the tests noticed: 78 %
+today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
+would notice it going wrong; the run names each change that got through. How to read it, what is left out and which ones
+are known to stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and
+CI runs it in its own job.
 
 YOOtheme Pro is commercial software and is not part of this repository; never commit its files.
 
