@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The whole suite on the lab's sites, from freshly built zips: requests (forms of every plugin, add-on events),
-# what a visitor could lose, what an attacker would send, a real browser, then the plugin's own faults.
-# What needs no browser runs in Chrome's run only: page.e2e.js is all Firefox and WebKit add.
+# what a visitor could lose, what an attacker would send, a real browser (page.e2e.js), the keyboard and axe-core on the
+# pages without and with the plugin (a11y.e2e.js; axe-core comes with `npm ci`), then the plugin's own faults.
+# What needs no browser runs in Chrome's run only: the two browser scripts are all Firefox and WebKit add.
 # PHP must report nothing about the plugin meanwhile; on the two sites with the newest PHP that includes deprecations
 # and notices.
 #
@@ -21,6 +22,8 @@ if [[ "$browser" != chrome && -z "${PLAYWRIGHT_CLI:-}" ]]; then
     echo "run: BROWSER=$browser needs PLAYWRIGHT_CLI, or this would test Chrome again" >&2
     exit 2
 fi
+axe="$root/node_modules/axe-core/axe.min.js"
+[[ -f "$axe" ]] || { echo "run: $axe is missing, run: npm ci" >&2; exit 2; }
 [[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all "$version" >/dev/null
 if [[ "$sites" == *" "* ]]; then
     # shellcheck disable=SC2086 # one word per site
@@ -31,8 +34,14 @@ site="$sites"
 session="bfforms-$$"
 work="$(mktemp -d)"
 mkdir "$work/.playwright" # own playwright-cli workspace: other projects' browsers are not touched
+cp "$axe" "$work/" # the browser reads files under the runner's folder only
+off=0 # 1 while the accessibility run has the plugin switched off
 # shellcheck disable=SC2329 # called by the trap
-cleanup() { (cd "$work" && "$cli" -s="$session" close >/dev/null 2>&1) || true; rm -rf "${work:?}"; }
+cleanup() {
+    [[ $off == 0 ]] || plugin "$site" on || true
+    (cd "$work" && "$cli" -s="$session" close >/dev/null 2>&1) || true
+    rm -rf "${work:?}"
+}
 trap cleanup EXIT
 
 script() { # <file> [args]: one of the Python suites; prints its failures only
@@ -42,6 +51,45 @@ script() { # <file> [args]: one of the Python suites; prints its failures only
     [[ $ok == 1 ]] || tail -5 <<<"$out"
     echo "$1 ${*:2}: $(grep -cE '^(ok|PASS) ' <<<"$out") passed"
     passed=$((passed + $(grep -cE '^(ok|PASS) ' <<<"$out" || true)))
+}
+
+in_browser() { # <script> <pages as JSON> [without|with] [what the first of the two runs saw]: $json is what the script answers
+    local code
+    code="$(cat "$here/$1")"
+    code="${code//SITE/$site}"
+    code="${code//WANTED/$browser}"
+    code="${code//\'MODE\'/\'${3:-}\'}"
+    code="${code/BEFORE_JSON/"${4:-null}"}"
+    code="${code/= PAGES;/= "$2";}"
+    (cd "$work" && "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
+    if ! json="$(grep -m1 -E '^"[[{]' "$work/out.txt" | jq -r fromjson)" || [[ -z "$json" ]]; then
+        echo "FAIL $site: no result from the browser"
+        head -c 1500 "$work/out.txt"
+        failed=1
+        return 1
+    fi
+}
+tell() { # <label> <checks as JSON>: a line for each that failed, a line with the count
+    jq -r '.[] | select(.pass | not) | "FAIL \(.name) \(.detail)"' <<<"$2"
+    echo "$browser $1: $(jq '[.[] | select(.pass)] | length' <<<"$2") of $(jq length <<<"$2")"
+    [[ "$(jq 'all(.pass)' <<<"$2")" == true ]] || failed=1
+    passed=$((passed + $(jq '[.[] | select(.pass)] | length' <<<"$2")))
+}
+accessible() { # <pages as JSON>: a11y.e2e.js on the pages with the plugin off, which is the measure, then with it on
+    local mode saw=null
+    for mode in without with; do
+        if [[ $mode == without ]]; then off=1; plugin "$site" off; else plugin "$site" on; off=0; fi
+        forget "$site"
+        if in_browser a11y.e2e.js "$1" "$mode" "$saw"; then
+            jq -r --arg site "$site" '.notes[] | "note \($site) \(.)"' <<<"$json"
+            tell "$site $mode the plugin" "$(jq .results <<<"$json")"
+            saw="$(jq -c .seen <<<"$json")"
+        elif [[ $mode == without ]]; then
+            break
+        fi
+    done
+    plugin "$site" on
+    off=0
 }
 
 (cd "$work" && "$cli" -s="$session" open about:blank >/dev/null)
@@ -61,21 +109,8 @@ else
     pages="$(pages_of "$site")"
 fi
 forget "$site"
-code="$(cat "$here/page.e2e.js")"
-code="${code//SITE/$site}"
-code="${code//WANTED/$browser}"
-code="${code/= PAGES;/= $pages;}"
-(cd "$work" && "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
-if json="$(grep -m1 -E '^"\[' "$work/out.txt" | jq -r fromjson)" && [[ -n "$json" ]]; then
-    jq -r '.[] | select(.pass | not) | "FAIL \(.name) \(.detail)"' <<<"$json"
-    echo "$browser $site: $(jq '[.[] | select(.pass)] | length' <<<"$json") of $(jq length <<<"$json")"
-    [[ "$(jq 'all(.pass)' <<<"$json")" == true ]] || failed=1
-    passed=$((passed + $(jq '[.[] | select(.pass)] | length' <<<"$json")))
-else
-    echo "FAIL $site: no result from the browser"
-    head -c 1500 "$work/out.txt"
-    failed=1
-fi
+if in_browser page.e2e.js "$pages"; then tell "$site" "$json"; fi
+accessible "$(if [[ "$site" == wordpress* ]]; then jq -c '{bridge, gf}' <<<"$pages"; else echo "$pages"; fi)"
 forget "$site"
 if [[ "$browser" == chrome ]]; then
     "$here/language.sh" "$site" || failed=1

@@ -112,6 +112,13 @@ side_by_side() { # <script> <sites...>: one job per site, each with its own cont
     rm -rf "${out:?}"
     return "$status"
 }
+plugin() { # <site> on|off: the plugin active or not; its forms and settings stay
+    if [[ "$1" == wordpress* ]]; then
+        wp_on "$1" plugin "$([[ $2 == on ]] && echo activate || echo deactivate)" "$slug" >/dev/null
+    else
+        sql "$1" "UPDATE jl_extensions SET enabled = $([[ $2 == on ]] && echo 1 || echo 0) WHERE element = 'bfforms' AND folder = 'system'"
+    fi
+}
 forget() { # <site>: empties the rate-limit counters
     if [[ "$1" == wordpress* ]]; then
         sql "$1" "DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'"
