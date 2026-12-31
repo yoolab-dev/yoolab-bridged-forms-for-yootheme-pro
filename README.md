@@ -5,6 +5,8 @@ The builder renders every field with UIkit; each field is bound to a field of a 
 Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
 entries and add-ons stay the plugin's job.
 
+**Website:** [yoolab.dev/plugins/bridged-forms](https://yoolab.dev/plugins/bridged-forms/) · **Guide:** [yoolab.dev/docs/bridged-forms](https://yoolab.dev/docs/bridged-forms/)
+
 - **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2 or newer; Joomla 5.4.12 or newer on Joomla 5 and 6.2.2 or newer on Joomla 6 (the latest patch of each line that Joomla maintains); YOOtheme Pro 5.0 (5.0.60 or newer); PHP 8.4 or newer.
 - **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
