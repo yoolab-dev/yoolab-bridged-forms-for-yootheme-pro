@@ -7,7 +7,7 @@ namespace Bfforms\Embed;
 /**
  * Adds the theme's own UIkit classes to a form plugin's markup, so embed mode looks like the
  * rest of the YOOtheme site without copying any colour or size into our CSS (the compiled
- * theme exposes no CSS variables for them). Only classes are added: no element, attribute or
+ * theme exposes no CSS variables for them). Only classes change: no element, attribute or
  * text is removed, so the plugin's own script keeps working.
  *
  * Any parse problem returns the markup untouched.
@@ -18,8 +18,9 @@ final class EmbedStyler
 
     /**
      * @param array{size?: string, style?: string, button?: string} $options UIkit modifiers from the element
+     * @param array<string, string> $plain EmbedHints::$plain
      */
-    public static function style(string $html, array $options = []): string
+    public static function style(string $html, array $options = [], array $plain = []): string
     {
         if (trim($html) === '' || !class_exists(\DOMDocument::class)) {
             return $html;
@@ -58,7 +59,7 @@ final class EmbedStyler
                 default => '',
             };
             if (trim($classes) !== '') {
-                self::addClasses($el, $classes);
+                self::addClasses($el, $classes, $plain);
             }
         }
 
@@ -83,9 +84,10 @@ final class EmbedStyler
         return false;
     }
 
-    private static function addClasses(\DOMElement $el, string $classes): void
+    /** @param array<string, string> $plain */
+    private static function addClasses(\DOMElement $el, string $classes, array $plain): void
     {
-        $current = preg_split('/\s+/', trim($el->getAttribute('class'))) ?: [];
+        $current = array_map(static fn(string $class): string => $plain[$class] ?? $class, preg_split('/\s+/', trim($el->getAttribute('class'))) ?: []);
         $add = preg_split('/\s+/', trim($classes)) ?: [];
         $el->setAttribute('class', implode(' ', array_values(array_unique(array_filter([...$current, ...$add])))));
     }

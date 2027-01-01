@@ -44,9 +44,12 @@ function bind(root) {
         }
     };
 
-    // Only rebuild the mirror when the message or state actually changed.
+    // Only rebuild the mirror when the message or state actually changed. A new element is a new answer: Fluent Forms
+    // puts one on the page for every submission, with the same words.
     /** @type {string | null} */
     let shown = null;
+    /** @type {Element | null} */
+    let from = null;
     const mirror = () => {
         const source = hints.response && root.querySelector(cls(hints.response));
         if (!source || !status) return;
@@ -60,8 +63,9 @@ function bind(root) {
         const ok = stateless || hints.ok.some(has);
         const fail = !stateless && hints.fail.some(has);
         const next = text && (ok || fail) ? `${ok ? 'ok' : 'fail'}|${text}` : '';
-        if (next === shown) return;
+        if (next === shown && source === from) return;
         shown = next;
+        from = source;
         if (stateless && next) emit('bfforms:sent', {});
         if (!next) {
             status.hidden = true;

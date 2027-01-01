@@ -4,7 +4,7 @@
 // field stays visible and the plugin decides on submit. A hidden field's inputs are disabled, so
 // the browser neither validates nor sends them; the plugin re-checks the same rules on submit.
 
-/** @typedef {{ action: string, match: string, rules: { field: string, op: string, value: string }[] }} Logic */
+/** @typedef {{ action: string, match: string, rules: { field: string, op: string, value: string, exact?: boolean }[] }} Logic */
 
 /** @param {unknown} v */
 const lower = (v) => String(v ?? '').toLowerCase();
@@ -12,15 +12,17 @@ const lower = (v) => String(v ?? '').toLowerCase();
 const number = (v) => (String(v).trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 
 /**
- * One GF operator on one value (GF compares strings case-insensitively, numbers as numbers).
+ * One operator on one value. GF compares strings case-insensitively, numbers as numbers; Fluent Forms tells "Yes" from
+ * "yes" (`exact`).
  *
  * @param {string} op
  * @param {unknown} actual
  * @param {unknown} expected
+ * @param {boolean} [exact]
  */
-export function matches(op, actual, expected) {
-    const a = lower(actual);
-    const e = lower(expected);
+export function matches(op, actual, expected, exact = false) {
+    const a = exact ? String(actual ?? '') : lower(actual);
+    const e = exact ? String(expected ?? '') : lower(expected);
     switch (op) {
         case 'is': return a === e;
         case 'isnot': return a !== e;
@@ -54,8 +56,8 @@ export function evaluate(logic, valuesOf) {
         const list = values.length ? values : [''];
         // "is not" holds when no value equals it (a checkbox with that choice unticked).
         results.push(rule.op === 'isnot'
-            ? list.every((v) => matches('isnot', v, rule.value))
-            : list.some((v) => matches(rule.op, v, rule.value)));
+            ? list.every((v) => matches('isnot', v, rule.value, rule.exact))
+            : list.some((v) => matches(rule.op, v, rule.value, rule.exact)));
     }
     const met = logic.match === 'any' ? results.some(Boolean) : results.every(Boolean);
     return logic.action === 'hide' ? !met : met;

@@ -109,7 +109,7 @@ final class SubmitHandler
                 array_intersect_key($input->post, array_flip($adapter->tokenFields())),
                 static fn($v): bool => is_string($v),
             );
-            $result = $adapter->submit($binding->formId, $values, $tokens, self::files($schema->fields, $input->files));
+            $result = $adapter->submit($binding->formId, $values, $tokens, self::files($schema->fields, $input->files), $input->clientIp);
         } catch (UnknownProvider|FormNotFound $e) {
             ($this->log)('warning', $context + ['event' => 'bfforms.submit.form_missing']);
 

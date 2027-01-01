@@ -63,7 +63,7 @@ interface FormWriter
      * Show/hide rule of one field, for the browser (spec §7.5), or null when it has none or uses
      * something the browser cannot evaluate (the field then stays visible; the plugin decides).
      *
-     * @return array{action: 'show'|'hide', match: 'all'|'any', rules: list<array{field: string, op: string, value: string}>}|null
+     * @return array{action: 'show'|'hide', match: 'all'|'any', rules: list<array{field: string, op: string, value: string, exact?: bool}>}|null (exact: capital letters count)
      */
     public function logic(string $formId, string $fieldId): ?array;
 

@@ -147,7 +147,7 @@ final class GfAdapter implements AdapterInterface
         return new FormSchema($this->id(), $formId, $form['title'], array_values($fields));
     }
 
-    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
+    public function submit(string $formId, array $values, array $tokens, array $files = [], string $clientIp = ''): SubmitResult
     {
         $form = $this->form($formId);
         if (!$this->source->verifyToken($formId, (string) ($tokens[self::NONCE_FIELD] ?? ''))) {

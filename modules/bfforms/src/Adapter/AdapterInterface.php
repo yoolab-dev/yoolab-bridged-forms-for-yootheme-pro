@@ -68,8 +68,10 @@ interface AdapterInterface
      * @param array<string, string|list<string>> $values field id => value, schema fields only
      * @param array<string, string> $tokens subset of tokenFields() present in the request
      * @param array<string, list<UploadedFile>> $files files for the schema's file fields, by id
+     * @param string $clientIp the visitor's address, where a trusted proxy or the static exporter names one; for a
+     *                         plugin that limits submissions per address
      *
      * @throws FormNotFound when the plugin has no such form
      */
-    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult;
+    public function submit(string $formId, array $values, array $tokens, array $files = [], string $clientIp = ''): SubmitResult;
 }

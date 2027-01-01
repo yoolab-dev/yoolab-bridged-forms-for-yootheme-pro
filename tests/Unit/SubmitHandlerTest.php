@@ -9,8 +9,10 @@ use Bfforms\Submit\Signer;
 use Bfforms\Submit\SubmitHandler;
 use Bfforms\Submit\SubmitInput;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
+use Bfforms\WordPress\Fluent\FluentAdapter;
 
 require_once __DIR__ . '/../Support/Cf7Fakes.php';
+require_once __DIR__ . '/../Support/FluentFakes.php';
 
 const NOW = 1_800_000_000;
 
@@ -87,6 +89,25 @@ it('passes only the plugin token fields through, untouched', function () {
     expect($source->submitted['_wpcf7_turnstile_response'])->toBe('tok-123')
         ->and($source->submitted['_wpnonce'])->toBe('n0nce')
         ->and($source->submitted)->not->toHaveKeys(['_wpcf7_skip', 'skip_mail']);
+});
+
+it('tells the plugin the visitor\'s address, where a trusted proxy hides it', function () {
+    $source = ffsource(['556' => ffForm()]);
+    $signer = new Signer('test-secret-0123456789abcdef');
+    $allow = new class implements RateLimiter {
+        public function hit(string $bucket): bool
+        {
+            return true;
+        }
+    };
+    $binding = new Binding('fluentform', '556', 'key1');
+    $handler = new SubmitHandler((new AdapterRegistry())->add(new FluentAdapter($source)), $signer, $allow);
+    $handler->handle(SubmitInput::fromPost(['_bf_form' => $signer->signBinding($binding), '_bf_t' => $signer->signTime(NOW - 10, $binding), 'f' => ['heard' => 'x', 'email' => 'a@b.dev']], '203.0.113.9', NOW));
+
+    expect($source->submittedIp)->toBe('203.0.113.9')
+        ->and($source->submitted['email'])->toBe('a@b.dev')
+        // No field of the bridge's form: what comes under its name is dropped.
+        ->and($source->submitted['heard'])->toBe('');
 });
 
 it('maps plugin validation errors onto field ids', function () {
