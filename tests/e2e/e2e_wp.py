@@ -1,4 +1,4 @@
-"""Builder-first forms on WordPress, end to end (spec 0.5.0): Gravity Forms, Contact Form 7, WPForms.
+"""Builder-first forms on WordPress, end to end (spec 0.5.0): Gravity Forms, Contact Form 7, WPForms, Fluent Forms.
 
 Runs on the lab (tests/e2e/lab/setup.sh) with this plugin installed, see run.sh:
 [E2E_SITE=wordpress-php86] python3 -I tests/e2e/e2e_wp.py
@@ -56,6 +56,12 @@ echo json_encode(['entries' => GFAPI::count_entries($id), 'drafts' => (int) $wpd
     'last' => (object) array_filter($last, 'is_numeric', ARRAY_FILTER_USE_KEY)]);""")
 
 
+def ff_stored(form):
+    """How many entries a Fluent Forms form has, and the newest one."""
+    return wp(f"""<?php global $wpdb; $rows = $wpdb->get_results("SELECT status, response, source_url, ip FROM {{$wpdb->prefix}}fluentform_submissions WHERE form_id = {int(form)} ORDER BY id DESC");
+echo json_encode(['entries' => count($rows), 'status' => $rows[0]->status ?? '', 'last' => (object) json_decode($rows[0]->response ?? '', true), 'from' => $rows[0]->source_url ?? '', 'ip' => $rows[0]->ip ?? '']);""")
+
+
 MU = '/var/www/html/wp-content/mu-plugins/'
 PROBE = [MU + 'event-probe', MU + 'event-probe.mu-plugin.php']
 # In the shared volume: WP-CLI runs in another container.
@@ -88,6 +94,8 @@ for f in data['forms']:
     check(f'{p}: a save creates the form and a second save changes nothing', f['form'] and f['stable'] and not f['error'], f)
     synced = [e for e in events('synced') if (e['provider'], e['formId'], e['formKey']) == (p, str(f['form']), f['key'])]
     check(f'{p}: an add-on gets the settings of the form on every save, the first included', [e['props'].get('probe_list') for e in synced] == ['news', 'news'], synced)
+    if p == 'fluentform':
+        check('fluentform: the builder says that nobody gets a mail, until its notification is on', len(f['advice'][0]) == 1 and 'Nobody gets an email' in f['advice'][0][0] and f['advice'][1] == [], f['advice'])
     if p == 'cf7':
         mail, own = f['mail'], f['default_mail']
         check('cf7: the mail has the fields of the form, above its own footer', mail['body'].startswith('Name: [your-name]\nYour email: [your-email]\nPlan: [plan]\n\n-- \n')
@@ -179,6 +187,17 @@ for f, client, action, form in visits:
         check('gf: a complete form is an entry, never a draft', status == 200 and now['drafts'] == had['drafts'] and 'Complete' in now['last'].values(), (status, body, now))
         status, where = send(renamed('No script'), script=False)
         check('gf: a complete form is sent without JavaScript', 'bf_status=sent' in where and 'No script' in gf_stored(f['form'])['last'].values(), (status, where))
+    if p == 'fluentform':
+        # Names its own form uses for a field, for a conversational form and for its token are no input of ours.
+        told, had = len(events('submitted')), ff_stored(f['form'])
+        check('fluentform: an entry has the page it came from', had['from'].rstrip('/') == f['page'].rstrip('/'), had)
+        forged = [(i, 'forged') for i in ids] + [('isFFConversational', 'true'), ('__ff_other_input__plan', 'forged'), (f"__fluent_protection_token_{f['form']}", 'forged')]
+        status, body = send(values + forged)
+        check('fluentform: forged inputs do not skip the checks', status == 422 and ff_stored(f['form'])['entries'] == had['entries'] and len(events('submitted')) == told, (status, body))
+        typed = 'C:\\new "x" \'y\''
+        status, body = send(renamed(typed) + forged)
+        now = ff_stored(f['form'])
+        check('fluentform: backslashes and quotes are kept, forged inputs ignored', status == 200 and now['last'].get(ids[0]) == typed and 'forged' not in json.dumps(now['last']), (status, body, now))
     if p != 'cf7':
         # Filed as spam by the plugin, which still confirms it to the visitor.
         before = len(events('submitted'))
@@ -187,6 +206,9 @@ for f, client, action, form in visits:
         if p == 'wpforms' and not PRO:
             check('wpforms: Lite has no keyword filter, so the message is an ordinary one', status == 200 and told == 1, (status, body, told))
         else:
+            if p == 'fluentform':
+                now = ff_stored(f['form'])
+                check('Fluent Forms did store it as spam', now['status'] == 'spam' and 'earn extra cash' in now['last'].values(), now)
             check(f'{p}: stored spam looks sent and stays silent', status == 200 and told == 0, (status, body, told))
 
 spam = wp("""<?php global $wpdb; $w = $wpdb->get_row("SELECT status, fields FROM {$wpdb->prefix}wpforms_entries ORDER BY entry_id DESC LIMIT 1");

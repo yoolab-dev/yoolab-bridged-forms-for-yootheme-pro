@@ -19,3 +19,5 @@ add_filter('wpforms_process_before_form_data', static function ($data) {
     return $data;
 });
 add_filter('gform_entry_is_spam', static fn($spam, $form, $entry) => $spam || str_contains((string) json_encode($entry), 'earn extra cash'), 10, 3);
+// What Fluent Forms writes when Akismet or CleanTalk calls an entry spam and the site keeps such entries.
+add_filter('fluentform/filter_insert_data', static fn(array $entry): array => str_contains((string) $entry['response'], 'earn extra cash') ? ['status' => 'spam'] + $entry : $entry);

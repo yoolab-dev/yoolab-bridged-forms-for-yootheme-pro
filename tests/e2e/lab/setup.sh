@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the e2e lab and installs YOOtheme Pro and the form plugins on its five sites. Safe to run again.
 # Needs yootheme_{wp,j}_<version>.zip, gravityforms.zip, wpforms.zip and convert_forms_*.zip, see compose.sh.
-# Contact Form 7 comes from WordPress.org, newest version.
+# Contact Form 7 and Fluent Forms come from WordPress.org, newest versions.
 #
 # Usage: [YOOTHEME_VERSION=5.0.60] tests/e2e/lab/setup.sh
 set -euo pipefail
@@ -31,7 +31,7 @@ wordpress() { # <service> <port> <its wp-cli>
     wp core is-installed || wp core install --url="http://localhost:$2" --title="Bridged Forms Lab" \
         --admin_user=admin --admin_password=yootheme-local-123 --admin_email=admin@example.test --skip-email
     wp theme install /pkg/yootheme_wp.zip --force --activate >/dev/null
-    wp plugin install contact-form-7 /pkg/gravityforms.zip /pkg/wpforms.zip --force --activate >/dev/null
+    wp plugin install contact-form-7 fluentform /pkg/gravityforms.zip /pkg/wpforms.zip --force --activate >/dev/null
     ./compose.sh exec -T -u www-data "$1" mkdir -p wp-content/mu-plugins
     ./compose.sh cp ../mail-sink.mu-plugin.php "$1:/var/www/html/wp-content/mu-plugins/" 2>/dev/null
     echo "lab: $1 WordPress $(wp core version), YOOtheme $(wp theme get yootheme --field=version), PHP $(./compose.sh exec -T "$1" php -r 'echo PHP_VERSION;'), $(wp plugin list --status=active --fields=name,version --format=csv | tail -n +2 | tr '\n' ' ')"

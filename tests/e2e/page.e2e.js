@@ -43,23 +43,29 @@ async main => {
   };
 
   // At the same time: each form has its own page and its own visitors, and each of them waits as long as a person needs.
-  await Promise.all(Object.keys(pages).filter(n => !['bridge', 'embed'].includes(n)).map(async name => {
+  await Promise.all(Object.keys(pages).filter(n => !['bridge', 'embed', 'ffembed'].includes(n)).map(async name => {
     await visit(name, { viewport: { width: 1280, height: 800 } }, async page => {
       await page.evaluate(() => {
         window.seen = [];
         for (const type of ['bfforms:sent', 'bfforms:failed']) document.addEventListener(type, e => window.seen.push([type, e.detail.status ?? '', typeof e.detail.key]));
       });
       const next = page.locator('[data-bfforms-next]'), send = page.locator('[data-bfforms-submit]'), email = page.locator(`${FORM} input[type=email]`), text = page.locator(`${FORM} textarea`);
-      check(`${name}: starts on the first step`, await email.isVisible() && !await text.isVisible() && await next.isVisible() && !await send.isVisible());
+      const steps = name !== 'fluentform', ruled = ['gf', 'fluentform'].includes(name); // the free Fluent Forms has no steps
+      if (steps) check(`${name}: starts on the first step`, await email.isVisible() && !await text.isVisible() && await next.isVisible() && !await send.isVisible());
+      else check(`${name}: shows the whole form`, await email.isVisible() && await text.isVisible() && !await next.isVisible() && await send.isVisible());
       const rule = page.locator('[data-bfforms-logic]');
-      if (name === 'gf') check(`${name}: a field with an unmet rule is hidden`, await rule.count() === 1 && !await rule.isVisible());
-      await next.click();
-      check(`${name}: an empty required field keeps the step`, await email.isVisible() && !await text.isVisible());
+      if (ruled) check(`${name}: a field with an unmet rule is hidden`, await rule.count() === 1 && !await rule.isVisible());
+      if (steps) {
+        await next.click();
+        check(`${name}: an empty required field keeps the step`, await email.isVisible() && !await text.isVisible());
+      }
       await fill(page, 'a@b'); // fine for the browser, refused by every form plugin
-      if (name === 'gf') check(`${name}: the rule shows it`, await rule.isVisible());
-      await next.click();
-      check(`${name}: goes on to the next step`, await text.isVisible() && !await email.isVisible() && await send.isVisible());
-      await fill(page, '');
+      if (ruled) check(`${name}: the rule shows it`, await rule.isVisible());
+      if (steps) {
+        await next.click();
+        check(`${name}: goes on to the next step`, await text.isVisible() && !await email.isVisible() && await send.isVisible());
+        await fill(page, '');
+      }
       await page.waitForTimeout(3500); // faster than a person is refused
       await send.click();
       const alert = page.locator('.el-status .uk-alert');
@@ -68,7 +74,7 @@ async main => {
       check(`${name}: a refused answer goes back to its field and says why`, await email.isVisible() && (await message.textContent()).trim() !== '' && await email.getAttribute('aria-invalid') === 'true', await page.locator('.el-status').innerHTML());
       check(`${name}: what was typed is still there`, await text.inputValue() === 'Hello from a browser');
       await email.fill('visitor@bf-e2e.test');
-      await next.click();
+      if (steps) await next.click();
       await send.click();
       await page.locator('.el-status .uk-alert-success').waitFor({ state: 'visible' });
       check(`${name}: accepted, and the form is empty again`, await text.inputValue() === '' && await page.locator('[aria-invalid]').count() === 0);
@@ -196,6 +202,26 @@ async main => {
       await page.locator('.el-status .uk-alert-success').waitFor({ state: 'visible' }).catch(() => {});
       await page.waitForTimeout(1000);
       check('embed touch: the first tap sends, once', sent === 2 && await page.locator('.el-status .uk-alert-success').isVisible(), [sent, await page.inputValue('[name=your-email]'), await page.locator('.el-status').innerHTML(), await page.locator('.wpcf7-not-valid-tip').allTextContents()]);
+    });
+  }
+
+  // Fluent Forms draws and sends its own form here; only the look and the messages are ours.
+  if (pages.ffembed) {
+    await visit('ffembed', { viewport: { width: 1280, height: 800 } }, async page => {
+      await page.evaluate(() => { window.seen = []; for (const type of ['bfforms:sent', 'bfforms:failed']) document.addEventListener(type, e => window.seen.push(type)); });
+      const form = page.locator('form.frm-fluent-form'), send = form.locator('[type=submit]');
+      await page.waitForFunction(() => document.querySelector('form.frm-fluent-form.ff-form-loaded') && window.fluentFormApp);
+      check('ffembed: the form has the site\'s look, its button the site\'s colour', await send.evaluate(b => { const own = document.body.appendChild(Object.assign(document.createElement('button'), { className: 'uk-button uk-button-primary' })); const same = getComputedStyle(b).backgroundColor === getComputedStyle(own).backgroundColor; own.remove(); return same; }) && await form.locator('input.uk-input').count() > 0 && await form.locator('textarea.uk-textarea').count() === 1 && await send.evaluate(b => b.classList.contains('uk-button')), await form.evaluate(f => f.outerHTML.slice(0, 1500)));
+      await send.click();
+      const tips = form.locator('.error.text-danger');
+      await tips.first().waitFor({ state: 'visible' });
+      check('ffembed: its messages are shown in the site\'s look', await tips.count() === 2 && await form.locator('.error.text-danger.uk-text-danger').count() === 2, await tips.evaluateAll(t => t.map(e => e.outerHTML)));
+      await form.locator('input[type=email]').fill('visitor@bf-e2e.test');
+      await form.locator('textarea').fill('Hello from a browser');
+      await page.waitForTimeout(1600); // its script takes one submission in 1.5 seconds
+      await send.click();
+      await page.locator('.el-status .uk-alert-success').waitFor({ state: 'visible' });
+      check('ffembed: accepted, and other scripts are told', (await page.evaluate(() => window.seen)).at(-1) === 'bfforms:sent', await page.evaluate(() => window.seen));
     });
   }
   return JSON.stringify(results);

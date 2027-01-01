@@ -41,12 +41,23 @@ foreach ($writers->active() as $writer) {
     $second = $save($id, $first);
     $a = Canvas::find($first)->props;
     $b = Canvas::find($second)->props;
+    $advice = [];
+    if ($writer->provider() === 'fluentform') {
+        // Its notification is off in a new form: the builder says so, until somebody switches it on.
+        $advice[] = array_column($writer->advice($b->form_id), 'text');
+        foreach (\FluentForm\App\Models\FormMeta::where('form_id', $b->form_id)->where('meta_key', 'notifications')->get() as $row) {
+            $row->value = wp_json_encode(['enabled' => true] + json_decode($row->value, true));
+            $row->save();
+        }
+        $advice[] = array_column($writer->advice($b->form_id), 'text');
+    }
     $page = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => "E2E page {$writer->provider()} {$run}", 'post_content' => wp_slash('<!-- ' . json_encode(['type' => 'layout', 'children' => [['type' => 'section', 'props' => new stdClass(), 'children' => [['type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [['type' => Canvas::REF, 'props' => ['definition' => (string) $id]]]]]]]]]]) . ' -->')]);
     $out['forms'][] = [
         'provider' => $writer->provider(), 'definition' => $id, 'form' => $b->form_id ?? '', 'key' => $b->form_key ?? '', 'page' => get_permalink($page),
         'error' => $a->sync_error ?? $b->sync_error ?? '', 'notices' => $a->sync_notices ?? [],
         'stable' => ($a->form_id ?? '') === ($b->form_id ?? '-') && empty((array) ($b->sync_overwritten ?? [])),
         'mail' => $writer->provider() === 'cf7' && !empty($b->form_id) ? get_post_meta((int) $b->form_id, '_mail', true) : null,
+        'advice' => $advice,
         'default_mail' => $writer->provider() === 'cf7' ? WPCF7_ContactFormTemplate::get_default('mail') : null,
     ];
 }

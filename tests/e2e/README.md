@@ -24,12 +24,12 @@ Chrome's run covers it.
 
 | Script | Covers |
 |---|---|
-| `e2e_wp.py` | Gravity Forms, Contact Form 7, WPForms: create, save twice, place, submit, the plugin's own mail (Contact Form 7: with every field), add-on events, forged extra fields |
+| `e2e_wp.py` | Gravity Forms, Contact Form 7, WPForms, Fluent Forms: create, save twice, place, submit, the plugin's own mail (Contact Form 7: with every field; Fluent Forms: after its notification is switched on), add-on events, forged extra fields |
 | `e2e_joomla.py` | Convert Forms: create, two-way sync, import, place, submit, refusals, add-on events |
 | `e2e_http.py <page>` | The Bridged Form element with Contact Form 7: messages per field, honeypot, forged binding, mail, no-JS redirect, rate limit |
 | `losses.py` | What a visitor could lose: files that are too large or too many, long texts, the form plugin's Turnstile (Cloudflare's test keys, so it needs the network) |
 | `abuse.py <site>` | What a stranger could send: a burst, huge tokens, forged posts, odd shapes |
-| `page.e2e.js` | A real browser: steps, a rule, refused and accepted answers, no JavaScript, embed mode |
+| `page.e2e.js` | A real browser: steps, a rule, refused and accepted answers, no JavaScript, embed mode (Fluent Forms with its own script too) |
 | `a11y.e2e.js` | The pages with a form, at desktop and phone width, first with the plugin off (the page then has no form: the measure), then with it on: axe-core finds nothing in the form and nothing more around it, every control has a name, Tab reaches each in its order and the focus shows, the page around the form is as before. Then the keyboard alone: steps, a refused answer, an accepted one; the focus stays on something of the form that shows, the answer is in a live region |
 | `language.sh <site>` | A German site: the page, refused submissions, no JavaScript, a text of the site's own, the stylesheet of embed mode |
 | `faults.sh <site>` | The plugin broken on purpose: missing files, a broken form plugin, a missing table |
@@ -42,4 +42,4 @@ add-on that listens to the plugin's events, and remove it at the end. WordPress'
 the container (`mail-sink.mu-plugin.php`).
 
 Not covered: HTTPS, a proxy in front of the site, a real Turnstile key, the Turnstile widget with the keyboard and
-axe-core, a screen reader itself, WPForms Lite, Convert Forms Pro.
+axe-core, a screen reader itself, WPForms Lite, Convert Forms Pro, Fluent Forms Pro, Fluent Forms on a static copy.

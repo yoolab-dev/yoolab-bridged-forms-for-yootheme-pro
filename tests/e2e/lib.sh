@@ -42,7 +42,7 @@ install_zip() { # <site> <zip on this machine>, through the CMS's own installer;
 }
 runs() { # <site>: the versions under test, for the record of a run
     if [[ "$1" == wordpress* ]]; then
-        echo "$1: WordPress $(wp_on "$1" core version), YOOtheme Pro $(wp_on "$1" theme get yootheme --field=version), PHP $(compose exec -T "$1" php -r 'echo PHP_VERSION;'), $(wp_on "$1" plugin list --status=active --fields=name,version --format=csv | grep -E '^(contact-form-7|gravityforms|wpforms)' | tr ',\n' '  ')"
+        echo "$1: WordPress $(wp_on "$1" core version), YOOtheme Pro $(wp_on "$1" theme get yootheme --field=version), PHP $(compose exec -T "$1" php -r 'echo PHP_VERSION;'), $(wp_on "$1" plugin list --status=active --fields=name,version --format=csv | grep -E '^(contact-form-7|fluentform|gravityforms|wpforms)' | tr ',\n' '  ')"
     else
         compose exec -T "$1" php -r 'define("_JEXEC", 1); require "libraries/src/Version.php";
             echo $argv[1], ": Joomla ", (new Joomla\CMS\Version())->getShortVersion(), ", YOOtheme Pro ", simplexml_load_file("templates/yootheme/templateDetails.xml")->version, ", PHP ", PHP_VERSION,
@@ -119,9 +119,9 @@ plugin() { # <site> on|off: the plugin active or not; its forms and settings sta
         sql "$1" "UPDATE jl_extensions SET enabled = $([[ $2 == on ]] && echo 1 || echo 0) WHERE element = 'bfforms' AND folder = 'system'"
     fi
 }
-forget() { # <site>: empties the rate-limit counters
+forget() { # <site>: empties the rate-limit counters, and makes Fluent Forms' entries older: it takes five in 30 seconds from an address
     if [[ "$1" == wordpress* ]]; then
-        sql "$1" "DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'"
+        sql "$1" "DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'; UPDATE wp_fluentform_submissions SET created_at = created_at - INTERVAL 1 MINUTE"
     else
         sql "$1" "DELETE FROM jl_bfforms_limits"
     fi
