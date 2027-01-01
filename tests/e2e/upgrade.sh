@@ -10,20 +10,20 @@
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
 # Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|joomla54|all]   (all: at the same time)
-#   FROM=0.10.0 (default), FROM54=0.9.0 on Joomla 5.4, which 0.10.0 refuses · needs gh to download those releases
+#   FROM=0.10.1 (default: the newest release, raise it with each one) · needs gh to download it
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
 [[ "$sites" != all ]] || sites="wordpress joomla joomla54"
 version="${VERSION:-0.0.0-dev}"
-declare -A released=([wordpress]="${FROM:-0.10.0}" [joomla]="${FROM:-0.10.0}" [joomla54]="${FROM54:-0.9.0}")
 declare -A below=([wordpress]=7.1.9 [joomla]=6.2.1 [joomla54]=5.4.11) # one patch below the minimum of the site's own line
 declare -A refusal=( # what the installer answers there: what the site runs and what is needed
     [wordpress]='Your WordPress version is 7.1.9, however the uploaded plugin requires 7.2'
     [joomla]='needs Joomla 6.2.2 or newer (this site runs 6.2.1)'
     [joomla54]='needs Joomla 5.4.12 or newer (this site runs 5.4.11)'
 )
+from="${FROM:-0.10.1}"
 later=9.9.9
 repo=yoolab-dev/$slug
 feed=bfforms-joomla-update.xml
@@ -33,10 +33,8 @@ if [[ -z "$work" ]]; then
     work="$(mktemp -d)"
     trap 'rm -rf "${work:?}"' EXIT
     [[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all "$version" >/dev/null
-    for release in $(printf '%s\n' "${released[@]}" | sort -u); do
-        gh release download "v$release" --repo "$repo" --dir "$work/$release" >/dev/null
-        (cd "$work/$release" && sha256sum --quiet -c SHA256SUMS)
-    done
+    gh release download "v$from" --repo "$repo" --dir "$work/$from" >/dev/null
+    (cd "$work/$from" && sha256sum --quiet -c SHA256SUMS)
     DIST="$work/later" "$root/bin/build.sh" all "$later" >/dev/null
     if [[ "$sites" == *" "* ]]; then
         # shellcheck disable=SC2086 # one word per site
@@ -46,7 +44,6 @@ if [[ -z "$work" ]]; then
 fi
 site="$sites"
 kind="$(kind "$site")"
-from="${released[$site]}"
 # shellcheck disable=SC2329 # called by the trap
 cleanup() {
     older "$site" 0 || true
