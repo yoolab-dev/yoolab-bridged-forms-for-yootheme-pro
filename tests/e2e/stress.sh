@@ -7,16 +7,22 @@
 #      the script are shown, not counted. Instead not one request may fail, in the burst neither, and 1200 more
 #      requests may not make the web server grow by more than 16 MB (its processes fill up once, a leak goes on).
 #
-# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
+# Usage: [FORM=fluentform] STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
+# The form is Contact Form 7's on WordPress and Convert Forms' on Joomla. FORM=fluentform takes the one of Fluent Forms,
+# which stores every submission in the database and has a limit of its own for each address.
 # The script gets --container, --off, --on and --targets or --url; it runs vegeta and compares errors, times, memory.
 set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$self")/lib.sh"
+form="${FORM:-}"
+ours="response LIKE '%load@bf-e2e.test%'" # Fluent Forms' entries of this test
 # shellcheck disable=SC2016 # awk reads the $ signs
 memory() { compose exec -T "$1" awk '$1 == "anon" { print int($2 / 1048576) }' /sys/fs/cgroup/memory.stat; } # <site>, in MB
 received() { # <site>: submissions of this test the form plugin has handled
-    if [[ "$1" == wordpress* ]]; then
+    if [[ "$form" == fluentform ]]; then
+        sql "$1" "SELECT COUNT(*) FROM wp_fluentform_submissions WHERE $ours"
+    elif [[ "$1" == wordpress* ]]; then
         compose exec -T "$1" sh -c "grep -c 'load@bf-e2e.test' /tmp/wp-mail.jsonl || true"
     else
         sql "$1" "SELECT COUNT(*) FROM jl_convertforms_conversions WHERE params LIKE '%load@bf-e2e.test%'"
@@ -61,12 +67,15 @@ restore() {
     compose exec -T "$site" rm -f "$config"
     "$self" switch "$site" 1
     if [[ "$site" != wordpress* ]]; then sql "$site" "DELETE FROM jl_convertforms_conversions WHERE params LIKE '%load@bf-e2e.test%'"; fi
+    if [[ "$form" == fluentform ]]; then
+        sql "$site" "DELETE FROM wp_fluentform_entry_details WHERE submission_id IN (SELECT id FROM wp_fluentform_submissions WHERE $ours); DELETE FROM wp_fluentform_submissions WHERE $ours"
+    fi
     rm -rf "${work:?}"
 }
 trap restore EXIT
 compose exec -T "$site" sh -c "mkdir -p \"\$(dirname $config)\" && cat >$config" <<<"$trust"
 "$self" switch "$site" 1
-page="$(pages_of "$site" | jq -r '.bridge // .convertforms')"
+page="$(pages_of "$site" | jq -r --arg form "${form:-bridge}" '.[$form] // .convertforms')"
 [[ "$site" != wordpress* ]] || page="$(curl -s -o /dev/null -L -w '%{url_effective}' "$page")" # a redirect counts as failed
 attack() { # <name> <options for the script...>
     "$STRESS" --container "bfforms-lab-$site-1" --off "'$self' switch $site 0" --on "'$self' switch $site 1" "${@:2}" 2>&1 | tee "$work/$1.log" || true

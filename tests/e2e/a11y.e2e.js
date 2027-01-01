@@ -39,6 +39,7 @@ async main => {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
+    page.setDefaultNavigationTimeout(30000); // why: page.e2e.js
     const errors = [];
     // The "ResizeObserver loop" notice is the browser postponing a layout step (UIkit), not a script that failed.
     page.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errors.push(e.message));

@@ -15,6 +15,9 @@ async main => {
     try {
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
+      // Five browsers that just started ask the lab for some hundred files at once, and its web server adds few processes a
+      // second: a page without the plugin takes up to 4 s then. Speed is the load test's subject.
+      page.setDefaultNavigationTimeout(30000);
       const errors = [];
       // The "ResizeObserver loop" notice is the browser postponing a layout step (UIkit), not a script that failed.
       page.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errors.push(e.message));
