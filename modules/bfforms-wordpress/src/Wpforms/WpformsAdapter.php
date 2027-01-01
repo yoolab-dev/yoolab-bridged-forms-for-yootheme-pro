@@ -143,7 +143,7 @@ final class WpformsAdapter implements AdapterInterface
         return new FormSchema($this->id(), $formId, $form['title'], array_values($fields));
     }
 
-    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
+    public function submit(string $formId, array $values, array $tokens, array $files = [], string $clientIp = ''): SubmitResult
     {
         $form = $this->form($formId);
         // A classic upload field reads $_FILES['wpforms_<form id>_<field id>']; a modern one,

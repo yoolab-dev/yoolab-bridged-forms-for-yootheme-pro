@@ -1,0 +1,1476 @@
+{
+ "title": "All types",
+ "form_fields": {
+  "fields": [
+   {
+    "index": 0,
+    "element": "input_name",
+    "attributes": {
+     "autocomplete": "",
+     "name": "names",
+     "data-type": "name-element"
+    },
+    "settings": {
+     "container_class": "",
+     "admin_field_label": "Name",
+     "conditional_logics": []
+    },
+    "fields": {
+     "first_name": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "first_name",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Enter Your First Name",
+       "maxlength": ""
+      },
+      "settings": {
+       "container_class": "",
+       "label": "First Name",
+       "help_message": "",
+       "visible": true,
+       "label_placement": "top",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hidden"
+        }
+       ],
+       "validation_rules": {
+        "required": {
+         "value": true,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "middle_name": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "middle_name",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Enter Your Middle Name",
+       "required": false,
+       "maxlength": ""
+      },
+      "settings": {
+       "container_class": "",
+       "label": "Middle Name",
+       "help_message": "",
+       "error_message": "",
+       "label_placement": "top",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hidden"
+        }
+       ],
+       "visible": false,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "last_name": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "last_name",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Enter Your Last Name",
+       "required": false,
+       "maxlength": ""
+      },
+      "settings": {
+       "container_class": "",
+       "label": "Last Name",
+       "help_message": "",
+       "error_message": "",
+       "label_placement": "top",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hidden"
+        }
+       ],
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     }
+    },
+    "uniqElKey": "el_1700000000002"
+   },
+   {
+    "index": 1,
+    "element": "input_email",
+    "attributes": {
+     "autocomplete": "",
+     "type": "email",
+     "name": "email",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": "Email Address"
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Email",
+     "label_placement": "",
+     "help_message": "",
+     "admin_field_label": "",
+     "prefix_label": "",
+     "suffix_label": "",
+     "validation_rules": {
+      "required": {
+       "value": true,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      },
+      "email": {
+       "value": true,
+       "message": "This field must contain a valid email",
+       "global_message": "This field must contain a valid email",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "is_unique": "no",
+     "unique_validation_message": "Email address need to be unique."
+    },
+    "uniqElKey": "el_1700000000003"
+   },
+   {
+    "index": 1,
+    "element": "section_break",
+    "attributes": {
+     "id": "",
+     "class": ""
+    },
+    "settings": {
+     "label": "Section Break",
+     "description": "Some description about this section",
+     "align": "left",
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000004"
+   },
+   {
+    "element": "container",
+    "uniqElKey": "el_1700000000900",
+    "columns": [
+     {
+      "fields": [
+       {
+        "index": 2,
+        "element": "input_text",
+        "attributes": {
+         "autocomplete": "",
+         "type": "text",
+         "name": "subject",
+         "value": "",
+         "class": "",
+         "placeholder": "What is it about?",
+         "maxlength": "80"
+        },
+        "settings": {
+         "container_class": "",
+         "label": "Subject",
+         "label_placement": "",
+         "admin_field_label": "",
+         "help_message": "",
+         "prefix_label": "",
+         "suffix_label": "",
+         "validation_rules": {
+          "required": {
+           "value": true,
+           "message": "This field is required",
+           "global_message": "This field is required",
+           "global": true
+          }
+         },
+         "conditional_logics": [],
+         "is_unique": "no",
+         "unique_validation_message": "This value need to be unique."
+        },
+        "uniqElKey": "el_1700000000005"
+       }
+      ]
+     },
+     {
+      "fields": [
+       {
+        "index": 11,
+        "element": "input_url",
+        "attributes": {
+         "autocomplete": "",
+         "type": "url",
+         "name": "website",
+         "value": "",
+         "class": "",
+         "placeholder": ""
+        },
+        "settings": {
+         "container_class": "",
+         "label": "Website",
+         "admin_field_label": "",
+         "label_placement": "",
+         "help_message": "",
+         "prefix_label": "",
+         "suffix_label": "",
+         "validation_rules": {
+          "required": {
+           "value": false,
+           "message": "This field is required",
+           "global_message": "This field is required",
+           "global": true
+          },
+          "url": {
+           "value": true,
+           "message": "This field must contain a valid url",
+           "global_message": "This field must contain a valid url",
+           "global": true
+          }
+         },
+         "conditional_logics": []
+        },
+        "uniqElKey": "el_1700000000006"
+       }
+      ]
+     }
+    ],
+    "index": 1,
+    "attributes": [],
+    "settings": {
+     "container_class": "",
+     "conditional_logics": [],
+     "is_width_auto_calc": true
+    }
+   },
+   {
+    "index": 3,
+    "element": "textarea",
+    "attributes": {
+     "autocomplete": "",
+     "name": "message",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": "",
+     "rows": 3,
+     "cols": 2,
+     "maxlength": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Message <em>to us</em>",
+     "admin_field_label": "",
+     "label_placement": "",
+     "help_message": "",
+     "prefix_label": "",
+     "suffix_label": "",
+     "validation_rules": {
+      "required": {
+       "value": true,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000007"
+   },
+   {
+    "index": 6,
+    "element": "input_number",
+    "attributes": {
+     "autocomplete": "",
+     "type": "number",
+     "name": "seats",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Seats",
+     "admin_field_label": "",
+     "label_placement": "",
+     "help_message": "",
+     "number_step": "",
+     "prefix_label": "",
+     "suffix_label": "",
+     "numeric_formatter": "",
+     "mobile_keyboard_type_number": "",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      },
+      "numeric": {
+       "value": true,
+       "message": "This field must contain numeric value",
+       "global_message": "This field must contain numeric value",
+       "global": true
+      },
+      "min": {
+       "value": 2,
+       "message": "Validation fails for minimum value",
+       "global_message": "Validation fails for minimum value",
+       "global": true
+      },
+      "max": {
+       "value": 9,
+       "message": "Validation fails for maximum value",
+       "global_message": "Validation fails for maximum value",
+       "global": true
+      },
+      "digits": {
+       "value": "",
+       "message": "Validation fails for limited digits",
+       "global_message": "Validation fails for limited digits",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "calculation_settings": {
+      "status": false,
+      "formula": ""
+     }
+    },
+    "uniqElKey": "el_1700000000008"
+   },
+   {
+    "index": 7,
+    "element": "select",
+    "attributes": {
+     "autocomplete": "",
+     "name": "topic",
+     "value": "",
+     "id": "",
+     "class": ""
+    },
+    "settings": {
+     "dynamic_default_value": "",
+     "label": "Topic",
+     "admin_field_label": "",
+     "help_message": "",
+     "container_class": "",
+     "label_placement": "",
+     "placeholder": "- Select -",
+     "advanced_options": [
+      {
+       "label": "Sales",
+       "value": "sales",
+       "calc_value": "",
+       "image": ""
+      },
+      {
+       "label": "Support",
+       "value": "support",
+       "calc_value": "",
+       "image": ""
+      }
+     ],
+     "calc_value_status": false,
+     "enable_image_input": false,
+     "values_visible": false,
+     "enable_option_groups": "no",
+     "enable_select_2": "no",
+     "validation_rules": {
+      "required": {
+       "value": true,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "randomize_options": "no"
+    },
+    "uniqElKey": "el_1700000000009"
+   },
+   {
+    "index": 7,
+    "element": "select",
+    "attributes": {
+     "autocomplete": "",
+     "name": "days",
+     "value": "",
+     "id": "",
+     "class": "",
+     "multiple": true
+    },
+    "settings": {
+     "dynamic_default_value": "",
+     "label": "Days",
+     "admin_field_label": "",
+     "help_message": "",
+     "container_class": "",
+     "label_placement": "",
+     "placeholder": "- Select -",
+     "advanced_options": [
+      {
+       "label": "Monday",
+       "value": "mon",
+       "calc_value": "",
+       "image": ""
+      },
+      {
+       "label": "Friday",
+       "value": "fri",
+       "calc_value": "",
+       "image": ""
+      }
+     ],
+     "calc_value_status": false,
+     "enable_image_input": false,
+     "values_visible": false,
+     "enable_option_groups": "no",
+     "enable_select_2": "no",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "randomize_options": "no"
+    },
+    "uniqElKey": "el_1700000000010"
+   },
+   {
+    "index": 8,
+    "element": "input_radio",
+    "attributes": {
+     "type": "radio",
+     "name": "size",
+     "value": ""
+    },
+    "settings": {
+     "dynamic_default_value": "",
+     "container_class": "",
+     "label": "Size",
+     "admin_field_label": "",
+     "label_placement": "",
+     "display_type": "",
+     "help_message": "",
+     "randomize_options": "no",
+     "advanced_options": [
+      {
+       "label": "Small",
+       "value": "s",
+       "calc_value": "",
+       "image": ""
+      },
+      {
+       "label": "Large",
+       "value": "l",
+       "calc_value": "",
+       "image": ""
+      }
+     ],
+     "calc_value_status": false,
+     "enable_image_input": false,
+     "values_visible": false,
+     "enable_other_option": "no",
+     "other_option_label": "Other",
+     "other_option_placeholder": "Please specify...",
+     "other_option_required_message": "Please specify a value for the selected \"Other\" option",
+     "validation_rules": {
+      "required": {
+       "value": true,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "layout_class": ""
+    },
+    "uniqElKey": "el_1700000000011"
+   },
+   {
+    "index": 9,
+    "element": "input_checkbox",
+    "attributes": {
+     "type": "checkbox",
+     "name": "extras",
+     "value": []
+    },
+    "settings": {
+     "dynamic_default_value": "",
+     "container_class": "",
+     "label": "Extras",
+     "admin_field_label": "",
+     "label_placement": "",
+     "display_type": "",
+     "help_message": "",
+     "advanced_options": [
+      {
+       "label": "Ärmel",
+       "value": "Ärmel",
+       "calc_value": "",
+       "image": ""
+      },
+      {
+       "label": "Logo & more",
+       "value": "logo",
+       "calc_value": "",
+       "image": ""
+      }
+     ],
+     "calc_value_status": false,
+     "enable_image_input": false,
+     "values_visible": false,
+     "randomize_options": "no",
+     "enable_other_option": "no",
+     "other_option_label": "Other",
+     "other_option_placeholder": "Please specify...",
+     "other_option_required_message": "Please specify a value for the selected \"Other\" option",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      },
+      "max_selection": {
+       "value": "",
+       "message": "You have selected more options than allowed",
+       "global_message": "You have selected more options than allowed",
+       "global": true
+      },
+      "min_selection": {
+       "value": "",
+       "message": "Please select at least the minimum number of options",
+       "global_message": "Please select at least the minimum number of options",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "layout_class": ""
+    },
+    "uniqElKey": "el_1700000000012"
+   },
+   {
+    "index": 13,
+    "element": "input_date",
+    "attributes": {
+     "autocomplete": "",
+     "type": "text",
+     "name": "day",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Day",
+     "admin_field_label": "",
+     "label_placement": "",
+     "date_config": "",
+     "date_format": "d/m/Y",
+     "help_message": "",
+     "is_time_enabled": false,
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000013"
+   },
+   {
+    "index": 13,
+    "element": "input_date",
+    "attributes": {
+     "autocomplete": "",
+     "type": "text",
+     "name": "meeting",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Meeting",
+     "admin_field_label": "",
+     "label_placement": "",
+     "date_config": "",
+     "date_format": "d/m/Y",
+     "help_message": "",
+     "is_time_enabled": true,
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000014"
+   },
+   {
+    "index": 0,
+    "element": "input_hidden",
+    "attributes": {
+     "type": "hidden",
+     "name": "campaign",
+     "value": "spring"
+    },
+    "settings": {
+     "admin_field_label": ""
+    },
+    "uniqElKey": "el_1700000000015"
+   },
+   {
+    "index": 0,
+    "element": "input_hidden",
+    "attributes": {
+     "type": "hidden",
+     "name": "page_id",
+     "value": "{embed_post.ID}"
+    },
+    "settings": {
+     "admin_field_label": ""
+    },
+    "uniqElKey": "el_1700000000016"
+   },
+   {
+    "index": 5,
+    "element": "terms_and_condition",
+    "attributes": {
+     "type": "checkbox",
+     "name": "terms",
+     "value": false,
+     "class": ""
+    },
+    "settings": {
+     "tnc_html": "I agree to the <a href=\"/terms\">terms</a>",
+     "has_checkbox": true,
+     "admin_field_label": "Terms and Conditions",
+     "container_class": "",
+     "validation_rules": {
+      "required": {
+       "value": true,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000017"
+   },
+   {
+    "index": 10,
+    "element": "gdpr_agreement",
+    "attributes": {
+     "type": "checkbox",
+     "name": "privacy",
+     "value": false,
+     "class": "ff_gdpr_field"
+    },
+    "settings": {
+     "label": "GDPR Agreement",
+     "tnc_html": "I consent",
+     "admin_field_label": "GDPR Agreement",
+     "has_checkbox": true,
+     "container_class": "",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "required_field_message": "",
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000018"
+   },
+   {
+    "index": 8,
+    "element": "input_radio",
+    "attributes": {
+     "type": "radio",
+     "name": "heard",
+     "value": ""
+    },
+    "settings": {
+     "dynamic_default_value": "",
+     "container_class": "",
+     "label": "Heard of us",
+     "admin_field_label": "",
+     "label_placement": "",
+     "display_type": "",
+     "help_message": "",
+     "randomize_options": "no",
+     "advanced_options": [
+      {
+       "label": "Friend",
+       "value": "friend",
+       "calc_value": "",
+       "image": ""
+      }
+     ],
+     "calc_value_status": false,
+     "enable_image_input": false,
+     "values_visible": false,
+     "enable_other_option": "yes",
+     "other_option_label": "Other",
+     "other_option_placeholder": "Please specify...",
+     "other_option_required_message": "Please specify a value for the selected \"Other\" option",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "layout_class": ""
+    },
+    "uniqElKey": "el_1700000000019"
+   },
+   {
+    "index": 4,
+    "element": "address",
+    "attributes": {
+     "autocomplete": "",
+     "id": "",
+     "class": "",
+     "name": "address_1",
+     "data-type": "address-element"
+    },
+    "settings": {
+     "label": "Address",
+     "enable_g_autocomplete": "no",
+     "autocomplete_provider": "none",
+     "enable_auto_locate": "on_click",
+     "admin_field_label": "Address",
+     "field_order": [
+      {
+       "id": 1,
+       "value": "address_line_1"
+      },
+      {
+       "id": 2,
+       "value": "address_line_2"
+      },
+      {
+       "id": 3,
+       "value": "city"
+      },
+      {
+       "id": 4,
+       "value": "state"
+      },
+      {
+       "id": 5,
+       "value": "zip"
+      },
+      {
+       "id": 6,
+       "value": "country"
+      }
+     ],
+     "conditional_logics": []
+    },
+    "fields": {
+     "address_line_1": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "address_line_1",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Address Line 1"
+      },
+      "settings": {
+       "container_class": "",
+       "label": "Address Line 1",
+       "label_placement": "",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hidden"
+        }
+       ],
+       "admin_field_label": "",
+       "help_message": "",
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "address_line_2": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "address_line_2",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Address Line 2"
+      },
+      "settings": {
+       "container_class": "",
+       "label": "Address Line 2",
+       "label_placement": "",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hide Label"
+        }
+       ],
+       "admin_field_label": "",
+       "help_message": "",
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "city": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "city",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "City"
+      },
+      "settings": {
+       "container_class": "",
+       "label": "City",
+       "label_placement": "",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hide Label"
+        }
+       ],
+       "admin_field_label": "",
+       "help_message": "",
+       "error_message": "",
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "state": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "state",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "State"
+      },
+      "settings": {
+       "container_class": "",
+       "label": "State",
+       "label_placement": "",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hide Label"
+        }
+       ],
+       "admin_field_label": "",
+       "help_message": "",
+       "error_message": "",
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "zip": {
+      "element": "input_text",
+      "attributes": {
+       "type": "text",
+       "name": "zip",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Zip",
+       "required": false
+      },
+      "settings": {
+       "container_class": "",
+       "label": "Zip Code",
+       "label_placement": "",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hide Label"
+        }
+       ],
+       "admin_field_label": "",
+       "help_message": "",
+       "error_message": "",
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "conditional_logics": []
+      }
+     },
+     "country": {
+      "element": "select_country",
+      "attributes": {
+       "name": "country",
+       "value": "",
+       "id": "",
+       "class": "",
+       "placeholder": "Select Country",
+       "required": false
+      },
+      "settings": {
+       "container_class": "",
+       "label": "Country",
+       "label_placement": "",
+       "label_placement_options": [
+        {
+         "value": "",
+         "label": "Default"
+        },
+        {
+         "value": "top",
+         "label": "Top"
+        },
+        {
+         "value": "right",
+         "label": "Right"
+        },
+        {
+         "value": "bottom",
+         "label": "Bottom"
+        },
+        {
+         "value": "left",
+         "label": "Left"
+        },
+        {
+         "value": "hide_label",
+         "label": "Hide Label"
+        }
+       ],
+       "admin_field_label": "",
+       "help_message": "",
+       "error_message": "",
+       "visible": true,
+       "validation_rules": {
+        "required": {
+         "value": false,
+         "message": "This field is required",
+         "global_message": "This field is required",
+         "global": true
+        }
+       },
+       "country_list": {
+        "active_list": "all",
+        "visible_list": [],
+        "hidden_list": []
+       },
+       "conditional_logics": []
+      },
+      "options": {
+       "US": "US of America",
+       "UK": "United Kingdom"
+      }
+     }
+    },
+    "uniqElKey": "el_1700000000020"
+   },
+   {
+    "index": 17,
+    "element": "custom_html",
+    "attributes": [],
+    "settings": {
+     "html_codes": "<p>Some description about this section</p>",
+     "conditional_logics": [],
+     "container_class": ""
+    },
+    "uniqElKey": "el_1700000000021"
+   },
+   {
+    "index": 2,
+    "element": "input_text",
+    "attributes": {
+     "autocomplete": "",
+     "type": "text",
+     "name": "vat",
+     "value": "",
+     "class": "",
+     "placeholder": "",
+     "maxlength": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "VAT number",
+     "label_placement": "",
+     "admin_field_label": "",
+     "help_message": "",
+     "prefix_label": "",
+     "suffix_label": "",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": {
+      "type": "any",
+      "status": true,
+      "conditions": [
+       {
+        "field": "topic",
+        "value": "sales",
+        "operator": "="
+       }
+      ]
+     },
+     "is_unique": "no",
+     "unique_validation_message": "This value need to be unique."
+    },
+    "uniqElKey": "el_1700000000022"
+   },
+   {
+    "index": 1,
+    "element": "input_email",
+    "attributes": {
+     "autocomplete": "",
+     "type": "email",
+     "name": "email_repeat",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": "Email Address"
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Repeat email",
+     "label_placement": "",
+     "help_message": "",
+     "admin_field_label": "",
+     "prefix_label": "",
+     "suffix_label": "",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      },
+      "email": {
+       "value": true,
+       "message": "This field must contain a valid email",
+       "global_message": "This field must contain a valid email",
+       "global": true
+      }
+     },
+     "conditional_logics": [],
+     "is_unique": "no",
+     "unique_validation_message": "Email address need to be unique."
+    },
+    "uniqElKey": "el_1700000000023"
+   },
+   {
+    "index": 17,
+    "element": "phone",
+    "attributes": {
+     "name": "pro_phone"
+    },
+    "settings": {
+     "label": "Phone"
+    },
+    "uniqElKey": "el_1700000000024"
+   },
+   {
+    "index": 16,
+    "element": "input_file",
+    "attributes": {
+     "type": "file",
+     "name": "pro_input_file",
+     "value": "",
+     "id": "",
+     "class": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Input_file",
+     "admin_field_label": "",
+     "label_placement": "",
+     "btn_text": "Choose File",
+     "help_message": "",
+     "upload_file_location": "default",
+     "file_location_type": "follow_global_settings",
+     "upload_bttn_ui": "",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      },
+      "max_file_size": {
+       "value": 1048576,
+       "_valueFrom": "MB",
+       "message": "Validation fails for maximum file size",
+       "global_message": "Validation fails for maximum file size",
+       "global": true
+      },
+      "max_file_count": {
+       "value": 1,
+       "message": "Validation fails for maximum file count",
+       "global_message": "Validation fails for maximum file count",
+       "global": true
+      },
+      "allowed_file_types": {
+       "value": [],
+       "message": "Allowed image types does not match",
+       "global_message": "Allowed image types does not match",
+       "global": true
+      }
+     },
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000025"
+   },
+   {
+    "index": 8,
+    "element": "ratings",
+    "attributes": {
+     "class": "",
+     "value": 0,
+     "name": "pro_ratings"
+    },
+    "settings": {
+     "label": "Ratings",
+     "show_text": "no",
+     "icon_source": "preset",
+     "icon_type": "star",
+     "custom_icon_svg": "",
+     "inactive_color": "#d4d4d4",
+     "active_color": "#ffb100",
+     "help_message": "",
+     "label_placement": "",
+     "admin_field_label": "",
+     "container_class": "",
+     "conditional_logics": [],
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     }
+    },
+    "options": {
+     "1": "Nice",
+     "2": "Good",
+     "3": "Very Good",
+     "4": "Awesome",
+     "5": "Amazing"
+    },
+    "uniqElKey": "el_1700000000026"
+   },
+   {
+    "index": 11,
+    "element": "input_password",
+    "attributes": {
+     "autocomplete": "",
+     "type": "password",
+     "name": "pro_input_password",
+     "value": "",
+     "id": "",
+     "class": "",
+     "placeholder": ""
+    },
+    "settings": {
+     "container_class": "",
+     "label": "Input_password",
+     "admin_field_label": "",
+     "label_placement": "",
+     "help_message": "",
+     "prefix_label": "",
+     "suffix_label": "",
+     "validation_rules": {
+      "required": {
+       "value": false,
+       "message": "This field is required",
+       "global_message": "This field is required",
+       "global": true
+      }
+     },
+     "conditional_logics": []
+    },
+    "uniqElKey": "el_1700000000027"
+   }
+  ],
+  "submitButton": {
+   "uniqElKey": "el_1524065200616",
+   "element": "button",
+   "attributes": {
+    "type": "submit",
+    "class": ""
+   },
+   "settings": {
+    "align": "left",
+    "button_style": "default",
+    "container_class": "",
+    "help_message": "",
+    "background_color": "#1a7efb",
+    "button_size": "md",
+    "color": "#ffffff",
+    "button_ui": {
+     "type": "default",
+     "text": "Submit Form",
+     "img_url": ""
+    }
+   }
+  }
+ }
+}

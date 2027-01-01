@@ -110,7 +110,7 @@ else
 fi
 forget "$site"
 if in_browser page.e2e.js "$pages"; then tell "$site" "$json"; fi
-accessible "$(if [[ "$site" == wordpress* ]]; then jq -c '{bridge, gf}' <<<"$pages"; else echo "$pages"; fi)"
+accessible "$(if [[ "$site" == wordpress* ]]; then jq -c '{bridge, gf, fluentform}' <<<"$pages"; else echo "$pages"; fi)"
 forget "$site"
 if [[ "$browser" == chrome ]]; then
     "$here/language.sh" "$site" || failed=1

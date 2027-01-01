@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2027-01-01
+
+### Added
+
+- **Fluent Forms, the free edition (7.0.0 or newer), on WordPress.** Design a form in the builder and the plugin creates
+  and keeps it in Fluent Forms, or bind a form that is already there; Fluent Forms checks, stores and mails what
+  visitors send. Text, email, website, paragraph, number, drop-down, radio buttons, checkboxes, consent, date, name and
+  hidden fields, its conditional logic, its Turnstile, embed mode.
+- **The builder says what an editor should know about a Fluent Forms form**, with a link to the place to change it:
+  nobody gets a mail (a new Fluent Forms form has its notification off, and that stays so until you switch it on), the
+  form is switched off, its captcha is one this plugin cannot show, a field gets its value from Fluent Forms only, or
+  the installed version is too old to be used.
+
+### Changed
+
+- Embed mode: a second submission that is answered with the same words is now told to other scripts too
+  (`bfforms:sent`), when the form plugin puts a new message on the page for it.
+- For developers: `AdapterInterface::submit()` has a fifth parameter, the visitor's address. An adapter of your own
+  needs it in its signature.
+
 ## [0.10.1] - 2026-12-31
 
 ### Changed

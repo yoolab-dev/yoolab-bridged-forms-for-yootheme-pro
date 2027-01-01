@@ -2,13 +2,13 @@
 
 Design forms in the YOOtheme Pro builder while an existing form plugin keeps processing them.
 The builder renders every field with UIkit; each field is bound to a field of a form in
-Contact Form 7, Gravity Forms, WPForms (WordPress) or Convert Forms (Joomla), so validation, notifications,
-entries and add-ons stay the plugin's job.
+Contact Form 7, Gravity Forms, WPForms, Fluent Forms (WordPress) or Convert Forms (Joomla), so validation,
+notifications, entries and add-ons stay the plugin's job.
 
 **Website:** [yoolab.dev/plugins/bridged-forms](https://yoolab.dev/plugins/bridged-forms/) · **Guide:** [yoolab.dev/docs/bridged-forms](https://yoolab.dev/docs/bridged-forms/)
 
 - **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2 or newer; Joomla 5.4.12 or newer on Joomla 5 and 6.2.2 or newer on Joomla 6 (the latest patch of each line that Joomla maintains); YOOtheme Pro 5.0 (5.0.60 or newer); PHP 8.4 or newer.
-- **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro (WordPress); Convert Forms Free/Pro (Joomla).
+- **Form plugins:** Contact Form 7, Gravity Forms, WPForms Lite/Pro, the free Fluent Forms 7.0 or newer (WordPress); Convert Forms Free/Pro (Joomla).
 - **Licence:** MIT. Release 0.1.0 stays available under GPL-2.0-or-later. YOOtheme Pro and the form plugins are not included; see `NOTICE`.
 
 ## Install
@@ -66,8 +66,8 @@ plugin, in its own language.
 ## Design a form in the builder
 
 Build the whole form in YOOtheme, the way you lay out a page, and let the plugin create and keep
-its form in step in Gravity Forms, Contact Form 7 or WPForms (WordPress) or Convert Forms (Joomla,
-since 0.5.0). The layout belongs to YOOtheme; behaviour (notifications or mail, confirmations,
+its form in step in Gravity Forms, Contact Form 7, WPForms or Fluent Forms (WordPress) or Convert Forms
+(Joomla, since 0.5.0). The layout belongs to YOOtheme; behaviour (notifications or mail, confirmations,
 feeds, extra field settings) belongs to the form plugin: a new form starts with that plugin's own
 defaults (Contact Form 7: with a mail that lists your fields), and what you change there stays.
 
@@ -89,8 +89,8 @@ defaults (Contact Form 7: with a mail that lists your fields), and what you chan
 
 Two-way rules: a field edited in both places keeps the builder's value and the builder shows which
 plugin value it replaced. A field deleted in the builder stays in the form plugin and is listed
-as *unplaced*; *Place* puts it back on the canvas. Conditional logic set in Gravity Forms or WPForms
-runs in the browser too (show/hide, all/any, is/is not/greater/less/contains…), and the plugin
+as *unplaced*; *Place* puts it back on the canvas. Conditional logic set in Gravity Forms, WPForms or
+Fluent Forms runs in the browser too (show/hide, all/any, is/is not/greater/less/contains…), and the plugin
 applies it again on submit. Only the user who may edit the plugin's forms can make a
 layout write to one, and a form belongs to the one design that created or imported it.
 
@@ -117,12 +117,25 @@ Date, File upload, Hidden and Page break need WPForms Pro: WPForms Lite does not
 layout copied from a Pro site that uses them is refused before anything is written, with the list. A WPForms Name in the *simple*
 format imports as a Text field; choices post their label, as WPForms expects.
 
+Fluent Forms specifics (the free edition, 7.0 or newer):
+
+- **No mail until you switch it on.** A new form starts with Fluent Forms' own default: its admin notification is off.
+  The Form element says so in the builder, with a link to the switch. Entries are stored either way.
+- **Older versions are not used.** Below 7.0.0 Fluent Forms has known security holes in the way it takes submissions.
+  The visitor then sees no form, and the builder and *Appearance → Forms* ask you to update it.
+- **Fields:** everything but Phone, File upload and Page break, which belong to Fluent Forms Pro. A layout that uses
+  them is refused before anything is written, with the list. Pro itself is not supported yet.
+- **Columns, section breaks and texts** made in Fluent Forms stay there. A container keeps its fields and moves as one.
+- **Values that Fluent Forms fills in itself** when it shows a form (`{user.user_email}`, `{embed_post.ID}`…) start empty
+  here; the builder names those fields.
+- **Its own limit** of five submissions in 30 seconds from one address, over all its forms, applies as well.
+
 An old **Bridged Form** element (0.1.0) has a **Convert** button that imports its Gravity Forms form
 as a design; swap the element for a Saved form when you are ready (nothing is rewritten for you).
 
 | Works | Not yet |
 |---|---|
-| Gravity Forms 3.x and WPForms 2.x: multi-page, conditional logic. Contact Form 7 6.x: every field kind above, multi-step in the browser. All three: file, name, consent and hidden fields. Convert Forms 5.x (Joomla): text, email, phone, website, paragraph, number, drop-down, radio, checkbox, consent and hidden fields, multi-step in the browser. All four: static export (forward, queue, replay) | Conditional logic for Contact Form 7 (it has none of its own) and Convert Forms |
+| Gravity Forms 3.x and WPForms 2.x: multi-page, conditional logic. Contact Form 7 6.x: every field kind above, multi-step in the browser. All three: file, name, consent and hidden fields. Fluent Forms 7.x (free): text, email, website, paragraph, number, drop-down, radio, checkbox, consent, date, name and hidden fields, conditional logic. Convert Forms 5.x (Joomla): text, email, phone, website, paragraph, number, drop-down, radio, checkbox, consent and hidden fields, multi-step in the browser. All but Fluent Forms, where it was not run yet: static export (forward, queue, replay) | Conditional logic for Contact Form 7 (it has none of its own) and Convert Forms |
 
 Choose *Bridge* mode (the builder renders the fields) or *Embed* mode (the plugin's own markup,
 restyled with UIkit) per element. A form with a field the bridge cannot render is shown with the
@@ -134,17 +147,20 @@ reason, and works in Embed mode.
 |---|---|
 | "Bridged Form" element, form picker, **Sync fields** (keeps width/label edits per field) | Embed-mode forms on a static export |
 | Submission through Contact Form 7's own pipeline: its validation messages per field, its confirmation, its mail | reCAPTCHA pass-through (builder warns; use Embed mode or CF7 Turnstile) |
-| Our layer: signed binding, honeypot, a signed render stamp bound to the form (3 s minimum fill time, 2-day maximum age; a cached page fetches a fresh stamp on first use when it is over an hour old), rate limit (10 / 10 min per IP+form, IP hashed, IPv6 counted per /64). Behind a reverse proxy that does not restore the visitor address, set `BFFORMS_TRUSTED_PROXIES` (constant in `wp-config.php` or environment variable: comma-separated addresses/CIDR ranges); otherwise every visitor shares the proxy's bucket | The Turnstile of Contact Form 7 and WPForms, and the static exporter's, were run end to end with Cloudflare's test keys, not with a real site key |
+| Our layer: signed binding, honeypot, a signed render stamp bound to the form (3 s minimum fill time, 2-day maximum age; a cached page fetches a fresh stamp on first use when it is over an hour old), rate limit (10 / 10 min per IP+form, IP hashed, IPv6 counted per /64). Behind a reverse proxy that does not restore the visitor address, set `BFFORMS_TRUSTED_PROXIES` (constant in `wp-config.php` or environment variable: comma-separated addresses/CIDR ranges); otherwise every visitor shares the proxy's bucket | The Turnstile of Contact Form 7, WPForms and Fluent Forms, and the static exporter's, were run end to end with Cloudflare's test keys, not with a real site key |
 | Limits of one submission: 10 files per field, 65,535 characters per text, 200 choices per field. Above them the visitor gets a message on the field and nothing is sent | |
-| CF7 checks keep running (spam filters, nonce for logged-in users when enabled); nothing is bypassed | Embed styling: file inputs stay native; Gravity Forms and WPForms errors stay on their own tips and summary (only their confirmation is mirrored) |
+| CF7 checks keep running (spam filters, nonce for logged-in users when enabled); nothing is bypassed | Embed styling: file inputs stay native; Gravity Forms, WPForms and Fluent Forms errors stay on their own tips and summary (only their confirmation is mirrored) |
 | No-JS fallback: 303 back to the page with `?bf_status=` (same-origin only) | Quiz and CF7 captcha tags → unsupported, use Embed mode |
 | File uploads (CF7 `file` tag, Gravity Forms single and "multiple files" uploads, WPForms "classic" and "modern" uploads): rendered with UIkit's custom file control and the plugin's own `accept`, size limit and file count; the files reach the plugin the way its own markup delivers them (`$_FILES` entries for the call; for WPForms "modern", staged in its tmp folder as its asynchronous uploader leaves them), so its type/size/count rules, storage and mail attachments apply unchanged | Convert Forms uploads (Pro only); the plugins' own drag-and-drop uploaders are not reproduced (a native multiple file input is used); on a static export, files are forwarded live. When the origin is down they wait in a private EU R2 bucket and are deleted once delivered, or after 7 days |
 | Gravity Forms through `GFAPI::submit_form()`: its validation (including its rejected-email list), spam checks, entry, notifications and feeds; only GF's JavaScript-dependent checks are skipped, ours replace them. Name fields become one text field per visible input; dates are posted in the field's own format | Gravity Forms: multi-page, address, list, time, product fields, email confirmation, "Other" radio choice, date drop-downs → unsupported; conditional logic is not mirrored in the builder (GF still applies it on submit); GF captcha/Turnstile add-ons not passed through |
 | WPForms (Lite or Pro) through `WPForms_Process::process()`: its validation, spam filters (Akismet, keyword/country filters), entry, notifications. Only its JavaScript-bound checks are switched off, for the bridge's own call only: the admin-ajax-only rule for AJAX forms, the signed render time; a redirect confirmation becomes the element's message instead of `exit`. The legacy anti-spam token is generated server-side; the v3 honeypot passes because the bridge sends only the form's fields. Turnstile is passed through when WPForms uses it; the nonce is printed for logged-in visitors | WPForms: multi-page, address, email confirmation, "Other" choice, dynamic choices, date-time/time and date drop-downs → unsupported; conditional logic not mirrored in the builder; WPForms reCAPTCHA/hCaptcha not passed through |
+| Fluent Forms (free) through its own `SubmissionHandlerService`: its validation, limits, spam filters (Akismet, CleanTalk), entry, notifications and integrations. Its honeypot and token inputs are put into a form by its own markup and script, so the bridge supplies them for its own call (ours replace them); its nonce is printed and checked when the site asks for it. Turnstile is passed through when Fluent Forms uses it. Dates are posted in the field's own format | Fluent Forms: conversational forms and forms with a payment, address and country lists, "Other" choice, choices in groups, dates with a time, numbers with a display format or a calculation → unsupported; reCAPTCHA/hCaptcha not passed through |
 | Convert Forms (Joomla, Free or Pro) through its own `createConversion()`: validation, spam rules, save, notifications and tasks. Its honeypot and time-to-submit inputs are browser-side, so the bridge supplies them empty for its own call (ours replace them); its CSRF token is printed and checked when the component asks for it. The rate limit counts in a table of its own | Convert Forms stops at the first invalid field, so only one error shows at a time; file upload, editor, password and captcha fields → unsupported |
 | Embed mode: the plugin's own markup and script, with the theme's UIkit classes (inputs, button, tips) and its message mirrored into a `uk-alert`; option *Embed style → Plugin* keeps the plugin's look | |
 | Static export (with the separate static exporter's Cloudflare Worker, WordPress and Joomla): the form posts to the Worker (`/_forms/bfforms`), which forwards it to this plugin on the origin with the forward secret; the form plugin validates and mails as on the live site. The origin trusts `X-Forwarded-For` only with that secret (checked against the exporter connector's stored hash: a WordPress option, a Joomla table row) | On a static copy the 3 s fill-time check always passes and the maximum age is not applied (the stamp is the export's): rely on Turnstile + the plugin's checks |
 | Origin down or no origin (F5): the Worker validates against the exported page's own form, queues in D1 (IP only as an HMAC) and replays into the plugin every 5 min with the forward secret; the origin skips its rate limit for a replay | Visitor sees "sent" before the plugin validates; plugin captcha tokens expire before a replay (use the exporter's Turnstile) |
+
+0.11.0 was tested with YOOtheme Pro 5.0.60 on five sites: WordPress 7.2 on PHP 8.4.29 and on PHP 8.6.1, with Fluent Forms 7.0.1 (free), Gravity Forms 3.3.0, Contact Form 7 6.2.7 and WPForms Pro 2.0.5.3; Joomla 6.2.2 on PHP 8.4.29 and on PHP 8.5.14, and Joomla 5.4.12 on PHP 8.4.29, with Convert Forms 5.2.7 Free. On each of them: everything listed for 0.10.1, and on WordPress the same for Fluent Forms: design, sync, bind, submit, its own mail after its notification is switched on, refusals, its limit per address, its honeypot, token and nonce, stored spam, Turnstile with Cloudflare's test keys, embed mode, the form with the keyboard alone and with axe-core. Fluent Forms 6.1.17 is refused, and its forms come back after the update. Upgrade from 0.10.1 and to a later version through each CMS's updater. Load on the page and on submissions on WordPress, with Fluent Forms too, and on both Joomla lines. Not run: Fluent Forms Pro, a real Turnstile key, static export, WPForms Lite, Convert Forms Pro, PostgreSQL.
 
 0.10.1 was tested with YOOtheme Pro 5.0.60 on five sites: WordPress 7.2 on PHP 8.4.29 and on PHP 8.6.1, with Gravity Forms 3.3.0, Contact Form 7 6.2.7 and WPForms Pro 2.0.5.3; Joomla 6.2.2 on PHP 8.4.29 and on PHP 8.5.14, and Joomla 5.4.12 on PHP 8.4.29, with Convert Forms 5.2.7 Free. On each of them, in Chrome, Firefox and WebKit: everything listed for 0.10.0, and the forms with the keyboard alone and with axe-core. On the two sites with the newest PHP, PHP reported nothing about the plugin, deprecations included. Upgrade from 0.10.0 (on Joomla 5.4 from 0.9.0, the last version it could run) and to a later version through each CMS's updater; one patch below each minimum (WordPress 7.1.9, Joomla 6.2.1 and 5.4.11) the installer refuses with the version the site needs. Load on the page and on submissions on WordPress and on both Joomla lines. Not run: static export, WPForms Lite, Convert Forms Pro, PostgreSQL.
 
@@ -209,7 +225,7 @@ public function submitted(object $submission): void
 
 ```
 modules/bfforms/             CMS-neutral: schema, adapter contract, builder routes, elements, customizer JS
-modules/bfforms-wordpress/   WordPress adapters (Contact Form 7, Gravity Forms, WPForms)
+modules/bfforms-wordpress/   WordPress adapters (Contact Form 7, Gravity Forms, WPForms, Fluent Forms)
 modules/bfforms-joomla/      Joomla adapter (Convert Forms) and the table-backed rate limit
 build/{wordpress,joomla}/    plugin entry files (from the YOOtheme Starter Plugin, MIT — see NOTICE)
 stubs/                       signatures of YOOtheme Pro and the form plugins, for PHPStan only (the CMSs: their own code)

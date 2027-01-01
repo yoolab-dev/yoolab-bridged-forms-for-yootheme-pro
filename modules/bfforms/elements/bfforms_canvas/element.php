@@ -6,6 +6,7 @@ namespace Bfforms;
 
 use Bfforms\Builder\Canvas;
 use Bfforms\Builder\Contained;
+use Bfforms\Builder\FormAdvisor;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Builder\SyncedForm;
 
@@ -17,7 +18,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  * columns, next to any other element; page breaks (bfforms_pagebreak) split it into steps.
  *
  * Saving the layout creates/updates the plugin form (save transform → FormWriter, one plugin per
- * form: Gravity Forms, Contact Form 7 or WPForms); the plugin processes the submissions through the existing bridge (signed binding, submit route).
+ * form: Gravity Forms, Contact Form 7, WPForms or Fluent Forms); the plugin processes the submissions through the existing bridge (signed binding, submit route).
  */
 // This file is also read on every page that shows the form.
 $plugins = Contained::run('element.canvas', static fn(): array => \YOOtheme\app(FormWriters::class)->options(), []);
@@ -117,6 +118,10 @@ return [
                 $node->action = \YOOtheme\Url::route('bfforms/submit');
                 $node->editUrl = $writer->editUrl((string) ($node->props['form_id'] ?? ''));
                 $node->pluginName = $writer->label();
+                // For the editor only: what the plugin's form needs now, mail that is switched off for one.
+                $node->advice = $writer instanceof FormAdvisor && \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer')
+                    ? Contained::run('advice.canvas', static fn(): array => $writer->advice((string) ($node->props['form_id'] ?? '')), [])
+                    : [];
                 $metadata = \YOOtheme\app(\YOOtheme\Metadata::class);
                 $metadata->set('script:bfforms', Assets::module('../../assets/js/bfforms.js', __DIR__));
                 $metadata->set('script:bfforms-steps', Assets::module('../../assets/js/bfforms-steps.js', __DIR__));

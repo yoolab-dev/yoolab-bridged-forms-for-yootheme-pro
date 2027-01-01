@@ -117,7 +117,7 @@ final class Cf7Adapter implements AdapterInterface
         return ['_wpnonce', self::TURNSTILE_FIELD];
     }
 
-    public function submit(string $formId, array $values, array $tokens, array $files = []): SubmitResult
+    public function submit(string $formId, array $values, array $tokens, array $files = [], string $clientIp = ''): SubmitResult
     {
         // CF7 reads a file tag from $_FILES[tag name] and takes one file per tag.
         $uploads = [];

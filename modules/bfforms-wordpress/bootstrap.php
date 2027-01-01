@@ -16,6 +16,10 @@ use Bfforms\WordPress\Cf7\Cf7Adapter;
 use Bfforms\WordPress\Definitions\AdminPage;
 use Bfforms\WordPress\Definitions\WpDefinitionStore;
 use Bfforms\WordPress\Cf7\WpCf7Source;
+use Bfforms\WordPress\Fluent\FluentAdapter;
+use Bfforms\WordPress\Fluent\FluentFormWriter;
+use Bfforms\WordPress\Fluent\WpFluentFormGateway;
+use Bfforms\WordPress\Fluent\WpFluentSource;
 use Bfforms\WordPress\Gf\GfAdapter;
 use Bfforms\WordPress\Gf\GfFormWriter;
 use Bfforms\WordPress\Gf\WpGfFormGateway;
@@ -54,16 +58,18 @@ return [
             $registry->add(new Cf7Adapter(new WpCf7Source()));
             $registry->add(new GfAdapter(new WpGfSource()));
             $registry->add(new WpformsAdapter(new WpWpformsSource()));
+            $registry->add(new FluentAdapter(new WpFluentSource()));
         },
         // Replaces the core's no-op limiter (extenders may swap a not-yet-resolved service).
         RateLimiter::class => fn(): RateLimiter => new TransientRateLimiter(),
         // Static export (forward mode): the exporter connector's secret, when it is installed.
         ForwardTrust::class => fn(): ForwardTrust => new ConnectorForwardTrust(),
-        // Builder-first forms: stored in Gravity Forms, Contact Form 7 or WPForms, one plugin per form.
+        // Builder-first forms: stored in Gravity Forms, Contact Form 7, WPForms or Fluent Forms, one plugin per form.
         FormWriters::class => fn(): FormWriters => new FormWriters(
             new GfFormWriter(new WpGfFormGateway()),
             new Cf7FormWriter(new WpCf7FormGateway()),
             new WpformsFormWriter(new WpWpformsFormGateway()),
+            new FluentFormWriter(new WpFluentFormGateway()),
         ),
         // The same instance as WpDefinitionStore, so per-request lookups are shared with the admin
         // page (an extender's first argument is the service it replaces, not a dependency).

@@ -4,9 +4,11 @@
  * The pages the browser, fault, upgrade and load tests visit; prints {name: address} as JSON.
  * Run by WP-CLI: wp --user=admin eval-file - < wp_pages.php
  *
- *   <provider>  a form designed in the builder: two steps, and in Gravity Forms a field shown by a rule
+ *   <provider>  a form designed in the builder: two steps where the plugin has them, and in Gravity Forms and Fluent
+ *               Forms a field shown by a rule
  *   bridge      a Contact Form 7 form of every field type, bound to the Bridged Form element (e2e_http.py)
  *   embed       the same form in embed mode
+ *   ffembed     a Fluent Forms form in embed mode
  */
 
 use Bfforms\Builder\Canvas;
@@ -37,7 +39,7 @@ foreach (app(FormWriters::class)->active() as $writer) {
         Canvas::row($field('email', ['label' => 'Your email', 'field_required' => true])),
         Canvas::row($field('select', ['label' => 'Plan', 'field_choices_text' => "Basic\nPro"])),
         Canvas::row($field('text', ['label' => 'Company'])),
-        Canvas::row((object) ['type' => Canvas::BREAK, 'props' => new stdClass()]),
+        ...($writer->pages() ? [Canvas::row((object) ['type' => Canvas::BREAK, 'props' => new stdClass()])] : []),
         Canvas::row($field('textarea', ['label' => 'Message', 'field_required' => true])),
     ];
     $json = json_encode(app(Builder::class)->withParams(['context' => 'save'])->load(json_encode($layout)), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -55,6 +57,18 @@ foreach (app(FormWriters::class)->active() as $writer) {
             }
         }
         GFAPI::update_form($form);
+    }
+    if ($writer->provider() === 'fluentform') {
+        $form = \FluentForm\App\Models\Form::find((int) $props->form_id);
+        $fields = json_decode($form->form_fields, true);
+        foreach ($fields['fields'] as &$f) {
+            if ($f['settings']['label'] === 'Company') {
+                $f['settings']['conditional_logics'] = ['type' => 'any', 'status' => true, 'conditions' => [['field' => 'plan', 'operator' => '=', 'value' => 'Pro']]];
+            }
+        }
+        unset($f);
+        (new \FluentForm\App\Services\Form\FormService())->update(['form_id' => $form->id, 'title' => $form->title, 'formFields' => wp_json_encode($fields)]);
+        $out['ffembed'] = $page('ffembed', ['type' => 'bfforms_form', 'props' => ['form' => ['provider' => 'fluentform', 'id' => (string) $form->id, 'key' => 'e2effembed', 'title' => $form->title], 'mode' => 'embed']]);
     }
     $out[$writer->provider()] = $page($writer->provider(), ['type' => Canvas::REF, 'props' => ['definition' => (string) $id]]);
 }

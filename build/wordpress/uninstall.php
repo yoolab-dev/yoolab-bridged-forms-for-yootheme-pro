@@ -4,8 +4,8 @@
  * Runs when the plugin is deleted from Plugins. Removes only technical data: the definitions index
  * flag and meta, and the rate-limit counters. Form definitions (bfforms_form posts) stay, since
  * layouts may point to them, and so do the forms in the form plugin (Gravity Forms, Contact Form 7,
- * WPForms), which own the entries, with their ownership marker (GF `bfforms.owner`, CF7 and WPForms
- * post meta `_bfforms_owner`): it holds a definition's form key, so a reinstall keeps every form in sync.
+ * WPForms, Fluent Forms), which own the entries, with their ownership marker (GF `bfforms.owner`, CF7 and WPForms
+ * post meta and Fluent Forms form meta `_bfforms_owner`): it holds a definition's form key, so a reinstall keeps every form in sync.
  * The same goes for the mark on a CF7 mail this plugin wrote (`_bfforms_mail`).
  */
 

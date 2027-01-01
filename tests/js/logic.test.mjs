@@ -18,6 +18,15 @@ test('operators compare like Gravity Forms', () => {
     assert.ok(!matches('regex', 'a', 'a'), 'unknown operators never match');
 });
 
+test('an exact rule tells capital letters apart, as Fluent Forms does', () => {
+    assert.ok(!matches('is', 'Yes', 'yes', true));
+    assert.ok(matches('is', 'Yes', 'Yes', true));
+    assert.ok(!matches('contains', 'Lisbon, PT', 'lis', true));
+    const of = () => ['sales'];
+    assert.equal(evaluate({ action: 'show', match: 'all', rules: [{ ...rule('1', 'is', 'Sales'), exact: true }] }, of), false);
+    assert.equal(evaluate({ action: 'show', match: 'all', rules: [{ ...rule('1', 'isnot', 'Sales'), exact: true }] }, of), true);
+});
+
 test('show when all rules hold, hide when any holds', () => {
     const values = { 1: ['Pro'], 2: ['41'] };
     const of = (id) => values[id] ?? null;

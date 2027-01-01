@@ -62,9 +62,11 @@ final class FormCatalog
             return null;
         }
 
+        $hints = $adapter->embedHints();
+
         return [
-            'html' => $style === null ? $html : \Bfforms\Embed\EmbedStyler::style($html, $style),
-            'hints' => $adapter->embedHints(),
+            'html' => $style === null ? $html : \Bfforms\Embed\EmbedStyler::style($html, $style, $hints->plain),
+            'hints' => $hints,
         ];
     }
 }

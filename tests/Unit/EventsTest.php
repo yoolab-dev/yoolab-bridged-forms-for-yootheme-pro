@@ -16,6 +16,7 @@ use Bfforms\Submit\SubmitHandler;
 use Bfforms\Submit\SubmitInput;
 use Bfforms\Submit\SubmitResult;
 use Bfforms\WordPress\Cf7\Cf7Adapter;
+use Bfforms\WordPress\Fluent\FluentAdapter;
 use Bfforms\WordPress\Gf\GfAdapter;
 use Bfforms\WordPress\Wpforms\WpformsAdapter;
 use YOOtheme\Event;
@@ -25,6 +26,7 @@ require_once __DIR__ . '/../Support/Cf7Fakes.php';
 require_once __DIR__ . '/../Support/GfFakes.php';
 require_once __DIR__ . '/../Support/WpformsFakes.php';
 require_once __DIR__ . '/../Support/ConvertFormsFakes.php';
+require_once __DIR__ . '/../Support/FluentFakes.php';
 
 beforeEach(function () {
     Event::$listeners = [];
@@ -104,7 +106,7 @@ it('stays silent when the plugin refuses, or our own checks do', function (array
     'forged stamp' => [['status' => 'mail_sent', 'message' => 'x'], ['_bf_t' => 'forged.token']],
 ]);
 
-it('fires for every form plugin, and not for what Gravity Forms or WPForms file as spam', function (Closure $adapter, string $formId, bool $fires) {
+it('fires for every form plugin, and not for what one files as spam', function (Closure $adapter, string $formId, bool $fires) {
     $result = submitTo($adapter(), $formId, []);
 
     // The visitor cannot tell: same status and body either way.
@@ -126,6 +128,13 @@ it('fires for every form plugin, and not for what Gravity Forms or WPForms file 
 
         return new WpformsAdapter($source);
     }, '1010', false],
+    'fluentform' => [fn() => new FluentAdapter(ffsource(['4' => ffForm()])), '4', true],
+    'fluentform spam' => [function () {
+        $source = ffsource(['4' => ffForm()]);
+        $source->result['spam'] = true;
+
+        return new FluentAdapter($source);
+    }, '4', false],
     // Convert Forms refuses spam with an error; it files none as accepted.
     'convertforms' => [fn() => new ConvertFormsAdapter(cfsource(['1' => cfForm()])), '1', true],
 ]);

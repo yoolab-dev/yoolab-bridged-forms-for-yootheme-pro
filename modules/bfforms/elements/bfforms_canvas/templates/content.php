@@ -14,6 +14,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  * @var \YOOtheme\View $this
  * @var array{token: string, stamp: string, hidden: array<string, string>, captcha: ?\Bfforms\Submit\Captcha}|null $bridge
  * @var string $action
+ * @var list<array{text: string, link: string, url: string}> $advice customizer only
  * @var string $editUrl the form in the plugin's own editor ('' when none)
  */
 
@@ -74,6 +75,9 @@ $blocking = array_filter($unplaced, static fn(array $u): bool => !empty($u['requ
     <?php endif ?>
     <?php foreach ($notices as $notice) : ?>
     <div class="uk-alert uk-alert-warning"><?= $this->e($notice) ?></div>
+    <?php endforeach ?>
+    <?php foreach ($advice ?? [] as $tip) : ?>
+    <div class="uk-alert uk-alert-warning"><?= $this->e($tip['text']) ?><?php if ($tip['url'] !== '') : ?> <a href="<?= $this->e($tip['url']) ?>" target="_blank" rel="noopener"><?= $this->e($tip['link']) ?></a><?php endif ?></div>
     <?php endforeach ?>
     <?php if ($unplaced !== []) : ?>
     <div class="uk-alert <?= $blocking !== [] ? 'uk-alert-danger' : 'uk-alert-warning' ?>">

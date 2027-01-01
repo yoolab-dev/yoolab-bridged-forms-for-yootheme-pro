@@ -47,10 +47,10 @@ foreach (app(FormWriters::class)->active() as $writer) {
     $id = app(WpDefinitionStore::class)->create("E2E losses {$writer->label()}", $writer->provider());
     $layout = json_decode((string) app(Bfforms\Builder\DefinitionStore::class)->layout((string) $id) ?: preg_replace('/^<!--\s*|\s*-->$/', '', get_post($id)->post_content));
     $field = static fn(string $kind, array $props): object => (object) ['type' => Canvas::INPUT, 'props' => (object) (['field_kind' => $kind] + $props)];
-    Canvas::find($layout)->children = [
-        Canvas::row($field('textarea', ['label' => 'Story'])),
-        Canvas::row($field('file', ['label' => 'Papers', 'field_accept_text' => 'txt', 'field_multiple' => $writer->provider() !== 'cf7', 'field_maxfiles' => '20'])),
-    ];
+    Canvas::find($layout)->children = [Canvas::row($field('textarea', ['label' => 'Story']))];
+    if (in_array('file', $writer->kinds(), true)) { // not in the free Fluent Forms
+        Canvas::find($layout)->children[] = Canvas::row($field('file', ['label' => 'Papers', 'field_accept_text' => 'txt', 'field_multiple' => $writer->provider() !== 'cf7', 'field_maxfiles' => '20']));
+    }
     $node = app(Builder::class)->withParams(['context' => 'save'])->load(json_encode($layout));
     $json = json_encode($node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     wp_update_post(['ID' => $id, 'post_content' => wp_slash("<!-- {$json} -->")]);
@@ -67,19 +67,25 @@ $cf7 = (array) get_option('wpcf7'); $cf7['turnstile'] = ['1x00000000000000000000
 $s = (array) get_option('wpforms_settings'); $s = ['captcha-provider' => 'turnstile', 'turnstile-site-key' => '1x00000000000000000000AA', 'turnstile-secret-key' => '1x0000000000000000000000000000000AA'] + $s; update_option('wpforms_settings', $s);
 $form = wpforms()->obj('form')->get(%d); $data = wpforms_decode($form->post_content); $data['settings']['recaptcha'] = '1';
 global $wpdb; $wpdb->update($wpdb->posts, ['post_content' => wp_json_encode($data)], ['ID' => $form->ID]); clean_post_cache($form->ID);
+update_option('_fluentform_turnstile_details', ['siteKey' => '1x00000000000000000000AA', 'secretKey' => '1x0000000000000000000000000000000AA', 'theme' => 'auto', 'size' => 'flexible', 'appearance' => 'always']);
+update_option('_fluentform_turnstile_keys_status', true);
+$form = \FluentForm\App\Models\Form::find(%d); $fields = json_decode($form->form_fields, true);
+$fields['fields'][] = ['element' => 'turnstile', 'attributes' => ['name' => 'cf-turnstile-response'], 'settings' => ['label' => '', 'validation_rules' => []], 'uniqElKey' => 'el_e2e'];
+$form->form_fields = wp_json_encode($fields); $form->save();
 echo '{}';
 """
 TURNSTILE_OFF = r"""<?php
 $cf7 = (array) get_option('wpcf7'); unset($cf7['turnstile']); update_option('wpcf7', $cf7);
 $s = (array) get_option('wpforms_settings'); unset($s['captcha-provider'], $s['turnstile-site-key'], $s['turnstile-secret-key']); update_option('wpforms_settings', $s);
+delete_option('_fluentform_turnstile_details'); delete_option('_fluentform_turnstile_keys_status');
 echo '{}';
 """
 
 
 def forget():
-    """Empties the rate-limit counters."""
+    """Empties the rate-limit counters, and makes Fluent Forms' entries older: it takes five in 30 seconds from an address."""
     subprocess.run(['docker', 'exec', '-i', 'bfforms-lab-db-1', 'mariadb', '-uroot', '-plab-local', DATABASE],
-                   input="DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'", text=True, check=True)
+                   input="DELETE FROM wp_options WHERE option_name LIKE '\\_transient\\_%bfforms\\_rl\\_%'; UPDATE wp_fluentform_submissions SET created_at = created_at - INTERVAL 1 MINUTE", text=True, check=True)
 
 
 def visit(page):
@@ -87,8 +93,8 @@ def visit(page):
     form = re.search(r'<form[^>]*action="([^"]*bfforms[^"]*)".*?</form>', text, re.S)
     hidden = [(html.unescape(n), html.unescape(v)) for n, v in re.findall(r'<input type="hidden" name="([^"]*)" value="([^"]*)"', form.group(0))]
     story = html.unescape(re.search(r'<textarea[^>]*name="([^"]*)"', form.group(0)).group(1))
-    papers = html.unescape(re.search(r'<input[^>]*type="file"[^>]*name="([^"]*)"', form.group(0)).group(1))
-    return html.unescape(form.group(1)), hidden, story, papers, form.group(0)
+    papers = re.search(r'<input[^>]*type="file"[^>]*name="([^"]*)"', form.group(0))
+    return html.unescape(form.group(1)), hidden, story, papers and html.unescape(papers.group(1)), form.group(0)
 
 
 def post(action, fields, files=()):
@@ -123,12 +129,13 @@ for f in forms:
     visits[f['provider']] = visit(f['page'])
 time.sleep(4)
 for provider, (action, hidden, story, papers, _) in visits.items():
-    ordinary = [(papers, 'a.txt', b'one')]
+    ordinary = [(papers, 'a.txt', b'one')] if papers else []
     answer = post(action, hidden + [(story, 'Hello')], ordinary)
-    check(f'{provider}: an ordinary submission with a file is sent', answer[0] == 200, answer)
-    answer = post(action, hidden + [(story, 'Hello')], [(papers, 'big.txt', b'x' * 3_000_000)])
-    check(f'{provider}: a file PHP refused for its size is reported', told(answer, papers), answer)
-    if papers.endswith('[]'):
+    check(f'{provider}: an ordinary submission{" with a file" if papers else ""} is sent', answer[0] == 200, answer)
+    if papers:
+        answer = post(action, hidden + [(story, 'Hello')], [(papers, 'big.txt', b'x' * 3_000_000)])
+        check(f'{provider}: a file PHP refused for its size is reported', told(answer, papers), answer)
+    if papers and papers.endswith('[]'):
         answer = post(action, hidden + [(story, 'Hello')], ordinary + [(papers, 'big.txt', b'x' * 3_000_000)])
         check(f'{provider}: also next to a good one', told(answer, papers), answer)
         answer = post(action, hidden + [(story, 'Hello')], [(papers, f'{i}.txt', b'one') for i in range(12)])
@@ -136,7 +143,7 @@ for provider, (action, hidden, story, papers, _) in visits.items():
     answer = post(action, hidden + [(story, 'x' * 70_000)])
     check(f'{provider}: a text longer than the bridge carries is reported', told(answer, story), answer)
 
-wp(TURNSTILE_ON % int(next(f['form'] for f in forms if f['provider'] == 'wpforms')))
+wp(TURNSTILE_ON % tuple(int(next(f['form'] for f in forms if f['provider'] == p)) for p in ('wpforms', 'fluentform')))
 for f in forms:
     if f['provider'] != 'gf':
         visits[f['provider']] = visit(f['page'])

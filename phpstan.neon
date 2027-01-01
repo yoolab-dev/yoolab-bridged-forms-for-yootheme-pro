@@ -27,6 +27,7 @@ parameters:
         - stubs/cf7.stub
         - stubs/gravityforms.stub
         - stubs/wpforms.stub
+        - stubs/fluentform.stub
         - stubs/convertforms.stub
     scanDirectories:
         - vendor/joomla-cms/6/libraries

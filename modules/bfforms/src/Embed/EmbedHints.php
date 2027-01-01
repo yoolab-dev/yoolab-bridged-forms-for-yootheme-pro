@@ -15,6 +15,8 @@ final class EmbedHints
      * @param list<string> $okStates   form classes that mean "sent"
      * @param list<string> $failStates form classes that mean "not sent"
      * @param list<string> $failEvents plugin DOM events that mean "not sent"
+     * @param array<string, string> $plain class of the plugin's own look => its class for "no look of ours"; used on
+     *                                     the server, where the controls get the site's look
      */
     public function __construct(
         public readonly string $response = '',
@@ -23,6 +25,7 @@ final class EmbedHints
         public readonly array $failStates = [],
         public readonly string $sentEvent = '',
         public readonly array $failEvents = [],
+        public readonly array $plain = [],
     ) {}
 
     /** @return array<string, string|list<string>> */
