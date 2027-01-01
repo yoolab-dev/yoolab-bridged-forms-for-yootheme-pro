@@ -1,0 +1,136 @@
+<?php
+// Signatures only, from Fluent Forms 7.0.1. Its models answer any column of their table, and hand unknown static calls
+// to a query builder.
+
+namespace FluentForm\Framework\Foundation {
+    class Application {}
+}
+
+namespace FluentForm\Framework\Validator {
+    class ValidationException extends \Exception
+    {
+        /** @return array<mixed>|string */
+        public function errors(): array|string {}
+    }
+}
+
+namespace FluentForm\Framework\Database {
+    /** @template T of object */
+    class Query
+    {
+        /** @return self<T> */
+        public function where(string $column, mixed $value): self {}
+
+        /** @return self<T> */
+        public function orderBy(string $column, string $direction = 'ASC'): self {}
+
+        /** @return iterable<T> */
+        public function get(): iterable {}
+    }
+}
+
+namespace FluentForm\App\Models {
+    use FluentForm\Framework\Database\Query;
+
+    /**
+     * @property int|string $id
+     * @property string|null $title
+     * @property string $status
+     * @property string|null $form_fields
+     * @property int|string|null $has_payment
+     */
+    class Form
+    {
+        public function __get(string $key): mixed {}
+
+        public static function find(int $id): ?self {}
+
+        /** @return Query<self> */
+        public static function where(string $column, mixed $value): Query {}
+
+        /** @return Query<self> */
+        public static function orderBy(string $column, string $direction = 'ASC'): Query {}
+    }
+
+    /** @property string|null $value */
+    class FormMeta
+    {
+        public function __get(string $key): mixed {}
+
+        /** @return Query<self> */
+        public static function where(string $column, mixed $value): Query {}
+    }
+
+    /** @property string $status */
+    class Submission
+    {
+        public function __get(string $key): mixed {}
+
+        public static function find(int $id): ?self {}
+    }
+}
+
+namespace FluentForm\App\Helpers {
+    class Helper
+    {
+        public static function isConversionForm(int $formId): bool {}
+
+        public static function isCaptchaTypeSwitchedOff(string $type): bool {}
+
+        public static function getFormMeta(int $formId, string $metaKey, mixed $default = '', bool $forced = false): mixed {}
+
+        public static function setFormMeta(int $formId, string $metaKey, mixed $value): ?int {}
+    }
+}
+
+namespace FluentForm\App\Modules\Acl {
+    class Acl
+    {
+        /** @param string|list<string> $permissions */
+        public static function hasPermission(string|array $permissions, int|false $formId = false): bool {}
+    }
+}
+
+namespace FluentForm\App\Modules\Form {
+    class HoneyPot
+    {
+        public function __construct(\FluentForm\Framework\Foundation\Application $application) {}
+
+        /** @return array<string, string> */
+        public function getConversationalHoneypotInput(int $formId): array {}
+    }
+
+    class TokenBasedSpamProtection
+    {
+        /** @return array<string, string> */
+        public static function getConversationalTokenInput(int $formId): array {}
+    }
+}
+
+namespace FluentForm\App\Services\Form {
+    class FormService
+    {
+        /** @return array<string, mixed> */
+        public function components(int $formId): array {}
+
+        /** @param array<string, string> $attributes */
+        public function store(array $attributes = []): \FluentForm\App\Models\Form {}
+
+        /** @param array{form_id: int, title: string, status?: string, formFields: string} $attributes */
+        public function update(array $attributes = []): mixed {}
+    }
+
+    class SubmissionHandlerService
+    {
+        /**
+         * @param array<string, mixed> $formDataRaw
+         * @return array<string, mixed>
+         * @throws \FluentForm\Framework\Validator\ValidationException
+         */
+        public function handleSubmission(array $formDataRaw, int $formId): array {}
+    }
+}
+
+namespace {
+    function wpFluentForm(): \FluentForm\Framework\Foundation\Application {}
+}

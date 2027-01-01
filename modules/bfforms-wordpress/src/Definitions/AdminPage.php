@@ -7,10 +7,11 @@ namespace Bfforms\WordPress\Definitions;
 use Bfforms\Value;
 use Bfforms\Builder\FormWriters;
 use Bfforms\Log;
+use Bfforms\WordPress\Fluent\FluentFormWriter;
 
 /**
  * Appearance → Forms: the shared form definitions (spec §7.1). Lists each form with its plugin
- * form (Gravity Forms, Contact Form 7 or WPForms) and the pages that place it; creates a form in a chosen
+ * form (Gravity Forms, Contact Form 7, WPForms or Fluent Forms) and the pages that place it; creates a form in a chosen
  * plugin, or imports a plugin form, and opens it in the builder.
  */
 final class AdminPage
@@ -106,9 +107,15 @@ final class AdminPage
     {
         echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__('Forms', 'yoolab-bridged-forms-for-yootheme-pro') . '</h1>';
         echo '<p>' . wp_kses(
-            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms, Contact Form 7 or WPForms); entries, mail and notifications stay in that plugin.', 'yoolab-bridged-forms-for-yootheme-pro'),
+            __('Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms, Contact Form 7, WPForms or Fluent Forms); entries, mail and notifications stay in that plugin.', 'yoolab-bridged-forms-for-yootheme-pro'),
             ['strong' => []],
         ) . '</p>';
+
+        $fluent = $this->writers->get('fluentform');
+        $old = $fluent instanceof FluentFormWriter ? $fluent->outdated() : '';
+        if ($old !== '') {
+            echo '<div class="notice notice-warning inline"><p>' . esc_html($old) . ' <a href="' . esc_url(admin_url('plugins.php')) . '">' . esc_html__('Plugins', 'yoolab-bridged-forms-for-yootheme-pro') . '</a></p></div>';
+        }
 
         echo '<form method="post" style="margin:1em 0">';
         wp_nonce_field(self::ACTION);
@@ -126,7 +133,7 @@ final class AdminPage
         }
         submit_button(__('New form', 'yoolab-bridged-forms-for-yootheme-pro'), 'primary', 'submit', false);
         if ($active === []) {
-            echo '<p class="description">' . esc_html__('Activate Gravity Forms, Contact Form 7 or WPForms to save forms designed here.', 'yoolab-bridged-forms-for-yootheme-pro') . '</p>';
+            echo '<p class="description">' . esc_html__('Activate Gravity Forms, Contact Form 7, WPForms or Fluent Forms to save forms designed here.', 'yoolab-bridged-forms-for-yootheme-pro') . '</p>';
         }
         echo '</form>';
 

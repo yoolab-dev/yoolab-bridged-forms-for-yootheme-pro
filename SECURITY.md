@@ -24,12 +24,17 @@ Only the latest release gets security fixes. Update before you report, if you ca
   which could quote a visitor.
 
 - **The form plugin stays in charge.** Validation, spam filters, nonces, mail and entries run in
-  the bound plugin (Contact Form 7, Gravity Forms, WPForms or Convert Forms). The bridge switches
+  the bound plugin (Contact Form 7, Gravity Forms, WPForms, Fluent Forms or Convert Forms). The bridge switches
   off only the checks listed below, for its own call only, each replaced by one of ours; any other
   way to submit that skips a plugin check is a vulnerability.
   - **WPForms:** the admin-ajax-only rule for AJAX forms (the bridge is its own endpoint) and the
     signed render time (WPForms' markup is not printed; our signed stamp and 3-second minimum
     apply instead). A redirect confirmation becomes a message instead of `exit`.
+  - **Fluent Forms:** its honeypot and its token are inputs that its own markup and script put into a form. The
+    bridge's form has neither, so the bridge supplies both, made by Fluent Forms itself as for its conversational
+    forms; our honeypot, signed stamp and 3-second minimum apply instead. Its nonce is not replaced: where a site
+    asks for it, the bridge prints it and Fluent Forms checks it. Versions below 7.0.0 are not used at all: they have
+    known holes in the way they take submissions.
   - **Convert Forms:** honeypot v2 and time-to-submit read values its script adds after page load;
     the bridge declares its own honeypot name and runs its own honeypot and minimum fill time.
     Joomla's form token, which Convert Forms checks in a controller the bridge does not use, is
@@ -58,7 +63,9 @@ Only the latest release gets security fixes. Update before you report, if you ca
   copies may write that form; under object-cache eviction or a racing window reset the WordPress
   rate limit can let a few extra posts through.
 - **Client address:** `X-Forwarded-For` is read only from proxies listed in
-  `BFFORMS_TRUSTED_PROXIES`, or with the exporter's forward secret.
+  `BFFORMS_TRUSTED_PROXIES`, or with the exporter's forward secret. The address found that way is passed on to Fluent
+  Forms, which counts submissions by it and stores it with the entry; in every other case Fluent Forms finds the
+  address itself, as it does for its own form.
 - **Builder routes** (`bfforms/forms`, `bfforms/schema`) require YOOtheme's CSRF header and, on
   WordPress, the `edit_theme_options` capability.
 - **Output:** every plugin value and message is escaped in PHP templates and inserted as text in

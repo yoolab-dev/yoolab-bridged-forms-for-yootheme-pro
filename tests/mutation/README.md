@@ -20,11 +20,11 @@ It needs PHP with a coverage driver (pcov). Where PHP has none, the script start
 network and no privileges: a mutant is this plugin with a fault put in. CI installs pcov itself (job *Mutation tests*)
 and needs no container.
 
-Mutated: `modules/bfforms/src` (the core, 3058 lines) and `modules/bfforms-wordpress/src/Updates.php` (the update
+Mutated: `modules/bfforms/src` (the core, 3082 lines) and `modules/bfforms-wordpress/src/Updates.php` (the update
 notice). Left out: the adapters for the form plugins and the two CMSs (`modules/bfforms-wordpress`,
-`modules/bfforms-joomla`, 7843 lines) and the elements' templates. Their unit tests run them against fakes of Contact
-Form 7, Gravity Forms, WPForms and Convert Forms, so a mutant that survives there says as much about the fake as about
-the code; what they do with the real plugins is tested in browsers and over HTTP (`tests/e2e/`). A new path goes into
+`modules/bfforms-joomla`, 9615 lines) and the elements' templates. Their unit tests run them against fakes of Contact
+Form 7, Gravity Forms, WPForms, Fluent Forms and Convert Forms, so a mutant that survives there says as much about the
+fake as about the code; what they do with the real plugins is tested in browsers and over HTTP (`tests/e2e/`). A new path goes into
 `paths` in `settings` **and** into `<source>` in `phpunit.xml`; without the second, every mutant in it counts as not
 covered.
 
