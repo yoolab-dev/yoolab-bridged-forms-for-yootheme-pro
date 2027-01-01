@@ -8,6 +8,7 @@ use Bfforms\Value;
 use Bfforms\Adapter\FormNotFound;
 use Bfforms\Adapter\UnknownProvider;
 use Bfforms\Catalog\FormCatalog;
+use Bfforms\I18n;
 use YOOtheme\Http\Request;
 use YOOtheme\Http\Response;
 
@@ -32,7 +33,7 @@ final class AdminController
         try {
             return $response->withJson($this->catalog->schema($provider, $formId));
         } catch (UnknownProvider|FormNotFound $e) {
-            return $response->withStatus(404)->withJson(['message' => $e->getMessage()]);
+            return $response->withStatus(404)->withJson(['message' => I18n::message($e->getMessage())]);
         }
     }
 }

@@ -6,6 +6,7 @@ namespace Bfforms\WordPress\Definitions;
 
 use Bfforms\Value;
 use Bfforms\Builder\FormWriters;
+use Bfforms\I18n;
 use Bfforms\Log;
 use Bfforms\WordPress\Fluent\FluentFormWriter;
 
@@ -94,7 +95,7 @@ final class AdminPage
         } catch (\RuntimeException $e) {
             wp_delete_post((int) $id, true);
             Log::write('warning', ['event' => 'bfforms.definition.import_refused', 'provider' => $provider, 'form_id' => $formId, 'error' => $e->getMessage()]);
-            wp_die(esc_html(str_replace('bfforms: ', '', $e->getMessage())), 403);
+            wp_die(esc_html(I18n::message(str_replace('bfforms: ', '', $e->getMessage()))), 403);
         }
         Log::write('info', ['event' => 'bfforms.definition.imported', 'definition' => $id, 'provider' => $provider, 'form_id' => $formId,
             'fields' => array_sum(array_map('count', $form['pages'])), 'pages' => count($form['pages'])]);
@@ -114,7 +115,7 @@ final class AdminPage
         $fluent = $this->writers->get('fluentform');
         $old = $fluent instanceof FluentFormWriter ? $fluent->outdated() : '';
         if ($old !== '') {
-            echo '<div class="notice notice-warning inline"><p>' . esc_html($old) . ' <a href="' . esc_url(admin_url('plugins.php')) . '">' . esc_html__('Plugins', 'yoolab-bridged-forms-for-yootheme-pro') . '</a></p></div>';
+            echo '<div class="notice notice-warning inline"><p>' . esc_html(I18n::message($old)) . ' <a href="' . esc_url(admin_url('plugins.php')) . '">' . esc_html__('Plugins', 'yoolab-bridged-forms-for-yootheme-pro') . '</a></p></div>';
         }
 
         echo '<form method="post" style="margin:1em 0">';

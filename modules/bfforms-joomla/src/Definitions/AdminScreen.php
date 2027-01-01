@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms\Joomla\Definitions;
 
 use Bfforms\Builder\FormWriters;
+use Bfforms\I18n;
 use Bfforms\Log;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Event\Menu\PreprocessMenuItemsEvent;
@@ -49,7 +50,7 @@ final class AdminScreen
                 $url = $this->post($app);
             } catch (\RuntimeException $e) {
                 Log::write('warning', ['event' => 'bfforms.definition.refused', 'error' => $e->getMessage()]);
-                $app->enqueueMessage(htmlspecialchars(str_replace('bfforms: ', '', $e->getMessage()), ENT_QUOTES, 'UTF-8'), 'error');
+                $app->enqueueMessage(htmlspecialchars(I18n::message(str_replace('bfforms: ', '', $e->getMessage())), ENT_QUOTES, 'UTF-8'), 'error');
                 $url = self::url();
             }
             $app->redirect($url);
@@ -127,7 +128,7 @@ final class AdminScreen
         // Created first, so a failed insert never leaves the form owned by a key no layout holds;
         // a refused claim removes it again.
         $formKey = bin2hex(random_bytes(8));
-        $id = $this->store->import($form['title'] !== '' ? $form['title'] : "Form {$formId}", $provider, $formId, $form['pages'], $formKey);
+        $id = $this->store->import($form['title'] !== '' ? $form['title'] : Text::sprintf('PLG_SYSTEM_BFFORMS_FORM_ID', $formId), $provider, $formId, $form['pages'], $formKey);
         try {
             $writer->claim($formId, $formKey);
         } catch (\RuntimeException $e) {

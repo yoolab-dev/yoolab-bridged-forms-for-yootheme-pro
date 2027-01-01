@@ -17,6 +17,10 @@ use Bfforms\Joomla\Definitions\AdminScreen;
 use Bfforms\Joomla\Definitions\DesignPreview;
 use Bfforms\Joomla\Definitions\JoomlaDefinitionStore;
 use Bfforms\Submit\RateLimiter;
+use Bfforms\Value;
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Factory;
+use Joomla\CMS\User\UserFactoryInterface;
 use YOOtheme\Config;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
@@ -26,6 +30,19 @@ if (!defined('_JEXEC')) {
     return [];
 }
 
+// The customizer and the admin screen are in the administrator's language; the preview is a page of the site, which only
+// knows whose customizer it belongs to.
+I18n::followAdmin(static function (): string {
+    $app = Factory::getApplication();
+    if (!$app->isClient('site')) {
+        return $app->getLanguage()->getTag();
+    }
+    // Joomla's container promises nothing about what it returns.
+    $users = Factory::getContainer()->get(UserFactoryInterface::class);
+    $user = $users instanceof UserFactoryInterface ? $users->loadUserById(Value::int(\YOOtheme\app(Config::class)->get('req.customizer.user_id'))) : null;
+
+    return Value::text($user?->getParam('admin_language')) ?: Value::text(ComponentHelper::getParams('com_languages')->get('administrator'));
+});
 I18n::addDirectory(JPATH_ROOT . '/media/bfforms/languages');
 
 return [

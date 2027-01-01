@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **The administration is in Brazilian Portuguese, Spanish and German too.** Until now only what visitors read was
+  translated. Now the elements' settings in the builder, the notices and errors on a form, the list of forms
+  (Appearance → Forms, Components → Bridged Forms), the privacy text of WordPress, and the installer and description on
+  Joomla follow the language of the administrator, while the page keeps its own. On a multilingual site the two may
+  differ. The names of the elements and the PHP error log stay in English.
+- Your own folder for languages can hold these texts as well, in a folder `admin` inside it (README, Language).
+
+### Changed
+
+- Joomla: when Convert Forms is missing at the moment a form is sent, the visitor reads "The form could not be sent" in
+  the language of the page, and no longer an English sentence about the extension.
+
+### Fixed
+
+- The builder says "1 field synced" instead of "1 fields synced", and no longer "field field" for a plugin field
+  without a type.
+
 ## [0.11.0] - 2027-01-01
 
 ### Added

@@ -48,11 +48,14 @@ $button = $this->el('button', [
 <?php if (!empty($convert)) : ?>
 <div class="uk-alert uk-alert-primary">
     <?php if ($convert['definition'] !== null) : ?>
-    This form is now designed in the builder as "<?= $this->e($convert['title']) ?>". Replace this element with a <strong>Saved form</strong> element, choose "<?= $this->e($convert['title']) ?>", then save the page.
-    <?php if ($convert['url'] !== null) : ?><a href="<?= $this->e($convert['url']) ?>" target="_top">Edit form</a><?php endif ?>
+    <?php // %element% is the one placeholder with markup: it goes in after the translation is escaped.?>
+    <?= strtr($this->e(I18n::admin('This form is now designed in the builder as "%title%". Replace this element with a %element% element, choose "%title%", then save the page.')), [
+        '%title%' => $this->e($convert['title']), '%element%' => '<strong>Saved form</strong>',
+    ]) ?>
+    <?php if ($convert['url'] !== null) : ?><a href="<?= $this->e($convert['url']) ?>" target="_top"><?= $this->e(I18n::admin('Edit form')) ?></a><?php endif ?>
     <?php else : ?>
-    Design this Gravity Forms form in the builder: its fields become elements you can lay out freely, and changes stay in sync with Gravity Forms.
-    <?php if ($convert['url'] !== null) : ?><a class="uk-button uk-button-default uk-button-small" href="<?= $this->e($convert['url']) ?>" target="_top">Convert</a><?php endif ?>
+    <?= $this->e(I18n::admin('Design this Gravity Forms form in the builder: its fields become elements you can lay out freely, and changes stay in sync with Gravity Forms.')) ?>
+    <?php if ($convert['url'] !== null) : ?><a class="uk-button uk-button-default uk-button-small" href="<?= $this->e($convert['url']) ?>" target="_top"><?= $this->e(I18n::admin('Convert')) ?></a><?php endif ?>
     <?php endif ?>
 </div>
 <?php endif ?>

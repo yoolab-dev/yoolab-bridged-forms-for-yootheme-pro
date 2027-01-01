@@ -15,6 +15,7 @@ use Bfforms\Controller\SubmitController;
 use Bfforms\Forward\ForwardTrust;
 use Bfforms\Forward\NoForwardTrust;
 use Bfforms\Listener\LoadCustomizerScript;
+use Bfforms\Listener\LoadTranslations;
 use Bfforms\Submit\FormRenderer;
 use Bfforms\Submit\NoRateLimit;
 use Bfforms\Submit\RateLimiter;
@@ -24,6 +25,7 @@ use Bfforms\Submit\SubmitHandler;
 use YOOtheme\Builder;
 use YOOtheme\Config;
 use YOOtheme\Metadata;
+use YOOtheme\Translator;
 
 defined('ABSPATH') || defined('_JEXEC') || exit();
 
@@ -39,7 +41,7 @@ return [
     ],
 
     'events' => [
-        'customizer.init' => [LoadCustomizerScript::class => '@handle'],
+        'customizer.init' => [LoadCustomizerScript::class => '@handle', LoadTranslations::class => '@handle'],
     ],
 
     'extend' => [
@@ -77,5 +79,6 @@ return [
         SubmitController::class => fn(SubmitHandler $handler, ForwardTrust $trust, Signer $signer, RateLimiter $limiter): SubmitController => new SubmitController($handler, $trust, Log::write(...), $signer, TrustedProxies::fromEnvironment(), $limiter),
         PublicEndpoint::class => fn(): PublicEndpoint => new PublicEndpoint(static fn(): SubmitController => \YOOtheme\app(SubmitController::class)),
         LoadCustomizerScript::class => fn(Metadata $metadata): LoadCustomizerScript => new LoadCustomizerScript($metadata),
+        LoadTranslations::class => fn(Translator $translator): LoadTranslations => new LoadTranslations($translator),
     ],
 ];

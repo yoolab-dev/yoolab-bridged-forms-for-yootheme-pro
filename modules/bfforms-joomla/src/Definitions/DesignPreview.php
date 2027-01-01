@@ -8,6 +8,7 @@ use Bfforms\Joomla\Db;
 use Bfforms\Value;
 use Bfforms\Builder\DefinitionStore;
 use Bfforms\Guard;
+use Bfforms\I18n;
 use Joomla\CMS\Event\Module\AfterCleanModuleListEvent;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
@@ -91,8 +92,9 @@ final class DesignPreview
         }
 
         return '<div class="uk-alert uk-alert-' . ($percent > 100 ? 'danger' : 'warning') . ' uk-position-fixed uk-position-bottom uk-margin-remove" style="z-index:1000">'
-            . "This form uses {$percent}% of what a Joomla module can store (64 KB). "
-            . ($percent > 100 ? 'It cannot be saved: remove some fields or elements.' : 'Split it into two forms before it gets full: a larger one cannot be saved.') . '</div>';
+            . htmlspecialchars($percent > 100
+                ? I18n::admin('This form uses %percent%% of what a Joomla module can store (64 KB). It cannot be saved: remove some fields or elements.', ['%percent%' => $percent])
+                : I18n::admin('This form uses %percent%% of what a Joomla module can store (64 KB). Split it into two forms before it gets full: a larger one cannot be saved.', ['%percent%' => $percent]), ENT_QUOTES, 'UTF-8') . '</div>';
     }
 
     /** Size of the design as it would be saved: the unsaved content in the builder, else the stored one. */

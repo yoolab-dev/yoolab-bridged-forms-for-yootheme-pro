@@ -53,6 +53,14 @@ class Metadata
     public function set(string $name, string|array $value): void {}
 }
 
+interface Translator
+{
+    public function getLocale(): string;
+
+    /** @param string|array<string, string> $resource */
+    public function addResource($resource, ?string $locale = null): self;
+}
+
 class Url
 {
     /** @param array<string, mixed> $parameters */

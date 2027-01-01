@@ -123,7 +123,8 @@ final class JoomlaConvertFormsSource implements ConvertFormsSource
         try {
             $model = BaseDatabaseModel::getInstance('Conversion', 'ConvertFormsModel', ['ignore_request' => true]);
             if (!is_object($model) || !method_exists($model, 'createConversion')) {
-                return ['ok' => false, 'error' => 'Convert Forms is not available.', 'thrownBy' => ''];
+                // No message of its own: the visitor reads ours, in the language of the page.
+                return ['ok' => false, 'error' => '', 'thrownBy' => ''];
             }
             $submission = $model->createConversion($data);
         } catch (\ConvertForms\Spam\Exception $e) {
