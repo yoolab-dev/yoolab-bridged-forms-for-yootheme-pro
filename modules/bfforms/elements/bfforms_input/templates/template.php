@@ -19,7 +19,7 @@ $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustom
 
 if ($canvas === null || ($props['field_id'] ?? '') === '') {
     if ($isCustomizer) {
-        $why = $canvas === null ? 'Place this field inside a Form element.' : 'Save to create this field in the form plugin.';
+        $why = $canvas === null ? I18n::admin('Place this field inside a Form element.') : I18n::admin('Save to create this field in the form plugin.');
         echo '<div' . $this->attrs($attrs) . '><div class="uk-placeholder uk-padding-small uk-margin-remove">'
             . $this->e((string) ($props['label'] ?? '')) . ' — ' . $this->e($why) . '</div></div>';
     }

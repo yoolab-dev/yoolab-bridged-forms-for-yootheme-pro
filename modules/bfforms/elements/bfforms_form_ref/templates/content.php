@@ -11,6 +11,7 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
  */
 
 use Bfforms\Builder\DefinitionStore;
+use Bfforms\I18n;
 
 $isCustomizer = (bool) \YOOtheme\app(\YOOtheme\Config::class)->get('app.isCustomizer');
 $id = (string) ($props['definition'] ?? '');
@@ -25,8 +26,8 @@ echo $el($props, $attrs);
 if ($isCustomizer) {
     $edit = $id !== '' ? \YOOtheme\app(DefinitionStore::class)->editUrl($id) : null;
     $message = match (true) {
-        $id === '' => 'Pick a form in this element\'s settings, or create one in ' . \YOOtheme\app(DefinitionStore::class)->place() . '.',
-        !empty($props['missing']) => "Form #{$id} no longer exists.",
+        $id === '' => I18n::admin('Pick a form in this element\'s settings, or create one in %place%.', ['%place%' => I18n::admin(\YOOtheme\app(DefinitionStore::class)->place())]),
+        !empty($props['missing']) => I18n::admin('Form #%id% no longer exists.', ['%id%' => $id]),
         default => '',
     };
     if ($message !== '') {
@@ -35,7 +36,7 @@ if ($isCustomizer) {
     if ($edit !== null) {
         // The definition is shared: it opens in its own builder; this page comes back after.
         echo '<div class="uk-margin-small-bottom uk-text-right"><a class="uk-button uk-button-default uk-button-small" target="_top" href="'
-            . $this->e($edit) . '">Edit form</a></div>';
+            . $this->e($edit) . '">' . $this->e(I18n::admin('Edit form')) . '</a></div>';
     }
 }
 

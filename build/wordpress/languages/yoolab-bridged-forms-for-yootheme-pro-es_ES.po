@@ -1,0 +1,126 @@
+# The WordPress-only texts of Yoolab Bridged Forms for YOOtheme Pro; the others are in modules/bfforms/languages/admin/es_ES.json.
+# After a change: msgfmt -c -o <same name>.mo <this file>
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab Bridged Forms for YOOtheme Pro\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
+"Last-Translator: Yoolab <hello@yoolab.dev>\n"
+"Language-Team: Yoolab <hello@yoolab.dev>\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: yoolab-bridged-forms-for-yootheme-pro.php
+msgid "Design forms in the YOOtheme Pro builder; an existing form plugin (Contact Form 7, …) keeps processing them."
+msgstr "Diseñe formularios en el constructor de YOOtheme Pro; un plugin de formularios existente (Contact Form 7, …) sigue procesándolos."
+
+#: yoolab-bridged-forms-for-yootheme-pro.php
+msgid "Yoolab Bridged Forms could not start, so pages show no forms. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Yoolab Bridged Forms no ha podido iniciarse, por lo que las páginas no muestran formularios. El registro de errores de PHP indica el motivo; volver a instalar el plugin suele solucionarlo."
+
+#: modules/bfforms-joomla/src/ConvertForms/JoomlaConvertFormsFormGateway.php modules/bfforms-wordpress/src/Definitions/AdminPage.php modules/bfforms/elements/bfforms_canvas/element.php modules/bfforms/elements/bfforms_form/element.php modules/bfforms/elements/bfforms_form_ref/element.php
+msgid "Form"
+msgstr "Formulario"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php modules/bfforms-wordpress/src/Definitions/WpDefinitionStore.php
+msgid "Forms"
+msgstr "Formularios"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php modules/bfforms/elements/bfforms_canvas/element.php
+msgid "Form name"
+msgstr "Nombre del formulario"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php modules/bfforms/elements/bfforms_canvas/element.php
+msgid "Form plugin"
+msgstr "Plugin de formularios"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+#, php-format
+msgid "Form %s"
+msgstr "Formulario %s"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "New form"
+msgstr "Formulario nuevo"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Untitled form"
+msgstr "Formulario sin título"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Sorry, you are not allowed to create forms."
+msgstr "Lo siento, no tiene permiso para crear formularios."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Sorry, you are not allowed to import forms."
+msgstr "Lo siento, no tiene permiso para importar formularios."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "This form does not exist."
+msgstr "Este formulario no existe."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Each form is designed once in the YOOtheme builder and placed on any page with the <strong>Saved form</strong> element. Saving it creates and updates its form in the form plugin (Gravity Forms, Contact Form 7, WPForms or Fluent Forms); entries, mail and notifications stay in that plugin."
+msgstr "Cada formulario se diseña una sola vez en el constructor de YOOtheme y se coloca en cualquier página con el elemento <strong>Saved form</strong>. Al guardarlo, se crea y se actualiza su formulario en el plugin de formularios (Gravity Forms, Contact Form 7, WPForms o Fluent Forms); las entradas, los correos y las notificaciones permanecen en ese plugin."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Plugins"
+msgstr "Plugins"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Activate Gravity Forms, Contact Form 7, WPForms or Fluent Forms to save forms designed here."
+msgstr "Active Gravity Forms, Contact Form 7, WPForms o Fluent Forms para guardar los formularios diseñados aquí."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Or import a plugin form:"
+msgstr "O importe un formulario de un plugin:"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Import"
+msgstr "Importar"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Each field becomes an element in its own row, at its page; nothing changes in the plugin until you edit and save the layout."
+msgstr "Cada campo se convierte en un elemento en su propia fila, en la página que le corresponde; nada cambia en el plugin hasta que edite y guarde el diseño."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "No forms yet."
+msgstr "Aún no hay formularios."
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Placed on"
+msgstr "Colocado en"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Entries"
+msgstr "Entradas"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "created on first save"
+msgstr "se crea al guardar por primera vez"
+
+#: modules/bfforms-wordpress/src/Definitions/AdminPage.php
+msgid "Edit in builder"
+msgstr "Editar en el constructor"
+
+#: modules/bfforms-wordpress/src/OlderCopy.php
+msgid "Yoolab Bridged Forms for YOOtheme Pro: an older copy of this plugin (folder \"bfforms\") is still active, so this copy waits. Keep this copy active, deactivate the older one, then delete it: your forms and settings are kept."
+msgstr "Yoolab Bridged Forms for YOOtheme Pro: una copia anterior de este plugin (carpeta «bfforms») sigue activa, por lo que esta copia espera. Mantenga activa esta copia, desactive la anterior y después bórrela: sus formularios y ajustes se conservan."
+
+#: modules/bfforms-wordpress/src/Privacy.php
+msgid "This plugin passes what visitors write to your form plugin (Contact Form 7, Gravity Forms, WPForms or Fluent Forms) and keeps no copy. Your form plugin decides what is stored or sent by email: describe that, and for how long you keep it."
+msgstr "Este plugin transmite lo que escriben los visitantes a su plugin de formularios (Contact Form 7, Gravity Forms, WPForms o Fluent Forms) y no guarda ninguna copia. Su plugin de formularios decide qué se almacena o se envía por correo electrónico: descríbalo e indique durante cuánto tiempo lo conserva."
+
+#: modules/bfforms-wordpress/src/Privacy.php
+msgid "If your form plugin uses Cloudflare Turnstile, the page loads it from Cloudflare, which then sees the IP address and technical data of the browser. Say so, and link to https://www.cloudflare.com/turnstile-privacy-policy/"
+msgstr "Si su plugin de formularios usa Cloudflare Turnstile, la página lo carga desde Cloudflare, que entonces ve la dirección IP y datos técnicos del navegador. Indíquelo y enlace a https://www.cloudflare.com/turnstile-privacy-policy/"
+
+#: modules/bfforms-wordpress/src/Privacy.php
+msgid "Suggested text:"
+msgstr "Texto sugerido:"
+
+#: modules/bfforms-wordpress/src/Privacy.php
+msgid "To protect our forms from automated messages, we count how often a form is sent from the same internet connection. For this we keep a one-way code made from the IP address, not the address itself. It is used for 10 minutes and deleted within about a day."
+msgstr "Para proteger nuestros formularios de los mensajes automáticos, contamos cuántas veces se envía un formulario desde la misma conexión a internet. Para ello guardamos un código irreversible generado a partir de la dirección IP, no la dirección en sí. Se usa durante 10 minutos y se elimina en el plazo aproximado de un día."

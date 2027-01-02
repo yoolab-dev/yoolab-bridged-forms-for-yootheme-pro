@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bfforms\Builder;
 
 use Bfforms\Guard;
+use Bfforms\I18n;
 use YOOtheme\Config;
 
 /**
@@ -53,7 +54,15 @@ final class Contained
         });
 
         return $html ?? (Guard::run('customizer', static fn(): bool => (bool) \YOOtheme\app(Config::class)->get('app.isCustomizer'), false)
-            ? '<div class="uk-alert uk-alert-danger">This form could not be shown, so visitors see the page without it. The PHP error log has the reason.</div>'
+            ? '<div class="uk-alert uk-alert-danger">' . htmlspecialchars(self::failed(), ENT_QUOTES) . '</div>'
             : '');
+    }
+
+    /** The fault may be in our texts too: then in English. */
+    private static function failed(): string
+    {
+        $text = 'This form could not be shown, so visitors see the page without it. The PHP error log has the reason.';
+
+        return Guard::run('customizer', static fn(): string => I18n::admin($text), $text);
     }
 }

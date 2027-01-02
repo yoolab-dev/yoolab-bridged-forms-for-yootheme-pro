@@ -38,6 +38,7 @@ if (!function_exists('add_action')) {
 
 // Asked when a text is needed: multilingual plugins know the page's language only after YOOtheme has started.
 I18n::follow(determine_locale(...));
+I18n::followAdmin(get_user_locale(...));
 I18n::addDirectory(WP_LANG_DIR . '/yoolab-bridged-forms-for-yootheme-pro');
 
 return [

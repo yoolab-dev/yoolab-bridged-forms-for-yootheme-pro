@@ -66,6 +66,7 @@ return [
     'fields' => [
         'definition' => [
             'label' => 'Form',
+            // The customizer translates the whole sentence: each language file has it once per place().
             'description' => 'Forms are designed once (' . \YOOtheme\app(DefinitionStore::class)->place() . ') and can be placed on any page. Editing a form changes it everywhere it is placed.',
             'type' => 'select',
             'options' => $options,

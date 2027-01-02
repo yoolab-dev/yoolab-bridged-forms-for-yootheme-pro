@@ -79,6 +79,18 @@ if (!registry || !http) {
         return error?.json?.message ?? error?.message ?? String(error);
     }
 
+    /**
+     * Why a field is not rendered. The layout keeps it in English, as the plugin's adapter says it.
+     *
+     * @param {CustomizerField} field
+     * @param {string} reason
+     */
+    function unsupportedReason(field, reason) {
+        const [, plugin, type] = /^The (.+) field type "(.*)" is not supported\.$/.exec(reason) ?? [];
+
+        return plugin ? field.$t('The %plugin% field type "%type%" is not supported.', { plugin, type }) : field.$t(reason);
+    }
+
     registry.FieldBfformsSource = {
         extends: Base,
         inject: ['Builder', '$node'],
@@ -130,7 +142,9 @@ if (!registry || !http) {
                             ? this.$t('Not rendered by the bridge: %fields%. Use Embed mode or change these fields.', {
                                   fields: unsupported.map((f) => f.label || f.id).join(', '),
                               })
-                            : this.$t('%count% fields synced.', { count: schema.fields.length });
+                            : schema.fields.length === 1
+                              ? this.$t('1 field synced.')
+                              : this.$t('%count% fields synced.', { count: schema.fields.length });
                         if (schema.captcha === 'recaptcha') {
                             this.notice += ' ' + this.$t('This form uses reCAPTCHA, which the bridge cannot pass through yet: use Embed mode or switch the plugin to Turnstile.');
                         }
@@ -201,7 +215,7 @@ if (!registry || !http) {
                 [this.$t('Required'), v.field_required ? this.$t('Yes') : this.$t('No')],
             ];
             const notice = v.field_unsupported
-                ? [h('p', { class: 'uk-text-danger uk-margin-small' }, `${this.$t('Not rendered')}: ${v.field_unsupported}`)]
+                ? [h('p', { class: 'uk-text-danger uk-margin-small' }, `${this.$t('Not rendered')}: ${unsupportedReason(this, v.field_unsupported)}`)]
                 : [];
 
             return h('div', [

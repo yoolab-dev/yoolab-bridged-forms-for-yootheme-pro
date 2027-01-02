@@ -51,6 +51,10 @@ plugin, in its own language.
 - **Another language, or another wording:** copy a file of `modules/bfforms/languages/`, name it after your locale
   (`sv_SE.json`), and put it into `wp-content/languages/yoolab-bridged-forms-for-yootheme-pro/` (WordPress) or
   `media/bfforms/languages/` (Joomla). Updates do not touch those folders. Keep only the lines you change.
+- **What you see as the administrator** (the builder, the customizer, the list of forms, notices) follows your own
+  language: English, Portuguese, Spanish and German. Its files are in `modules/bfforms/languages/admin/` (your own go into
+  a folder `admin` inside the ones above), and the texts only one system shows are in `languages/` (WordPress) and
+  `language/` (Joomla). The names of the elements stay in English.
 - **Buttons:** leave *Send*, *Next* and *Back* empty in the element and they follow the language too. Elements added
   before this version hold the English word: clear the field once.
 
